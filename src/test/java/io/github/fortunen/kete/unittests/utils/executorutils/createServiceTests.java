@@ -61,4 +61,25 @@ public class createServiceTests {
 
 		executor.shutdownNow();
 	}
+
+	@Test
+	public void shouldUseVirtualThreadsOnlyWhenTheRunningJavaIs24OrLater() throws Exception {
+
+		// arrange
+
+		var executor = ExecutorUtils.createService();
+		var expected = Runtime.version().feature() >= 24;
+
+		// act
+
+		var thread = executor.submit(() -> Thread.currentThread()).get();
+
+		// assert
+
+		assertThat(thread.isVirtual()).isEqualTo(expected);
+
+		// cleanup
+
+		executor.shutdownNow();
+	}
 }
