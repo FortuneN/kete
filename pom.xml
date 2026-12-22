@@ -145,7 +145,7 @@
 			<dependency>
 				<groupId>org.json</groupId>
 				<artifactId>json</artifactId>
-				<version>20260719</version>
+				<version>20261213</version>
 			</dependency>
 			<!-- kafka-clients 4.3.2 declares lz4-java 1.11.4 (advisory fixed in 1.11.1) -->
 			<dependency>
