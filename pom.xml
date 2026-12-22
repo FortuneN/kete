@@ -33,7 +33,7 @@
 		<revision>0.0.0</revision>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<!-- artifact families that must move together: one property each, so a Dependabot update moves the whole family -->
-		<aws.sdk.version>2.59.0</aws.sdk.version>
+		<aws.sdk.version>2.61.4</aws.sdk.version>
 		<bouncycastle.version>1.87</bouncycastle.version>
 		<grpc.version>1.85.1</grpc.version>
 		<protobuf.version>4.36.2</protobuf.version>
