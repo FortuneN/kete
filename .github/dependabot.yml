@@ -44,6 +44,9 @@ updates:
       # moving to 4.2 is one coordinated change with those libraries (4.1 reaches end of life 2027-07-01)
       - dependency-name: "io.netty:netty-bom"
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # azure-sdk-bom 1.3.10 moves azure-core-http-netty to Netty 4.2: it goes with the Netty 4.2 change above
+      - dependency-name: "com.azure:azure-sdk-bom"
+        versions: [">= 1.3.10"]
       # qpid-jms 2.11 needs proton-j 0.35, whose new frame-size and SASL defaults also reach the Azure AMQP clients
       - dependency-name: "org.apache.qpid:qpid-jms-client"
         versions: [">= 2.11.0"]

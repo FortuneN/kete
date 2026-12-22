@@ -57,16 +57,16 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `kafka-clients` | 4.3.1 | Apache Kafka producer |
-| `amqp-client` | 5.37.0 | RabbitMQ AMQP 0-9-1 client |
+| `kafka-clients` | 4.4.0 | Apache Kafka producer |
+| `amqp-client` | 5.37.1 | RabbitMQ AMQP 0-9-1 client |
 | `org.eclipse.paho.client.mqttv3` | 1.2.5 | MQTT 3.1.1 client |
 | `org.eclipse.paho.mqttv5.client` | 1.2.5 | MQTT 5.0 client |
 | `qpid-jms-client` | 2.10.0 | AMQP 1.0 JMS client (2.11 needs proton-j 0.35, which changes AMQP defaults) |
-| `pooled-jms` | 3.2.5 | JMS connection pooling |
+| `pooled-jms` | 3.2.6 | JMS connection pooling |
 | `pulsar-client` | 3.3.3 | Apache Pulsar producer |
 | `lettuce-core` | 6.5.3.RELEASE | Redis Pub/Sub and Streams client |
-| `jnats` | 2.26.3 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
-| `activemq-stomp` | 6.3.2 | STOMP protocol client |
+| `jnats` | 2.26.4 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
+| `activemq-stomp` | 6.4.0 | STOMP protocol client |
 | `jeromq` | 0.6.0 | ZeroMQ (pure Java) |
 | `Java-WebSocket` | 1.6.0 | WebSocket client |
 | `signalr` | 10.0.12 | ASP.NET SignalR hub client |
@@ -76,12 +76,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `sqs` | 2.31.51 | Amazon SQS client |
-| `sns` | 2.31.51 | Amazon SNS client |
-| `kinesis` | 2.31.51 | Amazon Kinesis client |
-| `eventbridge` | 2.31.51 | Amazon EventBridge client |
-| `sts` | 2.31.51 | AWS STS (assume role) |
-| `url-connection-client` | 2.31.51 | HTTP transport for AWS SDK |
+| `sqs` | 2.59.0 | Amazon SQS client |
+| `sns` | 2.59.0 | Amazon SNS client |
+| `kinesis` | 2.59.0 | Amazon Kinesis client |
+| `eventbridge` | 2.59.0 | Amazon EventBridge client |
+| `sts` | 2.59.0 | AWS STS (assume role) |
+| `url-connection-client` | 2.59.0 | HTTP transport for AWS SDK |
 
 ### Azure SDK
 
@@ -100,8 +100,8 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `google-api-services-pubsub` | v1-rev20250414-2.0.0 | GCP Pub/Sub REST client |
-| `grpc-google-cloud-tasks-v2` | 2.97.0 | GCP Cloud Tasks gRPC stubs |
-| `google-auth-library-oauth2-http` | 1.52.0 (managed via `google-auth-library-bom`) | Google OAuth2 credentials |
+| `grpc-google-cloud-tasks-v2` | 2.102.0 | GCP Cloud Tasks gRPC stubs |
+| `google-auth-library-oauth2-http` | 1.57.0 (managed via `google-auth-library-bom`) | Google OAuth2 credentials |
 
 ### Serialization (Jackson)
 
@@ -127,37 +127,37 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `grpc-okhttp`, `grpc-auth` (declared) | 1.84.0 (managed via `grpc-bom`) | gRPC OkHttp transport and auth for the gRPC and GCP Cloud Tasks destinations |
-| `grpc-api`, `grpc-core`, `grpc-stub`, `grpc-context`, `grpc-util`, `grpc-protobuf`, `grpc-protobuf-lite` (transitive) | 1.84.0 (managed via `grpc-bom`) | gRPC runtime pulled in by the declared gRPC artifacts and the Cloud Tasks stubs |
+| `grpc-okhttp`, `grpc-auth` (declared) | 1.85.1 (managed via `grpc-bom`) | gRPC OkHttp transport and auth for the gRPC and GCP Cloud Tasks destinations |
+| `grpc-api`, `grpc-core`, `grpc-stub`, `grpc-context`, `grpc-util`, `grpc-protobuf`, `grpc-protobuf-lite` (transitive) | 1.85.1 (managed via `grpc-bom`) | gRPC runtime pulled in by the declared gRPC artifacts and the Cloud Tasks stubs |
 
 ### HTTP, OAuth & Resilience
 
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `resilience4j-retry` | 2.4.0 | Retry with configurable wait duration |
-| `oauth2-oidc-sdk` | 11.38.2 (with `nimbus-jose-jwt` 10.9.1, the version it declares) | OAuth 2.0 Client Credentials |
+| `oauth2-oidc-sdk` | 11.39 (with `nimbus-jose-jwt` 10.9.1, the version it declares) | OAuth 2.0 Client Credentials |
 
 ### Utilities
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `commons-lang3` | 3.20.0 | String utilities |
+| `commons-lang3` | 3.22.0 | String utilities |
 | `commons-io` | 2.22.0 | File utilities |
 | `commons-text` | 1.15.0 | Template interpolation (StringSubstitutor) |
 | `commons-configuration2` | 2.15.1 | Configuration parsing |
 | `commons-pool2` | 2.13.1 | Destination pooling |
 | `reflections` | 0.10.2 | Component discovery |
 | `glob` | 0.9.0 | Unix glob pattern matching |
-| `guava` | 33.7.2-jre | Caching |
+| `guava` | 33.8.0-jre | Caching |
 | `slf4j-jdk14` | 2.0.19 | SLF4J to JUL bridge |
 
 ### Security
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `bcprov-jdk18on` | 1.86 | Bouncy Castle crypto provider |
-| `bcpkix-jdk18on` | 1.86 | Bouncy Castle PKIX/CMS |
-| `bcutil-jdk18on` | 1.86 | Bouncy Castle utilities |
+| `bcprov-jdk18on` | 1.87 | Bouncy Castle crypto provider |
+| `bcpkix-jdk18on` | 1.87 | Bouncy Castle PKIX/CMS |
+| `bcutil-jdk18on` | 1.87 | Bouncy Castle utilities |
 
 ### Code Generation
 
@@ -171,15 +171,15 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `junit-jupiter-api` | 5.14.4 (managed via `junit-bom`) | JUnit 5 API |
-| `junit-jupiter-engine` | 5.14.4 (managed via `junit-bom`) | JUnit 5 engine |
-| `junit-platform-engine` | 1.14.4 (managed via `junit-bom`) | JUnit Platform engine SPI |
-| `junit-platform-commons` | 1.14.4 (managed via `junit-bom`) | JUnit Platform shared utilities |
+| `junit-jupiter-api` | 5.14.5 (managed via `junit-bom`) | JUnit 5 API |
+| `junit-jupiter-engine` | 5.14.5 (managed via `junit-bom`) | JUnit 5 engine |
+| `junit-platform-engine` | 1.14.5 (managed via `junit-bom`) | JUnit Platform engine SPI |
+| `junit-platform-commons` | 1.14.5 (managed via `junit-bom`) | JUnit Platform shared utilities |
 | `assertj-core` | 3.27.7 | Fluent assertions |
-| `mockito-core` | 5.23.0 | Mocking framework |
-| `mockito-junit-jupiter` | 5.23.0 | Mockito JUnit 5 integration |
-| `byte-buddy` | 1.18.14 | Mockito bytecode generation |
-| `byte-buddy-agent` | 1.18.14 | Mockito Java agent |
+| `mockito-core` | 5.24.0 | Mocking framework |
+| `mockito-junit-jupiter` | 5.24.0 | Mockito JUnit 5 integration |
+| `byte-buddy` | 1.18.17 | Mockito bytecode generation |
+| `byte-buddy-agent` | 1.18.17 | Mockito Java agent |
 | `mockwebserver` | 4.12.0 | HTTP mocking |
 | `okhttp-tls` | 4.12.0 | `HeldCertificate` fixtures for the certificate-loader unit tests (test scope only; runtime test certificates come from `CertificateUtils`) |
 | `slf4j-simple` | 2.0.19 | Logging for tests |
