@@ -151,7 +151,7 @@
 			<dependency>
 				<groupId>at.yawk.lz4</groupId>
 				<artifactId>lz4-java</artifactId>
-				<version>1.14.0</version>
+				<version>1.16.0</version>
 			</dependency>
 			<!-- keycloak-parent (through quarkus-bom 3.8.5) manages the next six below what the libraries that use them declare:
 			     grpc-google-cloud-tasks-v2, jackson-dataformat-yaml, avro, kafka-clients, google-http-client-gson and guava -->
