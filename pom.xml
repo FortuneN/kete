@@ -105,7 +105,7 @@
 				<scope>import</scope>
 			</dependency>
 			<!-- keycloak-parent (through quarkus-bom 3.8.5) would otherwise manage the Google HTTP client down to 1.43
-			     (google-auth-library 1.52 is built against 2.2) and split google-auth-library across two versions -->
+			     (google-auth-library 1.57 is built against 2.2) and split google-auth-library across two versions -->
 			<dependency>
 				<groupId>com.google.http-client</groupId>
 				<artifactId>google-http-client-bom</artifactId>
@@ -147,7 +147,7 @@
 				<artifactId>json</artifactId>
 				<version>20260719</version>
 			</dependency>
-			<!-- kafka-clients declares lz4-java 1.10.1 (advisory fixed in 1.11.1) -->
+			<!-- kafka-clients 4.3.2 declares lz4-java 1.11.4 (advisory fixed in 1.11.1) -->
 			<dependency>
 				<groupId>at.yawk.lz4</groupId>
 				<artifactId>lz4-java</artifactId>
