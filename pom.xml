@@ -256,7 +256,8 @@
 		<dependency>
 			<groupId>org.apache.kafka</groupId>
 			<artifactId>kafka-clients</artifactId>
-			<version>4.4.0</version>
+			<!-- 4.4.0 never completes a send to the Azure Event Hubs emulator (quick start kafka-azure-event-hubs-emulator); 4.3.2 does -->
+			<version>4.3.2</version>
 		</dependency>
 		<dependency>
 			<groupId>org.apache.pulsar</groupId>

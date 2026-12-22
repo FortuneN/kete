@@ -57,7 +57,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `kafka-clients` | 4.4.0 | Apache Kafka producer |
+| `kafka-clients` | 4.3.2 | Apache Kafka producer |
 | `amqp-client` | 5.37.1 | RabbitMQ AMQP 0-9-1 client |
 | `org.eclipse.paho.client.mqttv3` | 1.2.5 | MQTT 3.1.1 client |
 | `org.eclipse.paho.mqttv5.client` | 1.2.5 | MQTT 5.0 client |
