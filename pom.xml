@@ -70,21 +70,21 @@
 			<dependency>
 				<groupId>io.opentelemetry</groupId>
 				<artifactId>opentelemetry-bom</artifactId>
-				<version>1.68.0</version>
+				<version>1.69.1</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
 			<dependency>
 				<groupId>io.opentelemetry</groupId>
 				<artifactId>opentelemetry-bom-alpha</artifactId>
-				<version>1.68.0-alpha</version>
+				<version>1.69.1-alpha</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
 			<dependency>
 				<groupId>com.fasterxml.jackson</groupId>
 				<artifactId>jackson-bom</artifactId>
-				<version>2.23.0</version>
+				<version>2.23.1</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -151,7 +151,7 @@
 			<dependency>
 				<groupId>at.yawk.lz4</groupId>
 				<artifactId>lz4-java</artifactId>
-				<version>1.14.0</version>
+				<version>1.16.0</version>
 			</dependency>
 			<!-- keycloak-parent (through quarkus-bom 3.8.5) manages the next six below what the libraries that use them declare:
 			     grpc-google-cloud-tasks-v2, jackson-dataformat-yaml, avro, kafka-clients, google-http-client-gson and guava -->
@@ -163,7 +163,7 @@
 			<dependency>
 				<groupId>org.yaml</groupId>
 				<artifactId>snakeyaml</artifactId>
-				<version>2.5</version>
+				<version>2.7</version>
 			</dependency>
 			<dependency>
 				<groupId>org.apache.commons</groupId>
@@ -189,7 +189,7 @@
 			<dependency>
 				<groupId>com.nimbusds</groupId>
 				<artifactId>nimbus-jose-jwt</artifactId>
-				<version>10.9.1</version>
+				<version>10.11.1</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
@@ -267,7 +267,7 @@
 		<dependency>
 			<groupId>com.rabbitmq</groupId>
 			<artifactId>amqp-client</artifactId>
-			<version>5.37.1</version>
+			<version>5.39.0</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>
@@ -318,7 +318,7 @@
 		<dependency>
 			<groupId>com.nimbusds</groupId>
 			<artifactId>oauth2-oidc-sdk</artifactId>
-			<version>11.39</version>
+			<version>11.39.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.eclipse.paho</groupId>
@@ -382,7 +382,7 @@
 		<dependency>
 			<groupId>io.nats</groupId>
 			<artifactId>jnats</artifactId>
-			<version>2.26.4</version>
+			<version>2.27.0</version>
 			<exclusions>
 				<!-- jnats signs with BouncyCastle's Ed25519 classes, which bcprov-jdk18on above already ships; a second, LTS copy of the same packages would be shaded next to it -->
 				<exclusion>
