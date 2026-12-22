@@ -14,24 +14,47 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class ExecutorUtils {
 
+	// from java 24 a virtual thread that blocks inside synchronized no longer pins its carrier thread (jep 491)
+
+	private static final int FIRST_JAVA_VERSION_WITHOUT_VIRTUAL_THREAD_PINNING = 24;
+
 	private ExecutorUtils() {}
 
 	public static ExecutorService createService() {
+		return createService(Runtime.version().feature());
+	}
 
-		// java 21+
+	public static ExecutorService createService(int javaVersion) {
 
-		return Executors.newVirtualThreadPerTaskExecutor();
+		if (javaVersion >= FIRST_JAVA_VERSION_WITHOUT_VIRTUAL_THREAD_PINNING) {
+			return Executors.newVirtualThreadPerTaskExecutor();
+		}
 
-		// pre java 21
+		// below java 24, client libraries that block inside synchronized (kafka's client registration logging through keycloak's console handler) pin every carrier thread and stall all delivery
 
-		// return Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors() * 2);
+		return Executors.newCachedThreadPool(createPlatformThreadBuilder().factory());
 	}
 
 	public static ScheduledExecutorService createScheduler(String name) {
+		return createScheduler(name, Runtime.version().feature());
+	}
+
+	public static ScheduledExecutorService createScheduler(String name, int javaVersion) {
 
 		ValidationUtils.requireNonBlank(name, "name is required");
 
-		return Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name(name).factory());
+		if (javaVersion >= FIRST_JAVA_VERSION_WITHOUT_VIRTUAL_THREAD_PINNING) {
+			return Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name(name).factory());
+		}
+
+		return Executors.newSingleThreadScheduledExecutor(createPlatformThreadBuilder().name(name).factory());
+	}
+
+	private static Thread.Builder.OfPlatform createPlatformThreadBuilder() {
+
+		// pooled threads outlive the task that created them, so they must not carry that task's inheritable thread locals into later deliveries
+
+		return Thread.ofPlatform().daemon().inheritInheritableThreadLocals(false);
 	}
 
 	public static <T> void forEach(ExecutorService executor, Collection<T> items, Consumer<T> action) {

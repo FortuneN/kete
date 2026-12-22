@@ -12,7 +12,7 @@ Keycloak Event → Provider → Routes[] → (Matchers → Serializer → Destin
 
 1. **Keycloak generates an Event or AdminEvent**
 2. **ProviderFactory receives the event** via EventListenerTransaction
-3. **On transaction commit**, events are processed in parallel (virtual threads)
+3. **On transaction commit**, events are processed in parallel (virtual threads from Java 24, platform threads below)
 4. **Each route evaluates its matchers** against the event type
 5. **Matching events are serialized** using the route's serializer
 6. **Serialized messages are sent** to the route's destination
@@ -75,8 +75,8 @@ This ensures events are only processed for **successful operations**.
 
 ### Route Matching Algorithm
 
-1. Serialize the event once per distinct serializer (on a virtual thread per serializer)
-2. For each route of that serializer (on its own virtual thread): check the realm matchers, then the event matchers (both results cached per route)
+1. Serialize the event once per distinct serializer (on a thread per serializer)
+2. For each route of that serializer (on its own thread): check the realm matchers, then the event matchers (both results cached per route)
 3. Matching routes send the pre-serialized message to their destination pool
 4. Apply retry if configured
 
@@ -92,14 +92,17 @@ Serialization therefore happens before matching — every event in a routed real
 |-------|-------------|-------------|
 | Event Reception | Keycloak transaction thread | Event received from Keycloak |
 | Transaction Commit | Same thread | Triggers event processing |
-| Event Processing | Virtual thread per route | Parallel destination delivery |
+| Event Processing | Thread per route (virtual from Java 24) | Parallel destination delivery |
 | Destination Pooling | Apache Commons Pool2 | Thread-safe client reuse |
 
-### Virtual Threads
+### Executor Threads
 
 - Used for parallel destination delivery
 - Executor created when `ProviderFactory` is instantiated (field initializer)
-- Executor: `Executors.newVirtualThreadPerTaskExecutor()`
+- Java 24 and later: `Executors.newVirtualThreadPerTaskExecutor()`
+- Below Java 24: `Executors.newCachedThreadPool()` of daemon platform threads that do not inherit inheritable thread locals; idle threads end after 60 seconds
+- Why the split: below Java 24 a virtual thread that blocks inside `synchronized` pins its carrier thread ([JEP 491](https://openjdk.org/jeps/491)). Client libraries do this during connection set-up (Kafka registers each client inside a `static synchronized` method that logs, and the log write waits on Keycloak's console handler lock), and once every carrier is pinned no event is delivered again until Keycloak restarts
+- The initialization retry scheduler follows the same rule
 
 
 
@@ -260,7 +263,7 @@ try {
 ### Shutdown Order
 
 1. `close()` - Called on Keycloak shutdown
-2. Virtual thread executor shutdown
+2. Event executor shutdown
 3. All destinations closed (connections released)
 
 

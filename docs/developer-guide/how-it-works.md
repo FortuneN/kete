@@ -130,7 +130,7 @@ Pool sizes are configurable per route:
 | Decision | Rationale |
 |----------|-----------|
 | **Transaction-aware** | Events only published after Keycloak transaction commits |
-| **Virtual threads** | Parallel destination delivery without blocking |
+| **Virtual threads (Java 24+)** | Parallel destination delivery without blocking; platform threads below Java 24, where a virtual thread blocked inside `synchronized` pins its carrier |
 | **Destination pooling** | Predictable resource usage, virtual thread compatibility |
 | **Matcher caching** | O(1) lookup after first match per event type |
 | **Serializer singletons** | One instance shared across routes (except `template`, `multipart-form` and `url-encoded-form`, which are transient) |
