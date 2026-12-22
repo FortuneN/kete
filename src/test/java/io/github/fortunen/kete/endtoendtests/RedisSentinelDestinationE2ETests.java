@@ -101,9 +101,10 @@ class RedisSentinelDestinationE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> !collector.getMessages().isEmpty());
+				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> collector.getMessages().stream().anyMatch(m -> m.contains("LOGIN")));
 
-				var message = collector.getMessages().get(0);
+				// the admin event for the created user may arrive first
+				var message = collector.getMessages().stream().filter(m -> m.contains("LOGIN")).findFirst().orElseThrow();
 				assertThat(message).contains("LOGIN");
 				assertThat(message).contains(TEST_REALM);
 

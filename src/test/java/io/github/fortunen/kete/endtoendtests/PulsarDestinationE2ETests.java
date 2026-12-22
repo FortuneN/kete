@@ -45,7 +45,8 @@ class PulsarDestinationE2ETests extends EndToEndTestBase {
 			.withCommand("/bin/bash", "-c", "bin/apply-config-from-env.py conf/standalone.conf && bin/pulsar standalone");
 		pulsarServer.start();
 
-		waitForHttpReady(pulsarServer, PULSAR_HTTP_PORT, "/admin/v2/clusters");
+		// the clusters endpoint answers before the default namespace exists
+		waitForHttpReady(pulsarServer, PULSAR_HTTP_PORT, "/admin/v2/namespaces/public/default");
 
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.pulsar-test.realm-matchers.filter", "list:" + TEST_REALM);
