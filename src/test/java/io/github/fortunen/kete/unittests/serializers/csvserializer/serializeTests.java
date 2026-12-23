@@ -3,16 +3,21 @@ package io.github.fortunen.kete.unittests.serializers.csvserializer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import io.github.fortunen.kete.serializers.CsvSerializer;
+import io.github.fortunen.kete.utils.JsonUtils;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
+import org.keycloak.events.admin.AuthDetails;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
@@ -300,5 +305,89 @@ public class serializeTests {
 		assertThat(result).isNotNull();
 		assertThat(result.length > 0).isTrue();
 		// CSV should properly quote fields with newlines
+	}
+
+	@Test
+	public void shouldWriteDetailsAsJsonText() throws Exception {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var event = new Event();
+		event.setType(EventType.LOGIN);
+		event.setRealmId("test-realm");
+		event.setDetails(Map.of("username", "jo\"hn,\ndoe"));
+
+		// act
+
+		var result = serializer.serialize(event);
+
+		// assert
+
+		var row = readCsvRow(result);
+		assertThat(row.get("type")).isEqualTo("LOGIN");
+		assertThat(row.get("realmId")).isEqualTo("test-realm");
+		assertThat(JsonUtils.parseJson(row.get("details"))).isEqualTo(JsonUtils.createObjectNode().put("username", "jo\"hn,\ndoe"));
+	}
+
+	@Test
+	public void shouldWriteAuthDetailsAsJsonText() throws Exception {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var authDetails = new AuthDetails();
+		authDetails.setRealmId("master");
+		authDetails.setClientId("admin-cli");
+		authDetails.setUserId("admin-id");
+		authDetails.setIpAddress("127.0.0.1");
+		var adminEvent = new AdminEvent();
+		adminEvent.setOperationType(OperationType.CREATE);
+		adminEvent.setResourceType(ResourceType.USER);
+		adminEvent.setRepresentation("{\"username\":\"new-user\"}");
+		adminEvent.setAuthDetails(authDetails);
+
+		// act
+
+		var result = serializer.serialize(adminEvent);
+
+		// assert
+
+		var row = readCsvRow(result);
+		assertThat(row.get("operationType")).isEqualTo("CREATE");
+		assertThat(row.get("representation")).isEqualTo("{\"username\":\"new-user\"}");
+
+		var actual = JsonUtils.parseJson(row.get("authDetails"));
+		assertThat(actual.get("realmId").asText()).isEqualTo("master");
+		assertThat(actual.get("clientId").asText()).isEqualTo("admin-cli");
+		assertThat(actual.get("userId").asText()).isEqualTo("admin-id");
+		assertThat(actual.get("ipAddress").asText()).isEqualTo("127.0.0.1");
+	}
+
+	@Test
+	public void shouldKeepColumnsWhenDetailsAreSet() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var withoutDetails = new Event();
+		var withDetails = new Event();
+		withDetails.setDetails(Map.of("username", "john"));
+
+		// act
+
+		var headerWithoutDetails = new String(serializer.serialize(withoutDetails), StandardCharsets.UTF_8).split("\n")[0];
+		var headerWithDetails = new String(serializer.serialize(withDetails), StandardCharsets.UTF_8).split("\n")[0];
+
+		// assert
+
+		assertThat(headerWithDetails).isEqualTo(headerWithoutDetails).contains("details");
+	}
+
+	private Map<String, String> readCsvRow(byte[] csvData) throws Exception {
+
+		try (var rows = new CsvMapper().readerForMapOf(String.class).with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(csvData)) {
+			return rows.next();
+		}
 	}
 }

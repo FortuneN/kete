@@ -1,13 +1,19 @@
 package io.github.fortunen.kete.serializers;
 
+import java.util.Map;
+
 import org.keycloak.events.Event;
 import org.keycloak.events.admin.AdminEvent;
+import org.keycloak.events.admin.AuthDetails;
 
 import com.fasterxml.jackson.databind.ObjectWriter;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializerBase;
 import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Serializer;
+import io.github.fortunen.kete.utils.JsonUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -20,7 +26,14 @@ import lombok.SneakyThrows;
 @Component(name = "csv", scope = Component.SINGLETON)
 public class CsvSerializer extends Serializer {
 
-	private static final CsvMapper MAPPER = new CsvMapper();
+	// a CSV cell cannot hold an object, so details and authDetails are written as JSON text
+
+	private static final CsvMapper MAPPER = CsvMapper.builder()
+		.addModule(new SimpleModule()
+			.addSerializer(Map.class, new JsonTextSerializer(Map.class))
+			.addSerializer(AuthDetails.class, new JsonTextSerializer(AuthDetails.class)))
+		.build();
+
 	private static final ObjectWriter EVENT_WRITER = MAPPER.writerFor(Event.class).with(MAPPER.schemaFor(Event.class).withHeader());
 	private static final ObjectWriter ADMIN_EVENT_WRITER = MAPPER.writerFor(AdminEvent.class).with(MAPPER.schemaFor(AdminEvent.class).withHeader());
 
@@ -42,5 +55,19 @@ public class CsvSerializer extends Serializer {
 		ValidationUtils.requireNonNull(adminEvent, "adminEvent is required");
 
 		return ADMIN_EVENT_WRITER.writeValueAsBytes(adminEvent);
+	}
+
+	private static final class JsonTextSerializer extends ToStringSerializerBase {
+
+		private static final long serialVersionUID = 1L;
+
+		private JsonTextSerializer(Class<?> type) {
+			super(type);
+		}
+
+		@Override
+		public String valueToString(Object value) {
+			return JsonUtils.toJson(value);
+		}
 	}
 }

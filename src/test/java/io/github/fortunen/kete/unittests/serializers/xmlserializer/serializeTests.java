@@ -4,13 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.serializers.XmlSerializer;
+import java.io.ByteArrayInputStream;
+import java.util.Map;
 import java.util.regex.Pattern;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
+import org.w3c.dom.Document;
 
 public class serializeTests {
 
@@ -240,5 +244,71 @@ public class serializeTests {
 		// assert
 
 		assertThat(result2).isEqualTo(result1);
+	}
+
+	@Test
+	public void shouldReplaceCharactersXmlDoesNotAllow() throws Exception {
+
+		// arrange
+
+		var serializer = new XmlSerializer();
+		var event = new Event();
+		event.setType(EventType.LOGIN_ERROR);
+		event.setDetails(Map.of("username", "a\u0001b\u0000c\uD83Dd\te\uD83D\uDE00"));
+
+		// act
+
+		var result = serializer.serialize(event);
+
+		// assert
+
+		var document = parseXml(result);
+		assertThat(document.getElementsByTagName("type").item(0).getTextContent()).isEqualTo("LOGIN_ERROR");
+		assertThat(document.getElementsByTagName("username").item(0).getTextContent()).isEqualTo("a\uFFFDb\uFFFDc\uFFFDd\te\uD83D\uDE00");
+	}
+
+	@Test
+	public void shouldReplaceCharactersXmlDoesNotAllowInAdminEvent() throws Exception {
+
+		// arrange
+
+		var serializer = new XmlSerializer();
+		var adminEvent = new AdminEvent();
+		adminEvent.setOperationType(OperationType.CREATE);
+		adminEvent.setRepresentation("before\u0001after");
+
+		// act
+
+		var result = serializer.serialize(adminEvent);
+
+		// assert
+
+		assertThat(parseXml(result).getElementsByTagName("representation").item(0).getTextContent()).isEqualTo("before\uFFFDafter");
+	}
+
+	@Test
+	public void shouldWriteReadableXmlWhenDetailNamesAreNotElementNames() throws Exception {
+
+		// arrange
+
+		var serializer = new XmlSerializer();
+		var event = new Event();
+		event.setDetails(Map.of("my key", "first", "1key", "second", "auth_method", "third"));
+
+		// act
+
+		var result = serializer.serialize(event);
+
+		// assert
+
+		var document = parseXml(result);
+		assertThat(document.getElementsByTagName("my_key").item(0).getTextContent()).isEqualTo("first");
+		assertThat(document.getElementsByTagName("_1key").item(0).getTextContent()).isEqualTo("second");
+		assertThat(document.getElementsByTagName("auth_method").item(0).getTextContent()).isEqualTo("third");
+	}
+
+	private Document parseXml(byte[] xml) throws Exception {
+
+		return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(xml));
 	}
 }

@@ -22,6 +22,14 @@ public final class JsonUtils {
 		return MAPPER.readTree(json);
 	}
 
+	@SneakyThrows
+	public static String toJson(Object value) {
+
+		ValidationUtils.requireNonNull(value, "value is required");
+
+		return MAPPER.writeValueAsString(value);
+	}
+
 	public static <T> T copy(T value, Class<T> type) {
 
 		ValidationUtils.requireNonNull(value, "value is required");

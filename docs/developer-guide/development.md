@@ -171,12 +171,15 @@ kete/
 │   │   │       ├── MqttUtils.java
 │   │   │       ├── NatsUtils.java
 │   │   │       ├── ProtobufUtils.java
+│   │   │       ├── PulsarUtils.java
 │   │   │       ├── RedisUtils.java
 │   │   │       ├── RetryUtils.java
 │   │   │       ├── RouteUtils.java
+│   │   │       ├── ScopeUtils.java
 │   │   │       ├── SerializerUtils.java
 │   │   │       ├── TemplateUtils.java
-│   │   │       └── ValidationUtils.java
+│   │   │       ├── ValidationUtils.java
+│   │   │       └── XmlUtils.java
 │   │   └── resources/
 │   │       └── META-INF/services/
 │   │           ├── org.keycloak.events.EventListenerProviderFactory
