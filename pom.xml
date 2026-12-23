@@ -383,7 +383,7 @@
 		<dependency>
 			<groupId>io.lettuce</groupId>
 			<artifactId>lettuce-core</artifactId>
-			<version>6.5.3.RELEASE</version>
+			<version>7.9.0.RELEASE</version>
 		</dependency>
 		<dependency>
 			<groupId>io.nats</groupId>
