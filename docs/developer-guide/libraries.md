@@ -63,13 +63,13 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `org.eclipse.paho.mqttv5.client` | 1.2.5 | MQTT 5.0 client |
 | `qpid-jms-client` | 2.11.0 (with `proton-j` 0.35.0, shared with the Azure AMQP clients) | AMQP 1.0 JMS client |
 | `pooled-jms` | 3.2.6 | JMS connection pooling |
-| `pulsar-client` | 3.3.3 | Apache Pulsar producer |
-| `lettuce-core` | 6.5.3.RELEASE | Redis Pub/Sub and Streams client |
+| `pulsar-client` | 4.0.15 | Apache Pulsar producer |
+| `lettuce-core` | 6.8.2.RELEASE | Redis Pub/Sub and Streams client |
 | `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
 | `activemq-stomp` | 6.4.0 | STOMP protocol client |
 | `jeromq` | 0.6.0 | ZeroMQ (pure Java) |
 | `Java-WebSocket` | 1.6.0 | WebSocket client |
-| `signalr` | 10.0.12 | ASP.NET SignalR hub client |
+| `signalr` | 11.0.1 | ASP.NET SignalR hub client |
 | `socket.io-client` | 2.1.2 | Socket.IO protocol client |
 
 ### AWS SDK

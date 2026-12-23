@@ -90,7 +90,7 @@
 				<scope>import</scope>
 			</dependency>
 			<!-- stays on 4.1 (end of life 2027-07-01): 4.2 turns on client hostname verification by default, and reactor-netty 1.2,
-			     azure-core-http-netty and lettuce 6.5 are built against 4.1 -->
+			     azure-core-http-netty and lettuce 6.8 are built against 4.1 -->
 			<dependency>
 				<groupId>io.netty</groupId>
 				<artifactId>netty-bom</artifactId>
@@ -269,7 +269,7 @@
 		<dependency>
 			<groupId>org.apache.pulsar</groupId>
 			<artifactId>pulsar-client</artifactId>
-			<version>3.3.3</version>
+			<version>4.0.15</version>
 		</dependency>
 		<dependency>
 			<groupId>com.rabbitmq</groupId>
@@ -383,7 +383,7 @@
 		<dependency>
 			<groupId>io.lettuce</groupId>
 			<artifactId>lettuce-core</artifactId>
-			<version>6.5.3.RELEASE</version>
+			<version>6.8.2.RELEASE</version>
 		</dependency>
 		<dependency>
 			<groupId>io.nats</groupId>
@@ -520,7 +520,7 @@
 		<dependency>
 			<groupId>com.microsoft.signalr</groupId>
 			<artifactId>signalr</artifactId>
-			<version>10.0.12</version>
+			<version>11.0.1</version>
 		</dependency>
 		<dependency>
 			<groupId>io.socket</groupId>
@@ -1110,6 +1110,11 @@
 								<relocation>
 									<pattern>io.lettuce</pattern>
 									<shadedPattern>kete.io.lettuce</shadedPattern>
+								</relocation>
+								<!-- Redis authentication interfaces (lettuce-core transitive) -->
+								<relocation>
+									<pattern>redis.clients</pattern>
+									<shadedPattern>kete.redis.clients</shadedPattern>
 								</relocation>
 								<!-- NATS client -->
 								<relocation>

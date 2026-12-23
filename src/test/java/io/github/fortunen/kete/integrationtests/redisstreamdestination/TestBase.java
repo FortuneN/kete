@@ -3,6 +3,7 @@ package io.github.fortunen.kete.integrationtests.redisstreamdestination;
 import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -29,6 +30,7 @@ public class TestBase {
 	protected static final byte[] EMPTY_BYTES = new byte[0];
 	protected static final int REDIS_PORT = 6379;
 	protected static final int REDIS_TLS_PORT = 6380;
+	protected static final Integer[] REDIS_CLUSTER_PORTS = { 7001, 7002, 7003 };
 
 	protected GenericContainer<?> container;
 	protected RedisStreamDestination destination;
@@ -60,6 +62,63 @@ public class TestBase {
 		waitForRedisReady(REDIS_PORT, null);
 
 		return container;
+	}
+
+	// three masters in one container, without replicas
+
+	@SuppressWarnings("resource")
+	protected GenericContainer<?> startRedisCluster() throws Exception {
+
+		cleanUpContainer();
+
+		var command = new StringBuilder();
+		for (var port : REDIS_CLUSTER_PORTS) {
+			command.append("redis-server --port ").append(port).append(" --cluster-enabled yes --cluster-config-file nodes-").append(port).append(".conf --save '' --daemonize yes && ");
+		}
+
+		container = new GenericContainer<>(DockerImageName.parse("redis:7-alpine"))
+			.withExposedPorts(REDIS_CLUSTER_PORTS)
+			.withCommand("sh", "-c", command + "sleep infinity");
+		container.start();
+
+		var slotsPerNode = 16384 / REDIS_CLUSTER_PORTS.length;
+
+		for (var i = 0; i < REDIS_CLUSTER_PORTS.length; i++) {
+
+			var port = REDIS_CLUSTER_PORTS[i];
+			var lastSlot = i == REDIS_CLUSTER_PORTS.length - 1 ? 16383 : (i + 1) * slotsPerNode - 1;
+
+			await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(1)).until(() -> redisCli(port, "ping").equals("PONG"));
+
+			// clients connect to the addresses the nodes announce, so announce the ports mapped on the host
+
+			redisCli(port, "config", "set", "cluster-announce-ip", "127.0.0.1");
+			redisCli(port, "config", "set", "cluster-announce-port", String.valueOf(container.getMappedPort(port)));
+			redisCli(port, "config", "set", "cluster-announce-bus-port", String.valueOf(port + 10000));
+			redisCli(port, "cluster", "set-config-epoch", String.valueOf(i + 1));
+			redisCli(port, "cluster", "addslotsrange", String.valueOf(i * slotsPerNode), String.valueOf(lastSlot));
+		}
+
+		for (var i = 1; i < REDIS_CLUSTER_PORTS.length; i++) {
+			redisCli(REDIS_CLUSTER_PORTS[0], "cluster", "meet", "127.0.0.1", String.valueOf(REDIS_CLUSTER_PORTS[i]), String.valueOf(REDIS_CLUSTER_PORTS[i] + 10000));
+		}
+
+		for (var port : REDIS_CLUSTER_PORTS) {
+			await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(1)).until(() -> {
+				var info = redisCli(port, "cluster", "info");
+				return info.contains("cluster_state:ok") && info.contains("cluster_known_nodes:" + REDIS_CLUSTER_PORTS.length);
+			});
+		}
+
+		return container;
+	}
+
+	protected String redisCli(int port, String... arguments) throws Exception {
+
+		var command = new ArrayList<>(List.of("redis-cli", "-p", String.valueOf(port)));
+		command.addAll(List.of(arguments));
+
+		return container.execInContainer(command.toArray(String[]::new)).getStdout().trim();
 	}
 
 	protected GenericContainer<?> startWithServerOnlyTLS(TlsMaterial tls) throws Exception {
