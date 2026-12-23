@@ -269,7 +269,7 @@
 		<dependency>
 			<groupId>org.apache.pulsar</groupId>
 			<artifactId>pulsar-client</artifactId>
-			<version>4.0.15</version>
+			<version>4.2.6</version>
 		</dependency>
 		<dependency>
 			<groupId>com.rabbitmq</groupId>
