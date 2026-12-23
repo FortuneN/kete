@@ -58,14 +58,14 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `kafka-clients` | 4.3.2 | Apache Kafka producer |
-| `amqp-client` | 5.37.1 | RabbitMQ AMQP 0-9-1 client |
+| `amqp-client` | 5.39.0 | RabbitMQ AMQP 0-9-1 client |
 | `org.eclipse.paho.client.mqttv3` | 1.2.5 | MQTT 3.1.1 client |
 | `org.eclipse.paho.mqttv5.client` | 1.2.5 | MQTT 5.0 client |
-| `qpid-jms-client` | 2.10.0 | AMQP 1.0 JMS client (2.11 needs proton-j 0.35, which changes AMQP defaults) |
+| `qpid-jms-client` | 2.11.0 (with `proton-j` 0.35.0, shared with the Azure AMQP clients) | AMQP 1.0 JMS client |
 | `pooled-jms` | 3.2.6 | JMS connection pooling |
 | `pulsar-client` | 3.3.3 | Apache Pulsar producer |
 | `lettuce-core` | 6.5.3.RELEASE | Redis Pub/Sub and Streams client |
-| `jnats` | 2.26.4 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
+| `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
 | `activemq-stomp` | 6.4.0 | STOMP protocol client |
 | `jeromq` | 0.6.0 | ZeroMQ (pure Java) |
 | `Java-WebSocket` | 1.6.0 | WebSocket client |
@@ -76,12 +76,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `sqs` | 2.59.0 | Amazon SQS client |
-| `sns` | 2.59.0 | Amazon SNS client |
-| `kinesis` | 2.59.0 | Amazon Kinesis client |
-| `eventbridge` | 2.59.0 | Amazon EventBridge client |
-| `sts` | 2.59.0 | AWS STS (assume role) |
-| `url-connection-client` | 2.59.0 | HTTP transport for AWS SDK |
+| `sqs` | 2.61.4 | Amazon SQS client |
+| `sns` | 2.61.4 | Amazon SNS client |
+| `kinesis` | 2.61.4 | Amazon Kinesis client |
+| `eventbridge` | 2.61.4 | Amazon EventBridge client |
+| `sts` | 2.61.4 | AWS STS (assume role) |
+| `url-connection-client` | 2.61.4 | HTTP transport for AWS SDK |
 
 ### Azure SDK
 
@@ -100,42 +100,42 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `google-api-services-pubsub` | v1-rev20250414-2.0.0 | GCP Pub/Sub REST client |
-| `grpc-google-cloud-tasks-v2` | 2.102.0 | GCP Cloud Tasks gRPC stubs |
-| `google-auth-library-oauth2-http` | 1.57.0 (managed via `google-auth-library-bom`) | Google OAuth2 credentials |
+| `grpc-google-cloud-tasks-v2` | 2.106.0 | GCP Cloud Tasks gRPC stubs |
+| `google-auth-library-oauth2-http` | 1.61.0 (managed via `google-auth-library-bom`) | Google OAuth2 credentials |
 
 ### Serialization (Jackson)
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `jackson-databind` | 2.19.2 | JSON serialization |
-| `jackson-dataformat-xml` | 2.19.2 | XML serialization |
-| `jackson-dataformat-yaml` | 2.19.2 | YAML serialization |
-| `jackson-dataformat-csv` | 2.19.2 | CSV serialization |
-| `jackson-dataformat-toml` | 2.19.2 | TOML serialization |
-| `jackson-dataformat-smile` | 2.19.2 | Smile (binary JSON) serialization |
-| `jackson-dataformat-cbor` | 2.19.2 | CBOR (binary) serialization |
-| `jackson-dataformat-properties` | 2.19.2 | Java Properties serialization |
+| `jackson-databind` | 2.23.1 | JSON serialization |
+| `jackson-dataformat-xml` | 2.23.1 | XML serialization |
+| `jackson-dataformat-yaml` | 2.23.1 | YAML serialization |
+| `jackson-dataformat-csv` | 2.23.1 | CSV serialization |
+| `jackson-dataformat-toml` | 2.23.1 | TOML serialization |
+| `jackson-dataformat-smile` | 2.23.1 | Smile (binary JSON) serialization |
+| `jackson-dataformat-cbor` | 2.23.1 | CBOR (binary) serialization |
+| `jackson-dataformat-properties` | 2.23.1 | Java Properties serialization |
 
 ### Serialization (Avro & Protobuf)
 
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `avro` | 1.12.2 | Avro serializer (schema-based, `GenericRecord`) |
-| `protobuf-java` | 4.36.2 (managed; at least the 4.33.6 the Cloud Tasks stubs are generated for) | Protobuf serializer (`DynamicMessage` from the bundled descriptor set) |
+| `protobuf-java` | 4.37.1 (managed; at least the 4.33.6 the Cloud Tasks stubs are generated for) | Protobuf serializer (`DynamicMessage` from the bundled descriptor set) |
 
 ### gRPC
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `grpc-okhttp`, `grpc-auth` (declared) | 1.85.1 (managed via `grpc-bom`) | gRPC OkHttp transport and auth for the gRPC and GCP Cloud Tasks destinations |
-| `grpc-api`, `grpc-core`, `grpc-stub`, `grpc-context`, `grpc-util`, `grpc-protobuf`, `grpc-protobuf-lite` (transitive) | 1.85.1 (managed via `grpc-bom`) | gRPC runtime pulled in by the declared gRPC artifacts and the Cloud Tasks stubs |
+| `grpc-okhttp`, `grpc-auth` (declared) | 1.86.0 (managed via `grpc-bom`) | gRPC OkHttp transport and auth for the gRPC and GCP Cloud Tasks destinations |
+| `grpc-api`, `grpc-core`, `grpc-stub`, `grpc-context`, `grpc-util`, `grpc-protobuf`, `grpc-protobuf-lite` (transitive) | 1.86.0 (managed via `grpc-bom`) | gRPC runtime pulled in by the declared gRPC artifacts and the Cloud Tasks stubs |
 
 ### HTTP, OAuth & Resilience
 
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `resilience4j-retry` | 2.4.0 | Retry with configurable wait duration |
-| `oauth2-oidc-sdk` | 11.39 (with `nimbus-jose-jwt` 10.9.1, the version it declares) | OAuth 2.0 Client Credentials |
+| `oauth2-oidc-sdk` | 11.39.1 (with `nimbus-jose-jwt` 10.11.1) | OAuth 2.0 Client Credentials |
 
 ### Utilities
 
@@ -149,7 +149,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `reflections` | 0.10.2 | Component discovery |
 | `glob` | 0.9.0 | Unix glob pattern matching |
 | `guava` | 33.8.0-jre | Caching |
-| `slf4j-jdk14` | 2.0.19 | SLF4J to JUL bridge |
+| `slf4j-jdk14` | 2.0.20 | SLF4J to JUL bridge |
 
 ### Security
 
@@ -182,7 +182,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `byte-buddy-agent` | 1.18.17 | Mockito Java agent |
 | `mockwebserver` | 4.12.0 | HTTP mocking |
 | `okhttp-tls` | 4.12.0 | `HeldCertificate` fixtures for the certificate-loader unit tests (test scope only; runtime test certificates come from `CertificateUtils`) |
-| `slf4j-simple` | 2.0.19 | Logging for tests |
+| `slf4j-simple` | 2.0.20 | Logging for tests |
 | `testcontainers` | 1.21.4 | Container-based integration tests |
 | `testcontainers-kafka` | 1.21.4 | Kafka container module |
 | `testcontainers-rabbitmq` | 1.21.4 | RabbitMQ container module |
