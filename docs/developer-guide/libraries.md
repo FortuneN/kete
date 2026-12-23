@@ -171,17 +171,17 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `junit-jupiter-api` | 5.14.5 (managed via `junit-bom`) | JUnit 5 API |
-| `junit-jupiter-engine` | 5.14.5 (managed via `junit-bom`) | JUnit 5 engine |
-| `junit-platform-engine` | 1.14.5 (managed via `junit-bom`) | JUnit Platform engine SPI |
-| `junit-platform-commons` | 1.14.5 (managed via `junit-bom`) | JUnit Platform shared utilities |
+| `junit-jupiter-api` | 6.1.3 (managed via `junit-bom`) | JUnit 6 API |
+| `junit-jupiter-engine` | 6.1.3 (managed via `junit-bom`) | JUnit 6 engine |
+| `junit-platform-engine` | 6.1.3 (managed via `junit-bom`) | JUnit Platform engine SPI |
+| `junit-platform-commons` | 6.1.3 (managed via `junit-bom`) | JUnit Platform shared utilities |
 | `assertj-core` | 3.27.7 | Fluent assertions |
-| `mockito-core` | 5.24.0 | Mocking framework |
-| `mockito-junit-jupiter` | 5.24.0 | Mockito JUnit 5 integration |
+| `mockito-core` | 5.25.0 | Mocking framework |
+| `mockito-junit-jupiter` | 5.25.0 | Mockito JUnit integration |
 | `byte-buddy` | 1.18.17 | Mockito bytecode generation |
 | `byte-buddy-agent` | 1.18.17 | Mockito Java agent |
-| `mockwebserver` | 4.12.0 | HTTP mocking |
-| `okhttp-tls` | 4.12.0 | `HeldCertificate` fixtures for the certificate-loader unit tests (test scope only; runtime test certificates come from `CertificateUtils`) |
+| `mockwebserver` | 4.12.1 | HTTP mocking |
+| `okhttp-tls` | 4.12.1 | `HeldCertificate` fixtures for the certificate-loader unit tests (test scope only; runtime test certificates come from `CertificateUtils`) |
 | `slf4j-simple` | 2.0.20 | Logging for tests |
 | `testcontainers` | 1.21.4 | Container-based integration tests |
 | `testcontainers-kafka` | 1.21.4 | Kafka container module |
@@ -190,7 +190,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `testcontainers-keycloak` | 3.9.1 (4.x needs Testcontainers 2) | Keycloak container for E2E tests |
 | `keycloak-admin-client` | _(managed)_ | Keycloak admin API for E2E tests |
 | `maven-invoker` | 3.3.0 | Programmatic Maven invocation |
-| `awaitility` | 4.3.0 | Async condition polling |
+| `awaitility` | 4.4.1 | Async condition polling |
 
 ---
 
