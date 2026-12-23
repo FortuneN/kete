@@ -4,7 +4,9 @@
 #
 #   Verifies that the shaded target/kete.jar only ships classes under the
 #   relocation roots (kete/ and io/github/fortunen/), so that nothing in it
-#   can collide with Keycloak's own classpath.
+#   can collide with Keycloak's own classpath, and that the jar carries an index
+#   of KETE's own classes, without which Keycloak scans every bundled class.
+#   On Linux and macOS it also verifies that other users can read the jar.
 #
 #   Usage: .\run-jar-check.ps1 [-JarPath target/kete.jar]
 #
@@ -25,12 +27,19 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $allowedRoots = @("kete/", "io/github/fortunen/")
 $offenders = @{}
 $classCount = 0
+$classIndex = $null
 
 $archive = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $JarPath).Path)
 
 try {
     foreach ($entry in $archive.Entries) {
         $name = $entry.FullName
+        if ($name -eq "META-INF/jandex.idx") {
+            $buffer = [System.IO.MemoryStream]::new()
+            $stream = $entry.Open()
+            try { $stream.CopyTo($buffer) } finally { $stream.Dispose() }
+            $classIndex = $buffer.ToArray()
+        }
         if (-not $name.EndsWith(".class")) { continue }
         $classCount++
         $allowed = $false
@@ -44,6 +53,29 @@ try {
     }
 } finally {
     $archive.Dispose()
+}
+
+if (-not $IsWindows -and -not ((Get-Item $JarPath).UnixFileMode -band [System.IO.UnixFileMode]::OtherRead)) {
+    Write-Host "  ✗ $JarPath is not readable by other users, and Keycloak runs as another user" -ForegroundColor Red
+    Write-Host "  See the maven-antrun-plugin in pom.xml" -ForegroundColor DarkGray
+    exit 1
+}
+
+# Bytes 0-3 are the Jandex marker, byte 4 is the format version; Keycloak 25.0 reads up to version 11
+$indexProblem = $null
+
+if ($null -eq $classIndex) {
+    $indexProblem = "META-INF/jandex.idx is missing"
+} elseif ($classIndex.Length -lt 5 -or [System.Convert]::ToHexString($classIndex, 0, 4) -ne "BABE1F15" -or $classIndex[4] -ne 11) {
+    $indexProblem = "META-INF/jandex.idx is not a class index in format version 11"
+} elseif (-not [System.Text.Encoding]::Latin1.GetString($classIndex).Contains("fortunen")) {
+    $indexProblem = "META-INF/jandex.idx does not cover KETE's own classes"
+}
+
+if ($indexProblem) {
+    Write-Host "  ✗ $indexProblem" -ForegroundColor Red
+    Write-Host "  See the jandex-maven-plugin and the maven-shade-plugin filters in pom.xml" -ForegroundColor DarkGray
+    exit 1
 }
 
 if ($offenders.Count -eq 0) {
