@@ -40,7 +40,7 @@
 		<testcontainers.version>1.21.4</testcontainers.version>
 		<activemq.version>6.4.0</activemq.version>
 		<lombok.version>1.18.48</lombok.version>
-		<mockito.version>5.24.0</mockito.version>
+		<mockito.version>5.25.0</mockito.version>
 		<bytebuddy.version>1.18.17</bytebuddy.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<!-- also read by run-coverage-badge.ps1 for the JaCoCo command-line tool -->
@@ -359,7 +359,7 @@
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>
 			<artifactId>okhttp-tls</artifactId>
-			<version>4.12.0</version>
+			<version>4.12.1</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -603,7 +603,7 @@
 		<dependency>
 			<groupId>com.squareup.okhttp3</groupId>
 			<artifactId>mockwebserver</artifactId>
-			<version>4.12.0</version>
+			<version>4.12.1</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -650,7 +650,7 @@
 		<dependency>
 			<groupId>org.awaitility</groupId>
 			<artifactId>awaitility</artifactId>
-			<version>4.3.0</version>
+			<version>4.4.1</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -766,7 +766,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
-				<version>3.6.1</version>
+				<version>3.7.0</version>
 				<configuration>
 					<argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dnet.bytebuddy.experimental=true -Djava.net.preferIPv4Stack=true</argLine>
 				</configuration>
