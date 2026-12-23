@@ -136,6 +136,8 @@ kete.routes.main-pulsar.destination.topic=persistent://public/default/keycloak-e
 | `username` | Username (for `basic` auth) | - | `admin` |
 | `password` | Password (for `basic` auth) | - | `secret` |
 
+In `username` and `password`, write a backslash as `\\`, because sequences such as `\n` are read as JSON escapes. A `"` can be written as it is.
+
 When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties apply:
 
 | Property | Required | Default | Description |

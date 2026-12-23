@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.apache.pulsar.client.impl.ClientBuilderImpl;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.pulsar.PulsarDestinationConfig;
@@ -543,6 +544,31 @@ public class initializeTests {
 
 		assertThat(config.getUsername()).isEqualTo("pulsaruser");
 		assertThat(config.getPassword()).isEqualTo("pulsarpass");
+	}
+
+	@Test
+	public void shouldAcceptQuoteInPassword() throws Exception {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "persistent://public/default/events",
+			"authentication-type", "basic",
+			"username", "pulsaruser",
+			"password", "pa\"ss"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var authentication = ((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData().getAuthentication();
+		assertThat(authentication.getAuthData().getCommandData()).isEqualTo("pulsaruser:pa\"ss");
 	}
 
 	@Test
