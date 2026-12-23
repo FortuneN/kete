@@ -46,6 +46,27 @@ class createConfigurationTests {
 	}
 
 	@Test
+	void shouldUseEnvironmentWhenKeycloakNoLongerListsPropertyNames() {
+
+		// arrange
+
+		var scope = mock(Scope.class);
+		when(scope.getPropertyNames()).thenThrow(new NoSuchMethodError());
+
+		var environment = new HashMap<String, String>();
+		environment.put("kete.metrics.enabled", "true");
+
+		// act
+
+		var result = ConfigurationUtils.createConfiguration(scope, environment);
+
+		// assert
+
+		assertThat(result).isNotNull();
+		assertThat(result.isMetricsEnabled()).isTrue();
+	}
+
+	@Test
 	void shouldReturnNullWhenEnabledIsFalse() {
 
 		// arrange
