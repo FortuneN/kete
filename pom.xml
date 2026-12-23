@@ -848,6 +848,8 @@
 										<exclude>COPYRIGHT.txt</exclude>
 										<exclude>LICENSE.txt</exclude>
 										<exclude>META-INF/DEPENDENCIES</exclude>
+										<!-- pulsar-client ships the class index of a library inside it; kete.jar gets its own from the jandex-maven-plugin below -->
+										<exclude>META-INF/jandex.idx</exclude>
 									</excludes>
 								</filter>
 							</filters>
@@ -1407,6 +1409,52 @@
 									<addHeader>false</addHeader>
 								</transformer>
 							</transformers>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!--
+			Puts an index of KETE's own classes into the shaded jar. Without one, Keycloak scans every bundled class while it
+			builds itself, which takes so much memory that Keycloak 26.4 often does not start with 4 GB.
+			indexVersion stays at 11, because older Keycloak versions cannot read newer index formats.
+			-->
+			<plugin>
+				<groupId>io.smallrye</groupId>
+				<artifactId>jandex-maven-plugin</artifactId>
+				<version>3.6.1</version>
+				<executions>
+					<execution>
+						<id>index-shaded-jar</id>
+						<phase>package</phase>
+						<goals>
+							<goal>jandex-jar</goal>
+						</goals>
+						<configuration>
+							<jar>${project.build.directory}/kete.jar</jar>
+							<indexVersion>11</indexVersion>
+							<includes>
+								<include>io/github/fortunen/**</include>
+							</includes>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- the jandex-maven-plugin leaves the jar readable by its owner only, and Keycloak runs as another user -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.2.0</version>
+				<executions>
+					<execution>
+						<id>make-shaded-jar-readable</id>
+						<phase>package</phase>
+						<goals>
+							<goal>run</goal>
+						</goals>
+						<configuration>
+							<target>
+								<chmod file="${project.build.directory}/kete.jar" perm="644"/>
+							</target>
 						</configuration>
 					</execution>
 				</executions>

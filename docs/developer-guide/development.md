@@ -284,6 +284,14 @@ Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is r
 
 **NEVER:** Add runtime dependencies without corresponding `<relocation>` entries.
 
+#### Class Index
+
+When Keycloak builds itself, it scans every class of a provider jar that has no index of its own. `kete.jar` holds more than 60,000 classes, almost all of them from bundled libraries, and scanning them takes so much memory that Keycloak 26.4 often does not start with 4 GB.
+
+The `jandex-maven-plugin` therefore adds `META-INF/jandex.idx` to the shaded jar, an index of the classes under `io/github/fortunen/`. The `maven-shade-plugin` filters leave out the indexes of bundled libraries, because Keycloak would take one for the index of the whole jar.
+
+**NEVER:** Raise `indexVersion` above 11 while Keycloak 25.0 is supported, because older Keycloak versions cannot read newer formats.
+
 #### Kafka SASL/JAAS Classloader Workaround
 
 The Kafka client uses JAAS (`javax.security.auth.login`) for SASL authentication (e.g., PLAIN, SCRAM, OAUTHBEARER). After shading, two problems arise:
