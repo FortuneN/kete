@@ -270,7 +270,9 @@ try {
 
 ## Configuration Loading
 
-`ConfigurationUtils.createConfiguration` merges the Keycloak `Config.Scope` property names with `System.getenv()` and then keeps the dotted `kete.` subset. Keycloak's Quarkus scope exposes provider options as dash-case `kc.spi-events-listener-kete-…` keys, so nothing from `keycloak.conf`, `--spi-…` flags or `-D` properties ever matches — **environment variables are the only effective source**.
+`ConfigurationUtils.createConfiguration` merges the Keycloak provider option names (`ScopeUtils.getPropertyNames`) with `System.getenv()` and then keeps the dotted `kete.` subset. Keycloak's Quarkus scope exposes provider options as dash-case `kc.spi-events-listener-kete-…` keys, so nothing from `keycloak.conf`, `--spi-…` flags or `-D` properties ever matches — **environment variables are the only effective source**.
+
+Keycloak deprecated `Scope.getPropertyNames` in 26.3 and plans to remove it. `ScopeUtils.getPropertyNames` therefore looks the method up by reflection and, when it is missing or fails, reads the same names from Keycloak's own `Configuration` class and then from the MicroProfile configuration. Only when all three are missing does KETE continue with the environment variables alone. The source used is logged at debug level.
 
 See [Configuration Reference](configuration.md) for details.
 

@@ -55,7 +55,7 @@ flowchart LR
 
 ## Configuration Sources
 
-KETE reads its configuration from the **environment variables** of the Keycloak process only. `ConfigurationUtils.createConfiguration` also merges Keycloak's `Config.Scope` property names, but the Quarkus scope exposes provider options as dash-case `kc.spi-events-listener-kete-…` keys while KETE keeps only the dotted `kete.` subset — so options in `conf/keycloak.conf`, `--spi-events-listener-kete-…` CLI flags or `-D` system properties are never picked up. See the [user guide](../user-guide/configuration.md) for how to set the variables.
+KETE reads its configuration from the **environment variables** of the Keycloak process only. `ConfigurationUtils.createConfiguration` also merges the provider option names Keycloak lists (see [Configuration Loading](architecture.md#configuration-loading)), but Keycloak exposes them as dash-case `kc.spi-events-listener-kete-…` keys while KETE keeps only the dotted `kete.` subset — so options in `conf/keycloak.conf`, `--spi-events-listener-kete-…` CLI flags or `-D` system properties are never picked up. See the [user guide](../user-guide/configuration.md) for how to set the variables.
 
 ### Environment Variables
 

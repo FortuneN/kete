@@ -11,7 +11,7 @@ Maven plugins used in the build.
 | os-maven-plugin | 1.7.1 | Build extension; detects the OS classifier used to select the `protoc` binary |
 | maven-compiler-plugin | 3.16.0 | Compiles Java 21 source with Lombok |
 | maven-enforcer-plugin | 3.7.0 | Enforces Maven 3.9.0+ and Java 21+ |
-| protobuf-maven-plugin | 0.6.1 | Compiles `schemas/protobuf/*.proto` with protoc 4.36.2 (`protobuf.version`, the same version as the `protobuf-java` runtime) into the descriptor set `target/classes/schemas/protobuf/protobuf.desc` (no Java code generation is used) |
+| protobuf-maven-plugin | 0.6.1 | Compiles `schemas/protobuf/*.proto` with protoc 4.37.1 (`protobuf.version`, the same version as the `protobuf-java` runtime) into the descriptor set `target/classes/schemas/protobuf/protobuf.desc` (no Java code generation is used) |
 | maven-surefire-plugin | 3.6.1 | Runs tests (all categories; scripts filter with `-Dtest`) |
 | jacoco-maven-plugin | 0.8.16 | Generates coverage reports (XML, CSV, HTML) |
 | maven-shade-plugin | 3.6.2 | Creates the relocated uber-JAR |

@@ -70,7 +70,7 @@ public final class ConfigurationUtils {
 
 		// from scope
 
-		for (var key : scope.getPropertyNames()) {
+		for (var key : ScopeUtils.getPropertyNames(scope, Scope.class.getClassLoader())) {
 			merged.put(key, scope.get(key));
 		}
 

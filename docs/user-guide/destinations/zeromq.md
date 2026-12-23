@@ -205,6 +205,7 @@ kete.routes.zmq.destination.curve.secret-key=/certs/client-secret.key
 - **No message headers** — ZeroMQ sends raw message bytes. Event metadata (type, kind, content type) is not sent as separate headers.
 - **No dynamic endpoint templating** — The endpoint is static (not variable-substituted per event). The `envelope` property does support templating.
 - **Fire-and-forget** — PUB/SUB drops messages when no subscribers are connected. PUSH/PULL queues messages but provides no delivery acknowledgment.
+- **Slow connections on overloaded hosts** — the bundled JeroMQ library occasionally needs a 30-second timeout and a second attempt before a new connection works. Events sent in that window arrive late or, with `PUBLISH` or a bound `PUSH` socket, can be lost.
 
 
 

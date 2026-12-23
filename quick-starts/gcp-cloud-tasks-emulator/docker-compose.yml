@@ -16,7 +16,7 @@ services:
     environment:
       HTTP_PORT: 8090
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://localhost:8090/ || exit 0"]
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8090/ || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 30
