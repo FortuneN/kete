@@ -54,7 +54,7 @@ Stream Keycloak events to SOAP/XML web services.
 ## Features
 
 - SOAP 1.1 and SOAP 1.2 envelope wrapping
-- Serialized event body placed inside `<soap:Body>` as raw content
+- Serialized event body placed inside `<soap:Body>` as raw content. Set `serializer.kind=xml`: other formats, including the default `json`, are not escaped, so an `&` or `<` in the event makes the envelope invalid XML
 - Optional `SOAPAction` HTTP header (sent for both SOAP 1.1 and 1.2 when configured)
 - URL templating with event variables
 - OAuth 2.0, Basic, API Key, and X-API-Key authentication

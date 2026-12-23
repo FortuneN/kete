@@ -11,6 +11,7 @@ import org.apache.pulsar.client.impl.auth.AuthenticationBasic;
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.utils.ConfigurationUtils;
+import io.github.fortunen.kete.utils.PulsarUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -199,7 +200,7 @@ public class PulsarDestinationConfig extends DestinationConfig {
 			clientBuilder.authentication(AuthenticationFactory.token(token));
 		} else if (ValidationUtils.isNotBlank(username)) {
 			var basicAuth = new AuthenticationBasic();
-			basicAuth.configure("{\"userId\":\"" + username + "\",\"password\":\"" + password + "\"}");
+			basicAuth.configure(PulsarUtils.createBasicAuthenticationParameters(username, password));
 			clientBuilder.authentication(basicAuth);
 		}
 

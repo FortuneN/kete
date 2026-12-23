@@ -40,13 +40,19 @@ updates:
       # The Keycloak compile target is pinned deliberately (see docs/developer-guide/libraries.md)
       - dependency-name: "org.keycloak:*"
         update-types: [version-update:semver-major, version-update:semver-minor]
-      # Netty 4.2 turns on client hostname verification by default, and reactor-netty 1.2, azure-core-http-netty and lettuce 6.5 are built against 4.1;
+      # Netty 4.2 turns on client hostname verification by default, and reactor-netty 1.2, azure-core-http-netty and lettuce 6.8 are built against 4.1;
       # moving to 4.2 is one coordinated change with those libraries (4.1 reaches end of life 2027-07-01)
       - dependency-name: "io.netty:netty-bom"
         update-types: [version-update:semver-major, version-update:semver-minor]
       # Reactor 2025.0 and later bring a reactor-netty built on Netty 4.2; on 4.1 the Azure destinations fail with missing Netty classes
       - dependency-name: "io.projectreactor:reactor-bom"
         versions: [">= 2025.0.0"]
+      # Lettuce 6.9.0 and 7.7.0 and later reject the first commands to each Redis Cluster node instead of waiting for its connection, which loses events; 7.x needs Netty 4.2
+      - dependency-name: "io.lettuce:lettuce-core"
+        versions: [">= 6.9.0"]
+      # Pulsar 5 moves the basic authentication class that KETE uses, and its class names do not survive the relocation in pom.xml: Keycloak does not start with such a kete.jar
+      - dependency-name: "org.apache.pulsar:pulsar-client"
+        update-types: [version-update:semver-major]
       # azure-sdk-bom 1.3.9 sends Storage API version 2026-10-06, which the Azurite emulator refuses, and 1.3.10 needs the Netty 4.2 change above
       - dependency-name: "com.azure:azure-sdk-bom"
         versions: [">= 1.3.9"]
