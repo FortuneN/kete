@@ -3,7 +3,7 @@
 > **Analysis Date:** January 13, 2026  
 > **Updated:** January 28, 2026 (Added ExecutorUtils tests, renamed serializer folders)
 > **Total Unit Test Files Analyzed:** 415  
-> **Framework:** JUnit 5 (Jupiter) + AssertJ + Mockito
+> **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
 
 
 
@@ -1066,7 +1066,7 @@ public class {methodName}Tests {
 | `@DisplayName` | Method name is self-documenting |
 | `@ToString` on test class | Not needed |
 | `@Nested` classes | One file per method |
-| JUnit 5 assertions | Use AssertJ |
+| JUnit assertions | Use AssertJ |
 | Shared mutable state | Each test independent |
 | Test fixtures / builders | Inline data creation |
 | `@ParamketerizedTest` | Separate explicit tests |

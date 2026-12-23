@@ -71,7 +71,7 @@ This applies to:
 
 - **Language**: Java 21
 - **Build Tool**: Maven
-- **Testing**: JUnit 5 with Testcontainers
+- **Testing**: JUnit 6 with Testcontainers
 - **Purpose**: Keycloak event listener that forwards events to various destinations (Kafka, MQTT, AMQP, HTTP, etc.)
 
 ### Dependency Shading (CRITICAL)
