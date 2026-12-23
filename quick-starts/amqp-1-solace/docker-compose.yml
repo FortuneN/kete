@@ -3,6 +3,11 @@ services:
   solace:
     image: ghcr.io/fortunen/kete/quick-start-solace
     shm_size: 1g
+    # Solace refuses to start below 524288, and some hosts (GitHub runners among them) cap containers at 65536
+    ulimits:
+      nofile:
+        soft: 1048576
+        hard: 1048576
     ports:
       - 5672:5672
       - 8180:8080
