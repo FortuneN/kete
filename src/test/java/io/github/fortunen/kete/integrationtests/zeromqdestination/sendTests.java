@@ -36,7 +36,7 @@ public class sendTests extends TestBase {
 		var receivedMessage = new AtomicReference<byte[]>();
 		var subscriber = createSubscriber(port, null);
 
-		settle();
+		awaitConnection(subscriber);
 
 		var message = createMessage(
 			"test-event-id",
@@ -87,7 +87,7 @@ public class sendTests extends TestBase {
 		var receivedMessage = new AtomicReference<byte[]>();
 		var consumer = createPullConsumer(port, null);
 
-		settle();
+		awaitConnection(consumer);
 
 		var message = createMessage(
 			"test-event-id",
@@ -142,7 +142,7 @@ public class sendTests extends TestBase {
 		configureDestination(mapConfig);
 		destination.initialize();
 
-		settle();
+		awaitConnection(consumer);
 
 		var receivedMessage = new AtomicReference<byte[]>();
 
@@ -188,11 +188,10 @@ public class sendTests extends TestBase {
 
 		// consumer binds as CURVE server
 
-		var consumer = consumerContext.createSocket(SocketType.PULL);
+		var consumer = createConsumerSocket(SocketType.PULL);
 		consumer.setCurveServer(true);
 		consumer.setCurvePublicKey(Z85.decode(serverKeys.publicKey));
 		consumer.setCurveSecretKey(Z85.decode(serverKeys.secretKey));
-		consumer.setReceiveTimeOut(10_000);
 		consumer.bind("tcp://*:" + port);
 
 		settle();
@@ -211,7 +210,7 @@ public class sendTests extends TestBase {
 		configureDestination(new MapConfiguration(map));
 		destination.initialize();
 
-		settle();
+		awaitConnection(consumer);
 
 		var receivedMessage = new AtomicReference<byte[]>();
 
@@ -260,12 +259,11 @@ public class sendTests extends TestBase {
 		configureDestination(new MapConfiguration(map));
 		destination.initialize();
 
-		var subscriber = consumerContext.createSocket(SocketType.SUB);
-		subscriber.setReceiveTimeOut(10_000);
+		var subscriber = createConsumerSocket(SocketType.SUB);
 		subscriber.subscribe("keycloak-events");
 		subscriber.connect("tcp://localhost:" + port);
 
-		settle();
+		awaitConnection(subscriber);
 
 		var message = createMessage(
 			"test-event-id",
@@ -301,11 +299,5 @@ public class sendTests extends TestBase {
 
 		assertThat(new String(envelopeFrame.get(), StandardCharsets.UTF_8)).isEqualTo("keycloak-events");
 		assertThat(new String(bodyFrame.get(), StandardCharsets.UTF_8)).isEqualTo("{\"type\":\"LOGIN\"}");
-	}
-
-	// ZeroMQ connects asynchronously and offers no completion signal to wait on ("slow joiner"):
-	// a short settle before publishing is the documented approach
-	private static void settle() throws InterruptedException {
-		Thread.sleep(500);
 	}
 }

@@ -171,12 +171,15 @@ kete/
 │   │   │       ├── MqttUtils.java
 │   │   │       ├── NatsUtils.java
 │   │   │       ├── ProtobufUtils.java
+│   │   │       ├── PulsarUtils.java
 │   │   │       ├── RedisUtils.java
 │   │   │       ├── RetryUtils.java
 │   │   │       ├── RouteUtils.java
+│   │   │       ├── ScopeUtils.java
 │   │   │       ├── SerializerUtils.java
 │   │   │       ├── TemplateUtils.java
-│   │   │       └── ValidationUtils.java
+│   │   │       ├── ValidationUtils.java
+│   │   │       └── XmlUtils.java
 │   │   └── resources/
 │   │       └── META-INF/services/
 │   │           ├── org.keycloak.events.EventListenerProviderFactory
@@ -277,7 +280,7 @@ kete/
 **What is shaded:**
 Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is relocated under `kete.*`
 
-**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (98 relocations)
+**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (106 relocations)
 
 **NEVER:** Add runtime dependencies without corresponding `<relocation>` entries.
 

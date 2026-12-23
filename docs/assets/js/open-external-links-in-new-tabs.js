@@ -6,13 +6,8 @@
 
     const trimmed = href.trim();
 
-    return (
-      trimmed === "" ||
-      trimmed.startsWith("#") ||
-      trimmed.startsWith("mailto:") ||
-      trimmed.startsWith("tel:") ||
-      trimmed.startsWith("javascript:")
-    );
+    // other schemes (mailto:, tel:, ...) are skipped by the protocol check in applyToLink
+    return trimmed === "" || trimmed.startsWith("#");
   }
 
   function applyToLink(link) {

@@ -5,17 +5,75 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 10
+    # artifact families share one version property in pom.xml, so an update always moves the whole family;
+    # the groups keep one family that fails CI from holding back all the others
     groups:
+      aws-sdk:
+        patterns: ["software.amazon.awssdk:*"]
+        update-types: [minor, patch]
+      google-grpc-protobuf:
+        patterns: ["io.grpc:*", "com.google.*"]
+        update-types: [minor, patch]
+      azure-reactor-netty:
+        patterns: ["com.azure:*", "io.projectreactor:*", "io.netty:*"]
+        update-types: [minor, patch]
+      test-and-build:
+        patterns:
+          - "org.junit*"
+          - "org.mockito:*"
+          - "net.bytebuddy:*"
+          - "org.assertj:*"
+          - "org.awaitility:*"
+          - "org.testcontainers:*"
+          - "com.github.dasniko:*"
+          - "com.squareup.okhttp3:*"
+          - "org.apache.maven*"
+          - "org.jacoco:*"
+          - "org.xolstice.maven.plugins:*"
+          - "kr.motd.maven:*"
+        update-types: [minor, patch]
       maven-minor-and-patch:
+        patterns: ["*"]
         update-types: [minor, patch]
     ignore:
       # The Keycloak compile target is pinned deliberately (see docs/developer-guide/libraries.md)
       - dependency-name: "org.keycloak:*"
         update-types: [version-update:semver-major, version-update:semver-minor]
+      # Netty 4.2 turns on client hostname verification by default, and reactor-netty 1.2, azure-core-http-netty and lettuce 6.8 are built against 4.1;
+      # moving to 4.2 is one coordinated change with those libraries (4.1 reaches end of life 2027-07-01)
+      - dependency-name: "io.netty:netty-bom"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # Reactor 2025.0 and later bring a reactor-netty built on Netty 4.2; on 4.1 the Azure destinations fail with missing Netty classes
+      - dependency-name: "io.projectreactor:reactor-bom"
+        versions: [">= 2025.0.0"]
+      # Lettuce 6.9.0 and 7.7.0 and later reject the first commands to each Redis Cluster node instead of waiting for its connection, which loses events; 7.x needs Netty 4.2
+      - dependency-name: "io.lettuce:lettuce-core"
+        versions: [">= 6.9.0"]
+      # Pulsar 4.0 is the long-term support line; 4.1 and 4.2 are feature releases, supported for six months
+      # Pulsar 5 moves the basic authentication class that KETE uses, and its class names do not survive the relocation in pom.xml: Keycloak does not start with such a kete.jar
+      - dependency-name: "org.apache.pulsar:pulsar-client"
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # azure-sdk-bom 1.3.9 sends Storage API version 2026-10-06, which the Azurite emulator refuses, and 1.3.10 needs the Netty 4.2 change above
+      - dependency-name: "com.azure:azure-sdk-bom"
+        versions: [">= 1.3.9"]
+      # kafka-clients 4.4.0 cannot send to the Azure Event Hubs emulator, which resets the connection on its ApiVersions v5 request with a cluster id
+      - dependency-name: "org.apache.kafka:kafka-clients"
+        versions: [">= 4.4.0"]
+      # OkHttp 5 splits okhttp into okhttp-jvm, which cannot coexist with the okhttp 4 that signalr and socket.io ship with
+      - dependency-name: "com.squareup.okhttp3:*"
+        update-types: [version-update:semver-major]
+      # Testcontainers 2 renames the module artifacts and packages, and testcontainers-keycloak 4 requires it: one planned migration
+      - dependency-name: "org.testcontainers:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "com.github.dasniko:testcontainers-keycloak"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
+    groups:
+      github-actions:
+        patterns: ["*"]

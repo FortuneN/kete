@@ -11,7 +11,7 @@ All tests live under `src/test/java/io/github/fortunen/kete/` and are run by Mav
 ### Unit Tests
 
 **Location:** `src/test/java/io/github/fortunen/kete/unittests/`  
-**Framework:** JUnit 5 + AssertJ + Mockito  
+**Framework:** JUnit 6 + AssertJ + Mockito  
 **Purpose:** Test individual components in isolation — zero I/O (no containers, sockets, servers or Docker)
 
 **Run:**
@@ -309,7 +309,7 @@ adminEvent.setRealmId("master");
 
 ### Debug in IDE
 
-Right-click the test class and choose Debug; every test class is a plain JUnit 5 class.
+Right-click the test class and choose Debug; every test class is a plain JUnit class.
 
 ### Debug with Maven
 

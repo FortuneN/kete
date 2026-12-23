@@ -13,11 +13,14 @@ Tests quick-start Docker Compose stacks by starting containers, triggering a Key
 
 # Custom timeout for event reception check
 .\run-quick-starts.ps1 -TimeoutSeconds 120
+
+# Test the rest after a failure instead of stopping
+.\run-quick-starts.ps1 -KeepGoing
 ```
 
 ## Where It Runs
 
-The `Quick Starts` workflow (`.github/workflows/quick-starts.yml`) runs this script every Monday at 03:00 UTC and on manual dispatch (with an optional `filter` input) against the images published by the last release. It is a smoke test of the quick-start stacks themselves, not part of the per-push pipeline.
+The `Quick Starts` workflow (`.github/workflows/quick-starts.yml`) runs this script every Monday at 03:00 UTC and on manual dispatch (with an optional `filter` input) against the images published by the last release. It uses `-KeepGoing`, so one broken stack does not hide the others. It is a smoke test of the quick-start stacks themselves, not part of the per-push pipeline.
 
 ## Parameters
 
@@ -25,16 +28,18 @@ The `Quick Starts` workflow (`.github/workflows/quick-starts.yml`) runs this scr
 |-----------|---------|-------------|
 | `-Filter` | `*` | Wildcard filter for quickstart folder names |
 | `-TimeoutSeconds` | `60` | Timeout in seconds for event reception verification |
+| `-KeepGoing` | off | Test the remaining quickstarts after a failure instead of stopping at the first one |
 
 ## What It Does (Per Quick-Start)
 
 1. **Start containers** — `docker compose up -d`
-2. **Wait for healthy** — polls `docker compose ps` until all services report healthy (60s timeout)
+2. **Wait for healthy** — polls `docker compose ps --all` until all services report healthy (60s timeout); a container that exited with an error counts as unhealthy
 3. **Wait for Keycloak** — polls `http://localhost:8080/realms/master` until 200 (180s timeout)
 4. **Trigger login** — sends OAuth `password` grant to `admin-cli` as `admin/admin`
 5. **Verify sent** — checks `http://localhost:9000/metrics` for `kete_events_forwarded_total` increase (15s timeout with 2s polling)
 6. **Verify received** — if a `check-event-reception.ps1` script exists in the quickstart folder, runs it in a retry loop until it returns `$true` or timeout
-7. **Cleanup** — `docker compose down -v --remove-orphans`
+7. **Show the failure** — if any step failed, prints each container's status and last log lines
+8. **Cleanup** — `docker compose down -v --remove-orphans`
 
 ## Quickstart Selection
 
@@ -67,7 +72,7 @@ The script displays a branded KETE banner, per-quickstart test progress with spi
 ## Exit Code
 
 - `0` — all tested quick-starts passed
-- `1` — at least one quick-start failed (execution stops on first failure)
+- `1` — at least one quick-start failed (execution stops on first failure unless `-KeepGoing` is given)
 
 ## Prerequisites
 

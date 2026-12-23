@@ -12,6 +12,7 @@ import org.keycloak.admin.client.Keycloak;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.testcontainers.Testcontainers;
 
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
 import okhttp3.mockwebserver.RecordedRequest;
@@ -27,6 +28,12 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 	@BeforeEach
 	void setUp() throws Exception {
 		mockServer = new MockWebServer();
+		mockServer.setDispatcher(new Dispatcher() {
+			@Override
+			public MockResponse dispatch(RecordedRequest request) {
+				return new MockResponse().setResponseCode(200);
+			}
+		});
 		mockServer.start();
 		Testcontainers.exposeHostPorts(mockServer.getPort());
 	}
@@ -55,14 +62,26 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 		realm.clients().create(client);
 	}
 
+	// every pooled destination opens with a GET, so the number of requests ahead of the event varies with load
+
+	private RecordedRequest takePost(String path) throws InterruptedException {
+
+		var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+
+		while (true) {
+
+			var request = mockServer.takeRequest(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS);
+
+			if (request == null || ("POST".equals(request.getMethod()) && path.equals(request.getPath()))) {
+				return request;
+			}
+		}
+	}
+
 	@Test
 	void shouldForwardEventWithOAuthBearerToken() throws Exception {
 
 		// arrange
-
-		for (int i = 0; i < 5; i++) {
-			mockServer.enqueue(new MockResponse().setResponseCode(200));
-		}
 
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.oauth-test.realm-matchers.filter", "list:" + TEST_REALM);
@@ -99,13 +118,7 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				RecordedRequest request = null;
-				for (int i = 0; i < 10; i++) {
-					request = mockServer.takeRequest(30, TimeUnit.SECONDS);
-					if (request != null && "POST".equals(request.getMethod()) && "/oauth-events".equals(request.getPath())) {
-						break;
-					}
-				}
+				var request = takePost("/oauth-events");
 
 				assertThat(request)
 					.as("Should receive a POST request to /oauth-events")
@@ -170,10 +183,6 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 
 		// arrange
 
-		for (int i = 0; i < 10; i++) {
-			mockServer.enqueue(new MockResponse().setResponseCode(200));
-		}
-
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.oauth-admin-test.realm-matchers.filter", "list:" + TEST_REALM);
 		envVars.put("kete.routes.oauth-admin-test.destination.kind", "http");
@@ -212,17 +221,14 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				RecordedRequest request = null;
+				var request = takePost("/admin-events");
 				String body = null;
-				for (int i = 0; i < 15; i++) {
-					request = mockServer.takeRequest(30, TimeUnit.SECONDS);
-					if (request != null && "POST".equals(request.getMethod()) && "/admin-events".equals(request.getPath())) {
-						body = request.getBody().readUtf8();
-						if (body.contains("\"operationType\"") && body.contains("\"resourceType\":\"USER\"")) {
-							break;
-						}
-						request = null;
+				while (request != null) {
+					body = request.getBody().readUtf8();
+					if (body.contains("\"operationType\"") && body.contains("\"resourceType\":\"USER\"")) {
+						break;
 					}
+					request = takePost("/admin-events");
 				}
 
 				assertThat(request)
@@ -259,10 +265,6 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 
 		// arrange
 
-		for (int i = 0; i < 20; i++) {
-			mockServer.enqueue(new MockResponse().setResponseCode(200));
-		}
-
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.token-refresh-test.realm-matchers.filter", "list:" + TEST_REALM);
 		envVars.put("kete.routes.token-refresh-test.destination.kind", "http");
@@ -296,27 +298,25 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 				int eventsWithValidTokens = 0;
 				String previousToken = null;
 
-				for (int i = 0; i < 15; i++) {
-					RecordedRequest request = mockServer.takeRequest(10, TimeUnit.SECONDS);
+				for (int i = 0; i < 3; i++) {
+					var request = takePost("/events");
 					if (request == null) {
 						break;
 					}
 
-					if ("POST".equals(request.getMethod()) && "/events".equals(request.getPath())) {
-						String authHeader = request.getHeader("Authorization");
-						if (authHeader != null && authHeader.startsWith("Bearer ")) {
-							eventsWithValidTokens++;
+					String authHeader = request.getHeader("Authorization");
+					if (authHeader != null && authHeader.startsWith("Bearer ")) {
+						eventsWithValidTokens++;
 
-							String token = authHeader.substring("Bearer ".length());
-							assertThat(token.split("\\."))
+						String token = authHeader.substring("Bearer ".length());
+						assertThat(token.split("\\."))
 							.as("Each token should be a valid JWT")
 							.hasSize(3);
 
-							if (previousToken != null) {
-								assertThat(token).isNotBlank();
-							}
-							previousToken = token;
+						if (previousToken != null) {
+							assertThat(token).isNotBlank();
 						}
+						previousToken = token;
 					}
 				}
 

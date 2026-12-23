@@ -155,7 +155,9 @@ public class TestBase {
 	private String createStartupScript(boolean requireClientCert) {
 		// Append TLS settings to the default standalone.conf, then start Pulsar
 		// This preserves all essential standalone defaults while adding TLS configuration
+		// The leading echo ends the last line of the file, which has no line break in some Pulsar images
 		return """
+			echo >> /pulsar/conf/standalone.conf
 			cat >> /pulsar/conf/standalone.conf << 'EOF'
 			# TLS Configuration (PEM-based)
 			brokerServicePortTls=%d

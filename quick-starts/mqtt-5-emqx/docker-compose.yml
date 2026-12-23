@@ -10,7 +10,8 @@ services:
       EMQX_AUTHORIZATION__NO_MATCH: allow
       EMQX_AUTHORIZATION__SOURCES: "[]"
     healthcheck:
-      test: ["CMD", "emqx_ctl", "status"]
+      # the status is fine before the MQTT listener is up, and the subscriber connects only once
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/1883' || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 30

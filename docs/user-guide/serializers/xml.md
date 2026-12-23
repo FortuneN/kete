@@ -55,4 +55,6 @@ kete.routes.<name>.serializer.kind=xml
 </AdminEvent>
 ```
 
+## Characters XML Does Not Allow
 
+Keycloak copies what people type, such as a username at a failed login, into events. XML 1.0 cannot hold most control characters, so each one is replaced with `�` (U+FFFD). In element names taken from `details` keys, characters that XML does not allow become `_`, and `_` is added in front of a name that starts with a digit, a dot or a dash.

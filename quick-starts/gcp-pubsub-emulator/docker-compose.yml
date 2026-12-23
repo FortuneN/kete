@@ -6,7 +6,7 @@ services:
       - 8085:8085
     command: ["gcloud", "beta", "emulators", "pubsub", "start", "--project=demo-project", "--host-port=0.0.0.0:8085"]
     healthcheck:
-      test: ["CMD-SHELL", "curl -sf http://localhost:8085 || exit 0"]
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085 || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 30

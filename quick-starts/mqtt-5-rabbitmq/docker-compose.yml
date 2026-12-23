@@ -13,7 +13,8 @@ services:
       bash -c "rabbitmq-plugins enable --offline rabbitmq_mqtt &&
                rabbitmq-server"
     healthcheck:
-      test: rabbitmq-diagnostics -q ping
+      # a ping succeeds before the MQTT listener is up, and the subscriber connects only once
+      test: rabbitmq-diagnostics -q check_port_listener 1883
       interval: 5s
       timeout: 5s
       retries: 30

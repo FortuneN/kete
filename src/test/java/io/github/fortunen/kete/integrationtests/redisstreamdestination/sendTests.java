@@ -55,6 +55,38 @@ public class sendTests extends TestBase {
 	}
 
 	@Test
+	public void shouldSendToEveryNodeRightAfterConnecting_Cluster() throws Exception {
+
+		// arrange
+
+		startRedisCluster();
+		var map = new HashMap<String, Object>();
+		map.put("mode", "cluster");
+		map.put("cluster-nodes", getHost() + ":" + container.getMappedPort(REDIS_CLUSTER_PORTS[0]));
+		map.put("stream", "events-${eventTypeLowerCase}");
+		configureDestination(new MapConfiguration(map));
+		destination.initialize();
+
+		// act
+
+		// every event type has its own stream, so the events are spread over all nodes
+
+		for (var i = 0; i < 12; i++) {
+			destination.send(createMessage("test-event-id-" + i, "test-realm", false, "TYPE" + i, "application/json", "{}".getBytes(StandardCharsets.UTF_8), null, null));
+		}
+
+		// assert
+
+		var streams = 0;
+		for (var port : REDIS_CLUSTER_PORTS) {
+			var streamsOnNode = Integer.parseInt(redisCli(port, "dbsize"));
+			assertThat(streamsOnNode).isPositive();
+			streams += streamsOnNode;
+		}
+		assertThat(streams).isEqualTo(12);
+	}
+
+	@Test
 	public void shouldSend_Tls() throws Exception {
 
 		// arrange

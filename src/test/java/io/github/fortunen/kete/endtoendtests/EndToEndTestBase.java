@@ -208,6 +208,9 @@ public abstract class EndToEndTestBase {
 			.withNetworkAliases("keycloak")
 			.withAdminUsername("admin")
 			.withAdminPassword("admin")
+			// Keycloak 25 reads its first administrator from these; 26 reads KC_BOOTSTRAP_ADMIN_*, the only ones the container class sets
+			.withEnv("KEYCLOAK_ADMIN", "admin")
+			.withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
 			.withProviderLibsFrom(List.of(SHADED_JAR_FILE))
 			.withLogConsumer(new Slf4jLogConsumer(log));
 
@@ -224,6 +227,9 @@ public abstract class EndToEndTestBase {
 			.withNetworkAliases("keycloak")
 			.withAdminUsername("admin")
 			.withAdminPassword("admin")
+			// Keycloak 25 reads its first administrator from these; 26 reads KC_BOOTSTRAP_ADMIN_*, the only ones the container class sets
+			.withEnv("KEYCLOAK_ADMIN", "admin")
+			.withEnv("KEYCLOAK_ADMIN_PASSWORD", "admin")
 			.withProviderLibsFrom(List.of(SHADED_JAR_FILE))
 			.withLogConsumer(new Slf4jLogConsumer(log))
 			.withEnabledMetrics();

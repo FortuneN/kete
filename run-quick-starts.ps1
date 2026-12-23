@@ -18,6 +18,9 @@
 .PARAMETER TimeoutSeconds
     Timeout for event reception check (default: 60)
 
+.PARAMETER KeepGoing
+    Test the remaining quickstarts after a failure instead of stopping at the first one
+
 .EXAMPLE
     ./run-quick-starts.ps1
     ./run-quick-starts.ps1 -Filter "kafka-*"
@@ -25,7 +28,8 @@
 
 param(
     [string]$Filter = "*",
-    [int]$TimeoutSeconds = 60
+    [int]$TimeoutSeconds = 60,
+    [switch]$KeepGoing
 )
 
 $ErrorActionPreference = "Stop"
@@ -213,7 +217,7 @@ function Wait-ForHealthy {
     $spinnerIdx = 0
 
     while ((Get-Date) -lt $deadline) {
-        $output = docker compose -f "$QuickstartPath/docker-compose.yml" ps --format json 2>$null | ConvertFrom-Json
+        $output = docker compose -f "$QuickstartPath/docker-compose.yml" ps --all --format json 2>$null | ConvertFrom-Json
 
         if ($output) {
             $services = @($output)
@@ -466,6 +470,15 @@ function Test-QuickStart {
         $success = $true
 
     } finally {
+        # The containers are about to be removed, so this is the only chance to see why it failed
+        if (-not $success) {
+            Write-Host ""
+            Write-Host "  Containers:" -ForegroundColor $script:Colors.Error
+            docker compose -f "$Path/docker-compose.yml" ps --all --format "{{.Service}}: {{.Status}}" 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor $script:Colors.Muted }
+            Write-Host "  Last log lines:" -ForegroundColor $script:Colors.Error
+            docker compose -f "$Path/docker-compose.yml" logs --no-color --tail 25 2>&1 | ForEach-Object { Write-Host "    $_" -ForegroundColor $script:Colors.Muted }
+        }
+
         # Cleanup with spinner
         Write-Step "Cleaning up containers..." "running"
         docker compose -f "$Path/docker-compose.yml" down -v --remove-orphans 2>&1 | Out-Null
@@ -528,7 +541,7 @@ foreach ($qs in $quickstarts) {
         [void]$script:Results.Passed.Add($name)
     } else {
         [void]$script:Results.Failed.Add($name)
-        break
+        if (-not $KeepGoing) { break }
     }
 }
 
@@ -539,6 +552,7 @@ $totalDurationStr = "{0:mm\:ss}" -f $totalDuration
 Write-SectionHeader "Test Summary"
 Write-Host "  Passed:  $($script:Results.Passed.Count)" -ForegroundColor $script:Colors.Success
 Write-Host "  Failed:  $($script:Results.Failed.Count)" -ForegroundColor $(if ($script:Results.Failed.Count -gt 0) { $script:Colors.Error } else { $script:Colors.Success })
+$script:Results.Failed | ForEach-Object { Write-Host "    $_" -ForegroundColor $script:Colors.Error }
 Write-Host "  Skipped: $($script:Results.Skipped.Count)" -ForegroundColor $script:Colors.Warning
 Write-Host "  Total Duration: $totalDurationStr" -ForegroundColor $script:Colors.Muted
 Write-Host ""
