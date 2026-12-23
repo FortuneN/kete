@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
+import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,12 @@ class SoapDestinationE2ETests extends EndToEndTestBase {
 	@BeforeEach
 	void setUp() throws Exception {
 		mockServer = new MockWebServer();
+		mockServer.setDispatcher(new Dispatcher() {
+			@Override
+			public MockResponse dispatch(RecordedRequest request) {
+				return new MockResponse().setResponseCode(200);
+			}
+		});
 		mockServer.start();
 		Testcontainers.exposeHostPorts(mockServer.getPort());
 	}
@@ -36,9 +44,6 @@ class SoapDestinationE2ETests extends EndToEndTestBase {
 	void shouldForwardLoginEventToSoapEndpoint() throws Exception {
 
 		// arrange
-
-		mockServer.enqueue(new MockResponse().setResponseCode(200));
-		mockServer.enqueue(new MockResponse().setResponseCode(200));
 
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.soap-test.realm-matchers.filter", "list:" + TEST_REALM);
@@ -61,12 +66,11 @@ class SoapDestinationE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				okhttp3.mockwebserver.RecordedRequest request = null;
-				for (int i = 0; i < 10; i++) {
-					request = mockServer.takeRequest(30, TimeUnit.SECONDS);
-					if (request != null && "POST".equals(request.getMethod())) {
-						break;
-					}
+				// every pooled destination opens with a GET, so the number of requests ahead of the event varies with load
+
+				var request = mockServer.takeRequest(60, TimeUnit.SECONDS);
+				while (request != null && !"POST".equals(request.getMethod())) {
+					request = mockServer.takeRequest(60, TimeUnit.SECONDS);
 				}
 				assertThat(request).isNotNull();
 				assertThat(request.getMethod()).isEqualTo("POST");
