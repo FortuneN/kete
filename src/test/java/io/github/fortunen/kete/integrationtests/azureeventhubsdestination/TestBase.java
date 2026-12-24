@@ -9,6 +9,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -170,19 +171,17 @@ public class TestBase {
 
 	private void waitForEmulatorReady() {
 
-		// the emulator can answer a management call once while still warming up and then
-		// fail the next one; require two consecutive successful probes before proceeding
+		// getPartitionIds is lazy: it asks the emulator only when the result is read
+		// require two consecutive answers, the emulator is still warming up when its port opens
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				var tempClient = new EventHubClientBuilder()
-					.connectionString(buildConnectionString(), EVENT_HUB_NAME)
-					.consumerGroup(CONSUMER_GROUP)
-					.buildConsumerClient();
-				tempClient.getPartitionIds();
-				tempClient.close();
+			try (var tempClient = new EventHubClientBuilder()
+				.connectionString(buildConnectionString(), EVENT_HUB_NAME)
+				.consumerGroup(CONSUMER_GROUP)
+				.buildConsumerClient()) {
+				tempClient.getPartitionIds().stream().toList();
 				return consecutiveSuccesses.incrementAndGet() >= 2;
 			} catch (Exception e) {
 				consecutiveSuccesses.set(0);
