@@ -23,6 +23,7 @@ import io.lettuce.core.Range;
 import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
 import io.lettuce.core.SslOptions;
+import io.lettuce.core.SslVerifyMode;
 import io.lettuce.core.StreamMessage;
 
 public class TestBase {
@@ -197,7 +198,7 @@ public class TestBase {
 					.withPort(container.getMappedPort(port));
 
 				if (tls != null && tls.isEnabled()) {
-					uriBuilder.withSsl(true);
+					uriBuilder.withSsl(true).withVerifyPeer(SslVerifyMode.CA);
 				}
 
 				var uri = uriBuilder.build();
@@ -297,7 +298,7 @@ public class TestBase {
 			.withPort(container.getMappedPort(port));
 
 		if (tls != null && tls.isEnabled()) {
-			uriBuilder.withSsl(true);
+			uriBuilder.withSsl(true).withVerifyPeer(SslVerifyMode.CA);
 		}
 
 		var uri = uriBuilder.build();

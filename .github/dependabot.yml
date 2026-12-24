@@ -40,23 +40,24 @@ updates:
       # The Keycloak compile target is pinned deliberately (see docs/developer-guide/libraries.md)
       - dependency-name: "org.keycloak:*"
         update-types: [version-update:semver-major, version-update:semver-minor]
-      # Netty 4.2 turns on client hostname verification by default, and reactor-netty 1.2, azure-core-http-netty and lettuce 6.8 are built against 4.1;
-      # moving to 4.2 is one coordinated change with those libraries (4.1 reaches end of life 2027-07-01)
+      # A new Netty line changes defaults (4.2 turned on client hostname verification) and has to move together with reactor-netty and azure-core-http-netty
       - dependency-name: "io.netty:netty-bom"
         update-types: [version-update:semver-major, version-update:semver-minor]
-      # Reactor 2025.0 and later bring a reactor-netty built on Netty 4.2; on 4.1 the Azure destinations fail with missing Netty classes
+      # Reactor 2026.0 brings reactor-netty 1.4, while azure-core-http-netty is built against 1.3
       - dependency-name: "io.projectreactor:reactor-bom"
-        versions: [">= 2025.0.0"]
-      # Lettuce 6.9.0 and 7.7.0 and later reject the first commands to each Redis Cluster node instead of waiting for its connection, which loses events; 7.x needs Netty 4.2
+        versions: [">= 2026.0.0"]
+      # Lettuce 6.9.0 and 7.7.0 and later reject the first commands to each Redis Cluster node instead of waiting for its connection, which loses events
       - dependency-name: "io.lettuce:lettuce-core"
         versions: [">= 6.9.0"]
       # Pulsar 4.0 is the long-term support line; 4.1 and 4.2 are feature releases, supported for six months
       # Pulsar 5 moves the basic authentication class that KETE uses, and its class names do not survive the relocation in pom.xml: Keycloak does not start with such a kete.jar
       - dependency-name: "org.apache.pulsar:pulsar-client"
         update-types: [version-update:semver-major, version-update:semver-minor]
-      # azure-sdk-bom 1.3.9 sends Storage API version 2026-10-06, which the Azurite emulator refuses, and 1.3.10 needs the Netty 4.2 change above
-      - dependency-name: "com.azure:azure-sdk-bom"
-        versions: [">= 1.3.9"]
+      # The Storage Queue client sends Storage API version 2026-10-06 from 12.31.0 on, which the Azurite emulator (3.38.0) refuses
+      - dependency-name: "com.azure:azure-storage-queue"
+        versions: [">= 12.31.0"]
+      - dependency-name: "com.azure:azure-storage-common"
+        versions: [">= 12.35.0"]
       # kafka-clients 4.4.0 cannot send to the Azure Event Hubs emulator, which resets the connection on its ApiVersions v5 request with a cluster id
       - dependency-name: "org.apache.kafka:kafka-clients"
         versions: [">= 4.4.0"]

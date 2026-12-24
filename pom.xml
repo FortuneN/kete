@@ -50,20 +50,29 @@
 	<dependencyManagement>
 		<dependencies>
 			<!-- Import order matters: the first BOM that manages an artifact wins. keycloak-parent (through quarkus-bom) would otherwise pin Jackson 2.17 and Netty 4.1.108 -->
-			<!-- 1.3.9 moves the Storage Queue client to API version 2026-10-06, which the Azurite emulator refuses; 1.3.10 needs Netty 4.2 -->
+			<!-- the Storage Queue client stays behind azure-sdk-bom: 12.31.0 and later send Storage API version 2026-10-06, which the Azurite emulator refuses -->
+			<dependency>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-storage-queue</artifactId>
+				<version>12.30.0</version>
+			</dependency>
+			<dependency>
+				<groupId>com.azure</groupId>
+				<artifactId>azure-storage-common</artifactId>
+				<version>12.34.0</version>
+			</dependency>
 			<dependency>
 				<groupId>com.azure</groupId>
 				<artifactId>azure-sdk-bom</artifactId>
-				<version>1.3.8</version>
+				<version>1.3.10</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
-			<!-- Reactor 3.7 is what azure-core 1.58 and reactor-netty 1.2 are built against; Lettuce runs on it as well.
-			     2025.0 and later bring a reactor-netty that needs Netty 4.2 -->
+			<!-- must fit both Netty and azure-core-http-netty: 2025.0 brings reactor-netty 1.3, which needs Netty 4.2; Lettuce runs on it as well -->
 			<dependency>
 				<groupId>io.projectreactor</groupId>
 				<artifactId>reactor-bom</artifactId>
-				<version>2024.0.18</version>
+				<version>2025.0.10</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -89,12 +98,12 @@
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
-			<!-- stays on 4.1 (end of life 2027-07-01): 4.2 turns on client hostname verification by default, and reactor-netty 1.2,
-			     azure-core-http-netty and lettuce 6.8 are built against 4.1 -->
+			<!-- 4.2 turns on client hostname verification by default; Lettuce and qpid-jms still follow tls.verify-hostname,
+			     which the TLS tests of the Redis and AMQP 1.0 destinations check -->
 			<dependency>
 				<groupId>io.netty</groupId>
 				<artifactId>netty-bom</artifactId>
-				<version>4.1.142.Final</version>
+				<version>4.2.22.Final</version>
 				<type>pom</type>
 				<scope>import</scope>
 			</dependency>
@@ -494,6 +503,13 @@
 		<dependency>
 			<groupId>com.azure</groupId>
 			<artifactId>azure-core-http-netty</artifactId>
+			<exclusions>
+				<!-- native libraries for HTTP/3 (13 MB), which KETE does not use -->
+				<exclusion>
+					<groupId>io.netty</groupId>
+					<artifactId>netty-codec-native-quic</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 		<dependency>
 			<groupId>com.google.apis</groupId>
