@@ -97,6 +97,21 @@ Of these, KETE itself uses user properties (for the event headers) and the conte
     kete.routes.vernemq.destination.tls.enabled=true
     ```
 
+=== "Azure Event Grid"
+
+    ```bash
+    kete.routes.eventgrid.destination.kind=mqtt-5
+    kete.routes.eventgrid.destination.host=my-namespace.westus2-1.ts.eventgrid.azure.net
+    kete.routes.eventgrid.destination.port=8883
+    # the authentication name of the client registered in Event Grid
+    kete.routes.eventgrid.destination.username=keycloak-client
+    kete.routes.eventgrid.destination.topic=keycloak/events
+    kete.routes.eventgrid.destination.qos=1
+    kete.routes.eventgrid.destination.tls.enabled=true
+    kete.routes.eventgrid.destination.tls.key-store.loader.kind=pem-file-path
+    kete.routes.eventgrid.destination.tls.key-store.loader.path=/certs/client.pem
+    ```
+
 
 
 ## Features

@@ -84,6 +84,8 @@ az eventgrid namespace client create \
   --client-certificate-authentication "{validationScheme:'ThumbprintMatch',allowedThumbprints:['$CLIENT_THUMBPRINT']}"
 ```
 
+The `--authentication-name` is what KETE sends as its MQTT `username`. Event Grid refuses the connection when the two differ or the username is missing.
+
 ### 5. Create Topic Space and Permission Binding
 
 ```bash
@@ -138,9 +140,10 @@ Create a `.env` file:
 
 ```env
 EVENTGRID_MQTT_HOST=my-ns.eastus-1.ts.eventgrid.azure.net
+EVENTGRID_MQTT_USERNAME=keycloak-client
 ```
 
-`docker-compose.yml` already reads this variable.
+`docker-compose.yml` already reads these variables. `EVENTGRID_MQTT_USERNAME` is only needed when the authentication name from step 4 is not `keycloak-client`.
 
 ## Directory Structure
 
@@ -192,6 +195,7 @@ mosquitto_sub \
   --capath /etc/ssl/certs \
   --cert certs/client.crt \
   --key certs/client.key \
+  -u keycloak-client \
   -V mqttv5
 ```
 
@@ -213,7 +217,7 @@ Look for:
 | Issue | Solution |
 |-------|----------|
 | TLS handshake failed | Verify certificates are correctly generated |
-| Client not authorized | Check client is registered with correct thumbprint |
+| Client not authorized | Check client is registered with correct thumbprint, and that `username` is its authentication name |
 | Topic not allowed | Verify topic space includes `keycloak/#` |
 | Connection refused | Ensure port 8883 is used (not 1883) |
 
