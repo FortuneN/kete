@@ -44,9 +44,9 @@ public class AwsEventBridgeDestination extends Destination<AwsEventBridgeDestina
 		isDetailTypeTemplated = config.isDetailTypeTemplated();
 		eventBridgeClient = config.getEventBridgeClientBuilder().build();
 
-		// verify connection (real AWS only — emulators use endpoint-url)
+		// verify connection (real AWS only — emulators use endpoint-url; a templated name is only known per event)
 
-		if (ValidationUtils.isBlank(config.getEndpointUrl())) {
+		if (ValidationUtils.isBlank(config.getEndpointUrl()) && !isEventBusTemplated) {
 			eventBridgeClient.describeEventBus(DescribeEventBusRequest.builder().name(eventBus).build());
 		}
 	}

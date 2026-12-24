@@ -95,4 +95,67 @@ class KafkaDestinationE2ETests extends EndToEndTestBase {
 			}
 		}
 	}
+
+	// only the shaded jar shows whether the native compression libraries still find their classes
+
+	@SuppressWarnings("resource")
+	@Test
+	void shouldForwardLoginEventToKafkaTopicWithNativeCompression() throws Exception {
+
+		// arrange
+
+		kafka = new KafkaContainer(DockerImageName.parse("apache/kafka:3.8.0")).withNetwork(createNetwork()).withNetworkAliases("kafka").withListener("kafka:19092");
+		kafka.start();
+		waitForKafkaReady(kafka);
+
+		var compressionTypes = List.of("snappy", "zstd");
+		var envVars = new HashMap<String, String>();
+
+		for (var compressionType : compressionTypes) {
+			envVars.put("kete.routes." + compressionType + ".realm-matchers.filter", "list:" + TEST_REALM);
+			envVars.put("kete.routes." + compressionType + ".destination.kind", "kafka");
+			envVars.put("kete.routes." + compressionType + ".destination.bootstrap.servers", "kafka:19092");
+			envVars.put("kete.routes." + compressionType + ".destination.topic", "events-" + compressionType);
+			envVars.put("kete.routes." + compressionType + ".destination.compression.type", compressionType);
+		}
+
+		try (var keycloak = createKeycloakContainer(envVars)) {
+			keycloak.start();
+
+			try (var adminClient = Keycloak.getInstance(keycloak.getAuthServerUrl(), "master", keycloak.getAdminUsername(), keycloak.getAdminPassword(), "admin-cli")) {
+				createTestRealm(adminClient);
+
+				// act
+
+				triggerLoginEvent(keycloak);
+
+				// assert
+
+				for (var compressionType : compressionTypes) {
+
+					var consumerProps = new Properties();
+					consumerProps.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
+					consumerProps.put(ConsumerConfig.GROUP_ID_CONFIG, "test-group-" + compressionType);
+					consumerProps.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
+					consumerProps.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
+					consumerProps.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
+
+					try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(consumerProps)) {
+						consumer.subscribe(List.of("events-" + compressionType));
+
+						ConsumerRecords<String, String> records = ConsumerRecords.empty();
+						for (int i = 0; i < 30 && records.isEmpty(); i++) {
+							records = consumer.poll(Duration.ofSeconds(1));
+						}
+
+						assertThat(records.count()).as(compressionType).isGreaterThan(0);
+						assertThat(records.iterator().next().value()).as(compressionType).contains(TEST_REALM);
+					}
+				}
+
+				// cleanup
+				cleanupTestRealm(adminClient);
+			}
+		}
+	}
 }

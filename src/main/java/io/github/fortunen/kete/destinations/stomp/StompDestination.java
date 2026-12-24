@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import javax.net.ssl.SSLSocket;
 
@@ -27,7 +28,9 @@ import lombok.SneakyThrows;
 public class StompDestination extends Destination<StompDestinationConfig> {
 
 	private String destination;
+	private long lastFrameNanoTime;
 	private boolean isReceiptEnabled;
+	private long heartBeatOutgoingNanos;
 	private StompConnection connection;
 	private boolean isDestinationTemplated;
 	private Set<Map.Entry<String, String>> customHeadersEntrySet;
@@ -42,6 +45,7 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 		destination = config.getDestination();
 		isReceiptEnabled = config.isReceiptEnabled();
 		isDestinationTemplated = config.isDestinationTemplated();
+		heartBeatOutgoingNanos = TimeUnit.SECONDS.toNanos(config.getHeartBeatOutgoingSeconds());
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 
 		// verify connection
@@ -57,11 +61,16 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 
 		connection.open(socket);
 		connection.connect(config.getConnectHeaders());
+		lastFrameNanoTime = System.nanoTime();
 	}
 
 	@Override
 	public boolean isHealthy() {
-		return true; // StompConnection is a raw socket wrapper with no remote-state signal (Socket.isConnected latches true after a remote close); failed sends cull via the pool's invalidate path
+
+		// StompConnection is a raw socket wrapper with no remote-state signal (Socket.isConnected latches true after a remote close); failed sends cull via the pool's invalidate path
+		// the broker was promised a frame per outgoing heart-beat interval and none is sent while the connection is idle, so it may have closed a connection that was idle for longer
+
+		return heartBeatOutgoingNanos == 0 || System.nanoTime() - lastFrameNanoTime < heartBeatOutgoingNanos;
 	}
 
 	@Override
@@ -99,6 +108,7 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 		frame.append('\n');
 
 		connection.sendFrame(frame.toString(), Arrays.copyOf(body, body.length + 1));
+		lastFrameNanoTime = System.nanoTime();
 
 		if (isReceiptEnabled) {
 			var receipt = connection.receive();
