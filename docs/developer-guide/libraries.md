@@ -88,12 +88,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `azure-storage-queue` | 12.30.0 | Azure Storage Queue client |
-| `azure-messaging-webpubsub` | 1.5.6 | Azure Web PubSub client |
-| `azure-messaging-eventhubs` | 5.21.5 | Azure Event Hubs client |
-| `azure-messaging-servicebus` | 7.17.19 | Azure Service Bus client |
-| `azure-messaging-eventgrid` | 4.31.7 | Azure Event Grid client |
-| `azure-identity` | 1.18.4 | Managed Identity / Default Azure Credential |
-| `azure-core-http-netty` | 1.16.5 | Netty HTTP transport for Azure SDK |
+| `azure-messaging-webpubsub` | 1.6.1 | Azure Web PubSub client |
+| `azure-messaging-eventhubs` | 5.22.1 | Azure Event Hubs client |
+| `azure-messaging-servicebus` | 7.19.1 | Azure Service Bus client |
+| `azure-messaging-eventgrid` | 4.32.1 | Azure Event Grid client |
+| `azure-identity` | 1.19.0 | Managed Identity / Default Azure Credential |
+| `azure-core-http-netty` | 1.17.0 | Netty HTTP transport for Azure SDK |
 
 ### Google Cloud SDK
 
