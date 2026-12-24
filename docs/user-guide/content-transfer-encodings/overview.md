@@ -13,6 +13,11 @@ Content transfer encoding runs **after** both serialization and content encoding
 
 Encodings are applied by the destinations that carry an opaque payload over HTTP-style or SDK transports: `http`, `soap`, `grpc`, `aws-eventbridge`, `aws-sns`, `aws-sqs`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub` and `gcp-cloud-tasks`. All other destinations accept the property but do not apply it (the payload is sent unencoded).
 
+Two groups need care:
+
+- `aws-sns`, `aws-sqs` and `azure-storage-queue` send the body as text. Combine compression and binary serializers (`avro`, `cbor`, `protobuf`, `smile`) with `content-transfer-encoding=base64`; otherwise the payload is corrupted.
+- `aws-eventbridge` and `azure-eventgrid` accept only JSON. Do not use an encoding there: every event would be rejected.
+
 ## Available Content Transfer Encodings
 
 | Encoding | Config | Description |

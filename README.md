@@ -119,7 +119,7 @@ docker compose up -d
 | **AMQP 0-9-1** | RabbitMQ, LavinMQ, CloudAMQP, Amazon MQ |
 | **MQTT 3.1.1** | Eclipse Mosquitto, EMQX, HiveMQ, VerneMQ, NanoMQ, RabbitMQ, ActiveMQ Artemis, Solace, Azure Event Grid, AWS IoT Core, Azure IoT Hub |
 | **MQTT 5.0** | Eclipse Mosquitto, EMQX, HiveMQ, VerneMQ, NanoMQ, RabbitMQ, ActiveMQ Artemis, Solace, Azure Event Grid |
-| **Redis** | Redis, Valkey, Dragonfly, KeyDB, Garnet, Upstash, AWS ElastiCache, Azure Cache, Google Memorystore (Pub/Sub & Streams) |
+| **Redis** | Redis, Valkey, Dragonfly, KeyDB, Upstash, AWS ElastiCache, Azure Cache, Google Memorystore (Pub/Sub & Streams), Garnet (Pub/Sub only) |
 | **NATS** | NATS Server, Synadia Cloud (NATS Core & JetStream) |
 | **Pulsar** | Apache Pulsar, StreamNative Cloud, DataStax Astra Streaming, DataStax Luna Streaming |
 | **HTTP** | Webhooks, REST APIs, Custom HTTP Endpoints |
@@ -189,8 +189,8 @@ docker compose up -d
 | [Apache ActiveMQ](https://activemq.apache.org/) | STOMP protocol client |
 | [Pooled JMS](https://github.com/messaginghub/pooled-jms) | JMS connection pooling |
 | [Java-WebSocket](https://github.com/TooTallNate/Java-WebSocket) | WebSocket client library |
-| [OkHttp](https://square.github.io/okhttp/) | HTTP client with TLS support |
-| [Lettuce](https://lettuce.io/) | Redis client for Pub/Sub and Streams |
+| [OkHttp](https://lysine.dev/okhttp/) | HTTP client with TLS support |
+| [Lettuce](https://redis.github.io/lettuce/) | Redis client for Pub/Sub and Streams |
 | [NATS Java Client](https://github.com/nats-io/nats.java) | NATS and JetStream messaging |
 | [JeroMQ](https://github.com/zeromq/jeromq) | Pure Java ZeroMQ implementation |
 | [AWS SDK for Java v2](https://aws.amazon.com/sdk-for-java/) | SQS, SNS, Kinesis, EventBridge clients |
@@ -208,7 +208,7 @@ docker compose up -d
 | [Reflections](https://github.com/ronmamo/reflections) | Runtime component discovery |
 | [Google Guava](https://github.com/google/guava) | Caching and case-format transformations |
 | [SLF4J](https://www.slf4j.org/) | Logging facade |
-| [JUnit 5](https://junit.org/junit5/) | Testing framework |
+| [JUnit 6](https://junit.org/) | Testing framework |
 | [Mockito](https://site.mockito.org/) | Mocking framework for tests |
 | [AssertJ](https://assertj.github.io/doc/) | Fluent assertions for tests |
 | [Awaitility](https://github.com/awaitility/awaitility) | Asynchronous readiness probes for tests |

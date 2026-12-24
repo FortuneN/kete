@@ -86,6 +86,8 @@ Stream Keycloak events to Azure Web PubSub.
 | `destination.managed-identity-client-id` | _(empty)_ | Client ID for user-assigned managed identity (only for `managed-identity` auth) | `12345678-...` |
 | `destination.group` | _(empty)_ | Group to send messages to — if empty, sends to all clients (supports templating) | `admin-events` |
 | `destination.timeout-seconds` | `10` | HTTP request timeout in seconds | `30` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
 
 ### Dynamic Hub / Group (Templating)
 
@@ -137,7 +139,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -164,7 +166,8 @@ kete.routes.prod.destination.timeout-seconds=30
 ```bash
 kete.routes.admin.destination.kind=azure-webpubsub
 kete.routes.admin.realm-matchers.realm=list:master
-kete.routes.admin.event-matchers.filter=glob:ADMIN_*
+# admin event types are RESOURCETYPE_OPERATIONTYPE; this also matches the user events CLIENT_UPDATE and CLIENT_DELETE
+kete.routes.admin.event-matchers.filter=regex:.+_(CREATE|UPDATE|DELETE|ACTION)
 kete.routes.admin.destination.connection-string=Endpoint=https://my-webpubsub.webpubsub.azure.com;AccessKey=your-key;Version=1.0;
 kete.routes.admin.destination.hub=keycloak_events
 kete.routes.admin.destination.group=admin-events

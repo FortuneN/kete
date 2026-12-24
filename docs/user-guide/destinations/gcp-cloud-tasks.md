@@ -92,9 +92,11 @@ Stream Keycloak events to Google Cloud Tasks.
 |----------|---------|-------------|---------|
 | `destination.endpoint` | `cloudtasks.googleapis.com:443` | Cloud Tasks gRPC API endpoint (override for emulators/testing) | `localhost:8090` |
 | `destination.use-plaintext` | `false` | Use plaintext gRPC (no TLS) — for emulators | `true` |
-| `destination.http-method` | `POST` | HTTP method for the target invocation | `PUT` |
+| `destination.http-method` | `POST` | HTTP method for the target invocation: `POST`, `PUT` or `PATCH` (Cloud Tasks accepts a body only for these) | `PUT` |
 | `destination.timeout-seconds` | `10` | gRPC deadline for the start-up queue check. When set explicitly it is also the deadline of every task creation call | `30` |
 | `destination.authentication-type` | _(empty)_ | Authentication method (see [Authentication](#authentication-credentials)) | `service-account-file-path` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
 
 ### Dynamic Queue Name (Templating)
 
@@ -194,6 +196,8 @@ kete.routes.k8s.destination.target-url=https://my-service.run.app/events
 kete.routes.k8s.destination.authentication-type=service-account-file-base64
 kete.routes.k8s.destination.credentials-file-base64=${GCP_SA_KEY_BASE64}
 ```
+
+KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
 
 ### Example 4: Local Development
 

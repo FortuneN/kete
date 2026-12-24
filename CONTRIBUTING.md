@@ -16,7 +16,7 @@ Java 21, Maven 3.9+, Docker (for integration and end-to-end tests) and PowerShel
 .\run-unit-tests.ps1          # ~2 minutes, no Docker
 .\run-integration-tests.ps1   # broker and emulator containers
 .\run-end-to-end-tests.ps1    # the shaded jar inside a real Keycloak
-.\run-all-tests.ps1           # everything, as CI runs it
+.\run-all-tests.ps1           # everything CI runs, one suite after the other
 ```
 
 Documentation must build strictly (`python -m mkdocs build --strict`) and the shaded jar must pass `.\run-jar-check.ps1` after `mvn package -DskipTests`.
@@ -24,8 +24,8 @@ Documentation must build strictly (`python -m mkdocs build --strict`) and the sh
 ## Conventions that are enforced in review
 
 - `var` for local variables, no Javadoc, no new INFO logs, no inline fully-qualified class names, no unused code or imports, warnings fixed.
-- Destination unit tests perform zero I/O; each destination has exactly three integration send tests (plus `isHealthyTests` when it exposes a health probe) and one end-to-end test.
-- Every runtime dependency is shaded and relocated (`run-jar-check.ps1` enforces it).
+- Destination unit tests perform zero I/O; each destination has three integration send tests (the few exceptions are listed in [Integration Tests](docs/developer-guide/integration-tests.md)) and one end-to-end test.
+- Every runtime dependency is shaded and relocated, except the two native compression libraries of the Kafka client (`run-jar-check.ps1` enforces both).
 - Configuration is read from environment variables only; a new option needs a documentation row, a unit test for its default and for its explicit value, and — this is a hard rule — **must not change what an existing installation does**: new behaviour is opt-in and existing defaults keep their meaning.
 - Commit before and after a change with a message that says what changed and why.
 

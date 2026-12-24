@@ -31,6 +31,7 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.destinations.kafka.KafkaDestination;
 import io.github.fortunen.kete.destinations.kafka.KafkaDestinationConfig;
+import io.github.fortunen.kete.testutils.KafkaTestContainer;
 
 public class TestBase {
 
@@ -61,7 +62,7 @@ public class TestBase {
 	protected GenericContainer<?> startKafka() throws Exception {
 		cleanUpContainer();
 
-		container = new KafkaContainer("apache/kafka:3.8.0");
+		container = new KafkaTestContainer("apache/kafka:3.8.0");
 		container.start();
 
 
@@ -308,7 +309,7 @@ public class TestBase {
 		cleanUp();
 	}
 
-	private static class SslKafkaContainer extends KafkaContainer {
+	private static class SslKafkaContainer extends KafkaTestContainer {
 
 		SslKafkaContainer(String imageName, TlsMaterial tls, String sslClientAuth) {
 			super(imageName);
@@ -347,7 +348,7 @@ public class TestBase {
 		}
 
 		@Override
-		protected void containerIsStarting(InspectContainerResponse containerInfo) {
+		protected void copyStartScript(InspectContainerResponse containerInfo) {
 			// Get mapped ports for advertised listeners
 			var mappedPlaintextPort = getMappedPort(KAFKA_PLAINTEXT_PORT);
 			var mappedSslPort = getMappedPort(KAFKA_SSL_PORT);
@@ -378,12 +379,12 @@ public class TestBase {
 			command += String.format("export KAFKA_ADVERTISED_LISTENERS='%s'\n", kafkaAdvertisedListeners);
 			command += "/etc/kafka/docker/run \n";
 
-			copyFileToContainer(Transferable.of(command, 0777), "/tmp/testcontainers_start.sh");
+			copyFileToContainer(Transferable.of(command, 0777), START_SCRIPT);
 		}
 
 	}
 
-	private static class SaslKafkaContainer extends KafkaContainer {
+	private static class SaslKafkaContainer extends KafkaTestContainer {
 
 		SaslKafkaContainer(String imageName, String username, String password) {
 			super(imageName);
@@ -414,7 +415,7 @@ public class TestBase {
 		}
 
 		@Override
-		protected void containerIsStarting(InspectContainerResponse containerInfo) {
+		protected void copyStartScript(InspectContainerResponse containerInfo) {
 			var mappedPlaintextPort = getMappedPort(KAFKA_PLAINTEXT_PORT);
 			var mappedSaslPort = getMappedPort(KAFKA_SASL_PORT);
 			var hostName = "127.0.0.1";
@@ -440,7 +441,7 @@ public class TestBase {
 			command += String.format("export KAFKA_ADVERTISED_LISTENERS='%s'\n", kafkaAdvertisedListeners);
 			command += "/etc/kafka/docker/run \n";
 
-			copyFileToContainer(Transferable.of(command, 0777), "/tmp/testcontainers_start.sh");
+			copyFileToContainer(Transferable.of(command, 0777), START_SCRIPT);
 		}
 
 	}

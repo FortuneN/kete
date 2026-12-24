@@ -4,7 +4,9 @@
 #
 #   Verifies that the shaded target/kete.jar only ships classes under the
 #   relocation roots (kete/ and io/github/fortunen/), so that nothing in it
-#   can collide with Keycloak's own classpath, and that the jar carries an index
+#   can collide with Keycloak's own classpath. The snappy and zstd libraries are
+#   the exception: their native code only works under the original class names.
+#   It also verifies that the jar carries an index
 #   of KETE's own classes, without which Keycloak scans every bundled class.
 #   On Linux and macOS it also verifies that other users can read the jar.
 #
@@ -24,7 +26,9 @@ if (-not (Test-Path $JarPath)) {
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
-$allowedRoots = @("kete/", "io/github/fortunen/")
+$nativeRoots = @("com/github/luben/zstd/", "org/xerial/snappy/")
+$allowedRoots = @("kete/", "io/github/fortunen/") + $nativeRoots
+$foundNativeRoots = @{}
 $offenders = @{}
 $classCount = 0
 $classIndex = $null
@@ -44,7 +48,7 @@ try {
         $classCount++
         $allowed = $false
         foreach ($root in $allowedRoots) {
-            if ($name.StartsWith($root)) { $allowed = $true; break }
+            if ($name.StartsWith($root)) { $allowed = $true; $foundNativeRoots[$root] = $true; break }
         }
         if ($allowed) { continue }
         $segments = $name.Split("/")
@@ -76,6 +80,14 @@ if ($indexProblem) {
     Write-Host "  ✗ $indexProblem" -ForegroundColor Red
     Write-Host "  See the jandex-maven-plugin and the maven-shade-plugin filters in pom.xml" -ForegroundColor DarkGray
     exit 1
+}
+
+foreach ($root in $nativeRoots) {
+    if (-not $foundNativeRoots.ContainsKey($root)) {
+        Write-Host "  ✗ No classes under $root (Kafka's snappy and zstd compression need them there)" -ForegroundColor Red
+        Write-Host "  See the Kafka compression libraries in the maven-shade-plugin configuration in pom.xml" -ForegroundColor DarkGray
+        exit 1
+    }
 }
 
 if ($offenders.Count -eq 0) {

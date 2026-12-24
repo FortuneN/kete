@@ -91,8 +91,8 @@ This destination uses AMQP 0.9.1 (RabbitMQ's native protocol). For AMQP 1 broker
 | Property | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `port` | RabbitMQ server port | `5672` | `5671` (AMQPS) |
-| `username` | Authentication username | `""` | `keycloak` |
-| `password` | Authentication password | `""` | `secret123` |
+| `username` | Authentication username | _(empty: the client logs in as `guest`)_ | `keycloak` |
+| `password` | Authentication password | _(empty: the client logs in as `guest`)_ | `secret123` |
 | `virtual-host` | Virtual host | `/` | `/production` |
 | `routing-key` | Routing key (supports templating) | `""` | `${eventTypeLowerCase}` |
 | `priority` | Message priority (0-9, only applied when explicitly set) | _(none)_ | `7` |
@@ -182,10 +182,10 @@ Best for flexible routing based on event types:
       destination=all-events routing_key='#'
       
     rabbitmqadmin declare binding source=keycloak-events \
-      destination=login-events routing_key='LOGIN*'
+      destination=login-events routing_key='event.login'
       
     rabbitmqadmin declare binding source=keycloak-events \
-      destination=admin-events routing_key='*:*'
+      destination=admin-events routing_key='admin_event.*'
     ```
 
 === "Windows (PowerShell)"
@@ -204,17 +204,19 @@ Best for flexible routing based on event types:
       destination=all-events routing_key='#'
       
     rabbitmqadmin declare binding source=keycloak-events `
-      destination=login-events routing_key='LOGIN*'
+      destination=login-events routing_key='event.login'
       
     rabbitmqadmin declare binding source=keycloak-events `
-      destination=admin-events routing_key='*:*'
+      destination=admin-events routing_key='admin_event.*'
     ```
 
 **Configuration**:
 ```bash
 kete.routes.topic.destination.exchange=keycloak-events
-kete.routes.topic.destination.routing-key=events
+kete.routes.topic.destination.routing-key=${kindLowerCase}.${eventTypeLowerCase}
 ```
+
+This gives routing keys such as `event.login` and `admin_event.user_create`. In a topic binding `*` stands for exactly one word between dots and `#` for any number of words.
 
 ### Direct Exchange
 
@@ -349,10 +351,10 @@ kete.routes.auth-events.destination.host=rabbitmq
 kete.routes.auth-events.destination.exchange=auth-events
 kete.routes.auth-events.destination.routing-key=auth
 
-# Admin events (admin event format: RESOURCETYPE_OPERATIONTYPE)
+# Admin events (RESOURCETYPE_OPERATIONTYPE); this also matches the user events CLIENT_UPDATE and CLIENT_DELETE
 kete.routes.example-admin.destination.kind=amqp-0.9.1
 kete.routes.example-admin.realm-matchers.realm=list:master
-kete.routes.example-admin.event-matchers.filter=glob:*_*
+kete.routes.example-admin.event-matchers.filter=regex:.+_(CREATE|UPDATE|DELETE|ACTION)
 kete.routes.example-admin.destination.host=rabbitmq
 kete.routes.example-admin.destination.exchange=admin-events
 kete.routes.example-admin.destination.routing-key=admin
@@ -393,20 +395,20 @@ kete.routes.ha.destination.exchange=keycloak-events-ha
 kete.routes.ha.destination.routing-key=events
 ```
 
-**RabbitMQ HA Queue Setup**:
+**RabbitMQ HA Queue Setup** (a replicated quorum queue; classic mirrored queues were removed in RabbitMQ 4.0):
 
 === "Linux/macOS"
 
     ```bash
     rabbitmqadmin declare queue name=keycloak-events-ha \
-      arguments='{"x-ha-policy":"all","x-ha-sync-mode":"automatic"}'
+      arguments='{"x-queue-type":"quorum"}'
     ```
 
 === "Windows (PowerShell)"
 
     ```powershell
     rabbitmqadmin declare queue name=keycloak-events-ha `
-      arguments='{"x-ha-policy":"all","x-ha-sync-mode":"automatic"}'
+      arguments='{"x-queue-type":"quorum"}'
     ```
 
 
@@ -439,8 +441,10 @@ kete.routes.secure.destination.tls.trust-store.loader.kind=jks-file-path
 kete.routes.secure.destination.tls.trust-store.loader.path=/opt/keycloak/certs/truststore.jks
 kete.routes.secure.destination.tls.trust-store.password=truststorepass
 
-# With client certificate authentication (mTLS)
+# With a client certificate (mTLS); the login itself still uses username and password
 kete.routes.secure-mutual.destination.kind=amqp-0.9.1
+kete.routes.secure-mutual.destination.username=keycloak
+kete.routes.secure-mutual.destination.password=secret
 kete.routes.secure-mutual.destination.host=rabbitmq-secure.example.com
 kete.routes.secure-mutual.destination.port=5671
 kete.routes.secure-mutual.destination.exchange=keycloak-events

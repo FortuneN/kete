@@ -105,13 +105,17 @@ kete.routes.signalr.destination.headers.Authorization=Bearer my-token
 kete.routes.signalr.destination.headers.X-Custom-Header=value
 ```
 
+### Message Body
+
+The event is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.
+
 ### Dynamic Hub Method (Templating)
 
 The `hub-method` property supports template variables:
 
 ```bash
 # Dynamic hub method per event type
-kete.routes.signalr.destination.hub-method=Send${eventTypeLowerCase}
+kete.routes.signalr.destination.hub-method=Send${eventTypePascalCase}
 # → SendLogin, SendLogout, SendRegister
 
 # Dynamic hub method per realm
@@ -167,15 +171,17 @@ Use the current Keycloak instance as the OAuth server. Automatically registers a
 |----------|----------|---------|-------------|
 | `destination.oauth.enabled` | Yes | `false` | Enable OAuth 2.0 |
 | `destination.oauth.mode` | Yes | - | Must be `internal` |
-| `destination.oauth.realm` | No | Route realm | Override realm for token URL |
+| `destination.oauth.realm` | Yes | - | Realm that hosts the auto-registered client and issues the tokens |
+| `destination.oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Token endpoint (override when Keycloak is not reachable on `localhost:8080`) |
 | `destination.oauth.client-id` | No | `kete-oauth-client` | Override auto-generated client ID |
-| `destination.oauth.client-secret` | No | Auto-generated | Override auto-generated secret |
+| `destination.oauth.client-secret` | No | Auto-generated | Provide the secret of an existing client; when set, KETE does not register a client and the client must already exist |
 | `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
 ```bash
 kete.routes.signalr.destination.oauth.enabled=true
 kete.routes.signalr.destination.oauth.mode=internal
+kete.routes.signalr.destination.oauth.realm=master
 ```
 
 #### Custom Headers

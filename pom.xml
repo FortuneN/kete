@@ -54,12 +54,12 @@
 			<dependency>
 				<groupId>com.azure</groupId>
 				<artifactId>azure-storage-queue</artifactId>
-				<version>12.30.0</version>
+				<version>12.30.2</version>
 			</dependency>
 			<dependency>
 				<groupId>com.azure</groupId>
 				<artifactId>azure-storage-common</artifactId>
-				<version>12.34.0</version>
+				<version>12.34.2</version>
 			</dependency>
 			<dependency>
 				<groupId>com.azure</groupId>
@@ -1077,17 +1077,10 @@
 									<shadedPattern>kete.org.yaml.snakeyaml</shadedPattern>
 								</relocation>
 								<!-- Kafka compression libraries -->
-								<relocation>
-									<pattern>com.github.luben.zstd</pattern>
-									<shadedPattern>kete.com.github.luben.zstd</shadedPattern>
-								</relocation>
+								<!-- com.github.luben.zstd and org.xerial.snappy keep their names: their native libraries look the classes up by name, so a relocated copy fails on every send (Keycloak ships neither) -->
 								<relocation>
 									<pattern>net.jpountz</pattern>
 									<shadedPattern>kete.net.jpountz</shadedPattern>
-								</relocation>
-								<relocation>
-									<pattern>org.xerial.snappy</pattern>
-									<shadedPattern>kete.org.xerial.snappy</shadedPattern>
 								</relocation>
 								<!-- Commons Logging (commons-configuration2 transitive) -->
 								<relocation>

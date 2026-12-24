@@ -19,7 +19,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.Keycloak;
 import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.utility.DockerImageName;
+
+import io.github.fortunen.kete.testutils.KafkaTestContainer;
 
 class MetricsE2ETests extends EndToEndTestBase {
 
@@ -40,7 +41,7 @@ class MetricsE2ETests extends EndToEndTestBase {
 
 		// arrange - Kafka destination required to generate forwarding metrics
 
-		kafka = new KafkaContainer(DockerImageName.parse("apache/kafka:3.8.0")).withNetwork(createNetwork()).withNetworkAliases("kafka").withListener("kafka:19092");
+		kafka = new KafkaTestContainer("apache/kafka:3.8.0").withNetwork(createNetwork()).withNetworkAliases("kafka").withListener("kafka:19092");
 		kafka.start();
 		waitForKafkaReady(kafka);
 

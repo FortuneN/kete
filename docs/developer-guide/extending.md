@@ -17,6 +17,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.ValidationUtils;
 
 @Data
 @NoArgsConstructor
@@ -24,10 +25,16 @@ import io.github.fortunen.kete.DestinationConfig;
 public class MyDestinationConfig extends DestinationConfig {
     
     private String host;
-    private int port = 8080;
+    private int port;
     private String topic;
     
-    // Lombok generates getters/setters
+    @Override
+    protected void doInitialize() {
+        // read and validate the settings; Lombok generates getters/setters
+        host = ValidationUtils.requireNonBlank(configuration.getString("host", "").trim(), "host is required");
+        port = configuration.getInt("port", 8080);
+        topic = ValidationUtils.requireNonBlank(configuration.getString("topic", "").trim(), "topic is required");
+    }
 }
 ```
 
@@ -115,9 +122,15 @@ package io.github.fortunen.kete.serializers;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Serializer;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
 import org.keycloak.events.Event;
 import org.keycloak.events.admin.AdminEvent;
 
+@Data
+@NoArgsConstructor(force = true)
+@EqualsAndHashCode(callSuper = true)
 @Component(name = "my-format", scope = Component.SINGLETON)
 public class MySerializer extends Serializer {
 
@@ -217,6 +230,7 @@ package io.github.fortunen.kete.certificateloaders;
 import io.github.fortunen.kete.CertificateLoader;
 import io.github.fortunen.kete.Component;
 import java.security.KeyStore;
+import lombok.SneakyThrows;
 
 @Component(name = "my-loader")
 public class MyCertificateLoader extends CertificateLoader {
@@ -229,7 +243,8 @@ public class MyCertificateLoader extends CertificateLoader {
     @Override
     @SneakyThrows
     public void loadKeyStore(KeyStore keyStore, char[] password) {
-        // Load certificates/keys into the keyStore
+        // The keyStore is not loaded yet
+        keyStore.load(null, password);
         String source = configuration.getString("source");
         // ... parse and add entries to keyStore
     }
@@ -241,7 +256,7 @@ public class MyCertificateLoader extends CertificateLoader {
 | Aspect | Details |
 |--------|---------|
 | `configuration` | Access loader-specific properties |
-| `keyStore` parameter | Pre-initialized, add entries to it |
+| `keyStore` parameter | Not loaded yet: call `keyStore.load(null, password)` or `load(stream, password)` before adding entries |
 | `password` parameter | Use for private key entries |
 
 ### 3. Use the Loader
@@ -348,38 +363,36 @@ public record EventMessage(
 Follow the project's [test patterns](test-patterns-and-conventions.md):
 
 ```java
-package io.github.fortunen.kete.destinations.mydestination;
+package io.github.fortunen.kete.unittests.destinationconfigs.mydestinationconfig;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.util.Map;
+
+import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
-public class doInitializeTests {
+import io.github.fortunen.kete.destinations.mydestination.MyDestinationConfig;
+
+public class initializeTests {
 
     @Test
-    public void shouldConnectSuccessfully() {
+    public void shouldInitialize() {
     
         // arrange
         
         var config = new MyDestinationConfig();
-        config.setHost("localhost");
-        config.setPort(8080);
-        
-        var destination = new MyDestination();
-        destination.setConfig(config);
+        config.setConfiguration(new MapConfiguration(Map.of("kind", "my-destination", "host", "localhost", "topic", "events")));
         
         // act
         
-        destination.initialize();
+        config.initialize();
         
         // assert
         
-        assertThat(destination.getClient()).isNotNull();
-        
-        // cleanup
-        
-        destination.close();
+        assertThat(config.getHost()).isEqualTo("localhost");
+        assertThat(config.getPort()).isEqualTo(8080);
     }
     
     @Test
@@ -388,20 +401,15 @@ public class doInitializeTests {
         // arrange
         
         var config = new MyDestinationConfig();
-        config.setPort(8080);
-        // host not set
-        
-        var destination = new MyDestination();
-        destination.setConfig(config);
+        config.setConfiguration(new MapConfiguration(Map.of("kind", "my-destination", "topic", "events")));
         
         // act
         
-        var thrown = catchThrowable(() -> destination.initialize());
+        var thrown = catchThrowable(() -> config.initialize());
         
         // assert
         
         assertThat(thrown)
-            .isInstanceOf(IllegalStateException.class)
             .hasMessage("host is required");
     }
 }
@@ -409,29 +417,34 @@ public class doInitializeTests {
 
 ### Integration Tests
 
-Use Testcontainers for integration testing:
+Use Testcontainers for integration testing. The scripts run only `io.github.fortunen.kete.unittests.**` and `io.github.fortunen.kete.integrationtests.**`, so keep the tests in those packages:
 
 ```java
-@Testcontainers
-class MyDestinationIntegrationTests {
+package io.github.fortunen.kete.integrationtests.mydestination;
 
-    @Container
-    static GenericContainer<?> myService = new GenericContainer<>("my-service:latest")
-        .withExposedPorts(8080);
-    
+public class sendTests {
+
     @Test
-    void shouldSendToRealService() {
-        var config = new MyDestinationConfig();
-        config.setHost(myService.getHost());
-        config.setPort(myService.getMappedPort(8080));
-        
-        var destination = new MyDestination();
-        destination.setConfig(config);
-        destination.initialize();
-        
-        // ... test with real service
-        
-        destination.close();
+    public void shouldSend_NonTls() {
+        try (var myService = new GenericContainer<>("my-service:1.0").withExposedPorts(8080)) {
+            myService.start();
+            
+            var config = new MyDestinationConfig();
+            config.setConfiguration(new MapConfiguration(Map.of(
+                "kind", "my-destination",
+                "host", myService.getHost(),
+                "port", myService.getMappedPort(8080),
+                "topic", "events")));
+            config.initialize();
+            
+            var destination = new MyDestination();
+            destination.setConfig(config);
+            destination.initialize();
+            
+            // ... send an event and check that the service received it
+            
+            destination.close();
+        }
     }
 }
 ```

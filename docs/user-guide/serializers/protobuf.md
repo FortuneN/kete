@@ -89,7 +89,7 @@ Unset fields use proto3 defaults — empty string for `string`, `0` for `int64`,
 ```python
 from google.protobuf.descriptor_pool import DescriptorPool
 from google.protobuf.descriptor_pb2 import FileDescriptorSet
-from google.protobuf.message_factory import MessageFactory
+from google.protobuf.message_factory import GetMessageClass
 
 # Load the descriptor set: extract schemas/protobuf/protobuf.desc from the KETE jar,
 # or build it with: protoc --descriptor_set_out=protobuf.desc --include_imports *.proto
@@ -101,7 +101,7 @@ pool = DescriptorPool()
 for fd in fds.file:
     pool.Add(fd)
 
-Event = MessageFactory(pool).GetPrototype(
+Event = GetMessageClass(
     pool.FindMessageTypeByName("io.github.fortunen.kete.events.Event")
 )
 

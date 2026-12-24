@@ -108,9 +108,7 @@ Add configuration to your environment or startup script:
 
 === "Linux/macOS (manual)"
 
-    ```bash
-    /opt/keycloak/bin/kc.sh start
-    ```
+    Run the `env … /opt/keycloak/bin/kc.sh start` command from step 4 again. Without the variables KETE starts with no routes.
 
 === "Windows (service)"
 
@@ -126,7 +124,7 @@ Add configuration to your environment or startup script:
 
 ## Configuration Methods
 
-KETE reads its configuration from the **environment variables** of the Keycloak process only. Options in `keycloak.conf`, `--spi-events-listener-kete-…` CLI flags and `-D` system properties are not read (see [Configuration](../configuration.md)). Set the variables in a systemd unit, a Windows service environment, or via `env` as shown above.
+KETE reads its configuration from the **environment variables** of the Keycloak process only. Options in `keycloak.conf`, `--spi-events-listener-kete-…` CLI flags and `-D` system properties are not read (see [Configuration](../configuration.md)). Set the variables with `env` as shown above (also inside a systemd `ExecStart=`, see below) or in the environment of a Windows service.
 
 ## Systemd Service Configuration
 
@@ -142,9 +140,13 @@ After=network.target
 Type=simple
 User=keycloak
 Group=keycloak
-Environment="kete.routes.kafka-example.destination.kind=kafka"
-Environment="kete.routes.kafka-example.destination.bootstrap.servers=localhost:9092"
-ExecStart=/opt/keycloak/bin/kc.sh start
+# systemd ignores Environment= and EnvironmentFile= names that contain dots or hyphens, so pass the settings with env.
+# Inside ExecStart write $ as $$ and % as %%.
+ExecStart=/usr/bin/env \
+  "kete.routes.kafka-example.destination.kind=kafka" \
+  "kete.routes.kafka-example.destination.bootstrap.servers=localhost:9092" \
+  "kete.routes.kafka-example.destination.topic=keycloak-events" \
+  /opt/keycloak/bin/kc.sh start
 Restart=on-failure
 
 [Install]

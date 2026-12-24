@@ -22,10 +22,12 @@ kete.metrics.enabled=true
 | `kete.pool.wait.seconds` | route | Time spent waiting for a pooled destination client |
 | `kete.events.inflight` | route | Events currently being delivered by the route |
 | `kete.routes.active` | — | Number of active routes |
-| `kete.routes.failed` | — | Routes not delivering: destinations still being retried in the background plus routes with invalid configuration |
+| `kete.routes.failed` | — | Routes not delivering: destinations still being retried in the background plus routes with invalid destination settings |
 | `kete.pool.idle` | route | Idle connections in pool |
 | `kete.pool.active` | route | Active connections in pool |
 | `kete.pool.total` | route | Maximum pool size |
+
+At `/metrics` the dots become underscores, for example `kete_events_forwarded_total`.
 
 ### Prometheus Example
 
@@ -37,7 +39,7 @@ scrape_configs:
     metrics_path: '/metrics'
 ```
 
-`error_type` is the simple class name of the exception that failed the delivery (for example `IOException`, `ConnectException` or `MaxRetriesExceededException`).
+`error_type` is the simple class name of the exception that failed the delivery (for example `IOException` or `ConnectException`).
 
 ## Logging
 
@@ -56,15 +58,17 @@ Messages worth alerting on (all `WARN`):
 
 | Message | Meaning |
 |---------|---------|
-| `Failed to initialize route : <name>` | The route's configuration is invalid (dropped) or its destination is unreachable (`(will retry in the background)` — retried at 30 s, then doubling up to 5 min, until it comes up) |
+| `Failed to initialize route : <name>` | The route's destination settings are invalid (dropped) or its destination is unreachable (`(will retry in the background)` — retried at 30 s, then doubling up to 5 min, until it comes up) |
 | `Failed to send <type> : <id> : to route : <name>` | Delivery failed after all retry attempts; the event is dropped |
+| `Failed to serialize <type> : <id> : with <serializer>` | The event could not be serialized and reached none of the routes that use this serializer |
 | `event executor did not terminate gracefully within 30 seconds` | Shutdown timed out waiting for in-flight deliveries |
+
+The two messages about an event are logged at most once per minute per route or serializer, together with the number of failures left out. Use the metrics to count failures.
 
 `INFO kete (<version>) disabled` is logged when `kete.enabled=false`. A support/sponsorship banner is logged at start-up unless `kete.support-the-project-message=false`.
 
-Use standard Keycloak/Quarkus logging configuration to adjust log levels:
+Use Keycloak's own log level setting to adjust KETE's log level:
 
 ```bash
-# Quarkus Keycloak
-quarkus.log.category."io.github.fortunen.kete".level=DEBUG
+KC_LOG_LEVEL=info,io.github.fortunen.kete:debug
 ```

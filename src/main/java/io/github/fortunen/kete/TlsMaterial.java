@@ -211,6 +211,7 @@ public class TlsMaterial {
 		return new SSLSocketFactory() {
 			@Override public String[] getDefaultCipherSuites() { return delegate.getDefaultCipherSuites(); }
 			@Override public String[] getSupportedCipherSuites() { return delegate.getSupportedCipherSuites(); }
+			@Override public Socket createSocket() throws IOException { return withVerification(delegate.createSocket()); }
 			@Override public Socket createSocket(Socket s, String host, int port, boolean autoClose) throws IOException { return withVerification(delegate.createSocket(s, host, port, autoClose)); }
 			@Override public Socket createSocket(String host, int port) throws IOException { return withVerification(delegate.createSocket(host, port)); }
 			@Override public Socket createSocket(String host, int port, InetAddress localHost, int localPort) throws IOException { return withVerification(delegate.createSocket(host, port, localHost, localPort)); }
