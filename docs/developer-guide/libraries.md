@@ -87,7 +87,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `azure-storage-queue` | 12.30.0 | Azure Storage Queue client |
+| `azure-storage-queue` | 12.30.2 | Azure Storage Queue client |
 | `azure-messaging-webpubsub` | 1.6.1 | Azure Web PubSub client |
 | `azure-messaging-eventhubs` | 5.22.1 | Azure Event Hubs client |
 | `azure-messaging-servicebus` | 7.19.1 | Azure Service Bus client |
