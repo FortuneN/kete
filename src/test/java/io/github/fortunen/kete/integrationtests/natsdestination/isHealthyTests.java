@@ -3,7 +3,6 @@ package io.github.fortunen.kete.integrationtests.natsdestination;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
@@ -23,6 +22,7 @@ import com.github.dockerjava.api.model.Ports;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.DestinationPooledObjectFactory;
 import io.github.fortunen.kete.destinations.nats.NatsDestination;
+import io.github.fortunen.kete.testutils.PortUtils;
 import io.github.fortunen.kete.utils.DestinationUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Connection;
@@ -55,12 +55,6 @@ public class isHealthyTests extends TestBase {
 		if (authContainer != null) {
 			try { authContainer.stop(); } catch (Exception exception) { /* ignore */ }
 			authContainer = null;
-		}
-	}
-
-	private static int findFreePort() throws Exception {
-		try (var socket = new ServerSocket(0)) {
-			return socket.getLocalPort();
 		}
 	}
 
@@ -150,7 +144,7 @@ public class isHealthyTests extends TestBase {
 
 		// arrange: NATS with auth on a fixed host port, pool with test-on-borrow
 
-		var hostPort = findFreePort();
+		var hostPort = PortUtils.findFreePort();
 
 		startAuthNats(hostPort, GOOD_PASSWORD);
 		pool = createPool(hostPort);

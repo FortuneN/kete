@@ -1080,6 +1080,8 @@ public class {methodName}Tests {
 | Testcontainers `Wait.forLogMessage()` / `Wait.forHttp()` / any `WaitStrategy` | Use SDK/HTTP/Socket readiness probes via Awaitility |
 | Setting `kete.enabled=true` in tests | `true` is the default; only set when testing `false` |
 | Calling `.getMappedPort()` before `.start()` | Unstarted containers have no port mappings |
+| `new ServerSocket(0)` for a port that is released and used again later | Docker or a reconnecting client can take it in between; use `PortUtils.findFreePort()` from `testutils/` |
+| Readiness probes that ignore a lazy SDK result (e.g. `getPartitionIds()`) | Nothing is sent until the result is read, so the probe always passes; read it, e.g. with `.stream().toList()` |
 | Calling `destination.send()` without `destination.initialize()` first | Initialize sets up the connection and catches config errors early |
 
 

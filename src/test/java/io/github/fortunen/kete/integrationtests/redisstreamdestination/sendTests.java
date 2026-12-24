@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.integrationtests.redisstreamdestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
 
 import java.nio.charset.StandardCharsets;
@@ -136,6 +137,107 @@ public class sendTests extends TestBase {
 		assertThat(messages.get(0).getBody().get("body")).isEqualTo("{\"type\":\"LOGIN\"}");
 		assertThat(messages.get(0).getBody().get("eventtype")).isEqualTo("LOGIN");
 		assertThat(messages.get(0).getBody().get("contenttype")).isEqualTo("application/json");
+	}
+
+	@Test
+	public void shouldSend_TlsWhenCertificateIsForAnotherHost() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.withTrustStorePassword("changeit")
+			.withKeyStorePassword("changeit")
+			.withKeyPassword("changeit")
+			.withServerHostNames(new String[] { "other-host.example" })
+			.build();
+
+		startWithServerOnlyTLS(tls);
+		var map = new HashMap<String, Object>();
+		map.put("host", getHost());
+		map.put("port", getTlsPort());
+		map.put("stream", "test-stream");
+		map.put("tls.enabled", true);
+		map.put("tls.trust-store.loader.kind", "jks-file-path");
+		map.put("tls.trust-store.loader.path", tls.getTrustStoreFilePath());
+		map.put("tls.trust-store.password", tls.getTrustStorePassword());
+		var mapConfig = new MapConfiguration(map);
+		configureDestination(mapConfig);
+		destination.initialize();
+
+		var message = createMessage(
+			"test-event-id",
+			"test-realm",
+			false,
+			"LOGIN",
+			"application/json",
+			"{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8),
+			null,
+			null
+		);
+
+		// act
+
+		destination.send(message);
+
+		// assert
+
+		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> !readFromStreamWithTls("test-stream", tls).isEmpty());
+
+		var messages = readFromStreamWithTls("test-stream", tls);
+		assertThat(messages).hasSize(1);
+		assertThat(messages.get(0).getBody().get("body")).isEqualTo("{\"type\":\"LOGIN\"}");
+		assertThat(messages.get(0).getBody().get("eventtype")).isEqualTo("LOGIN");
+		assertThat(messages.get(0).getBody().get("contenttype")).isEqualTo("application/json");
+	}
+
+	@Test
+	public void shouldNotSend_TlsWhenCertificateIsForAnotherHostAndVerifyHostnameIsTrue() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.withTrustStorePassword("changeit")
+			.withKeyStorePassword("changeit")
+			.withKeyPassword("changeit")
+			.withServerHostNames(new String[] { "other-host.example" })
+			.build();
+
+		startWithServerOnlyTLS(tls);
+		var map = new HashMap<String, Object>();
+		map.put("host", getHost());
+		map.put("port", getTlsPort());
+		map.put("stream", "test-stream");
+		map.put("tls.enabled", true);
+		map.put("tls.verify-hostname", true);
+		map.put("tls.trust-store.loader.kind", "jks-file-path");
+		map.put("tls.trust-store.loader.path", tls.getTrustStoreFilePath());
+		map.put("tls.trust-store.password", tls.getTrustStorePassword());
+		var mapConfig = new MapConfiguration(map);
+		configureDestination(mapConfig);
+
+		var message = createMessage(
+			"test-event-id",
+			"test-realm",
+			false,
+			"LOGIN",
+			"application/json",
+			"{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8),
+			null,
+			null
+		);
+
+		// act
+
+		var thrown = catchThrowable(() -> {
+			destination.initialize();
+			destination.send(message);
+		});
+
+		// assert
+
+		assertThat(thrown).hasStackTraceContaining("No subject alternative");
 	}
 
 	@Test

@@ -3,7 +3,6 @@ package io.github.fortunen.kete.integrationtests.redisstreamdestination;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
@@ -26,6 +25,7 @@ import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.DestinationPooledObjectFactory;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.testutils.PortUtils;
 import io.github.fortunen.kete.utils.DestinationUtils;
 
 /**
@@ -52,12 +52,6 @@ public class isHealthyTests {
 		if (broker != null) {
 			try { broker.stop(); } catch (Exception exception) { /* ignore */ }
 			broker = null;
-		}
-	}
-
-	private static int findFreePort() throws Exception {
-		try (var socket = new ServerSocket(0)) {
-			return socket.getLocalPort();
 		}
 	}
 
@@ -130,7 +124,7 @@ public class isHealthyTests {
 
 		// arrange: broker on a fixed host port so clients can reconnect after restart
 
-		var hostPort = findFreePort();
+		var hostPort = PortUtils.findFreePort();
 
 		startBroker(hostPort);
 		pool = createPool(hostPort);
