@@ -26,6 +26,7 @@ import lombok.SneakyThrows;
 @EqualsAndHashCode(callSuper = true)
 public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 
+	public static final int ADMIN_CLOSE_TIMEOUT_SECONDS = 1;
 	public static final int CLUSTER_DESCRIBE_TIMEOUT_SECONDS = 10;
 
 	private String topic;
@@ -50,17 +51,24 @@ public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 
 			Thread.currentThread().setContextClassLoader(KafkaDestination.class.getClassLoader());
 
-			producer = new KafkaProducer<>(config.getProducerConfiguration());
-
 			topic = config.getTopic();
 			isTopicTemplated = config.isTopicTemplated();
 			customHeadersBytesEntrySet = config.getCustomHeadersBytesEntrySet();
 
-			// verify connection
+			// verify connection, before there is a producer to close: closing either client without a limit
+			// waits for the answer that already timed out
 
-			try (var admin = AdminClient.create(config.getProducerConfiguration())) {
+			var admin = AdminClient.create(config.getProducerConfiguration());
+
+			try {
 				admin.describeCluster().clusterId().get(Duration.ofSeconds(CLUSTER_DESCRIBE_TIMEOUT_SECONDS).toMillis(), TimeUnit.MILLISECONDS);
+			} finally {
+				admin.close(Duration.ofSeconds(ADMIN_CLOSE_TIMEOUT_SECONDS));
 			}
+
+			// producer
+
+			producer = new KafkaProducer<>(config.getProducerConfiguration());
 
 		} finally {
 			Thread.currentThread().setContextClassLoader(originalClassLoader);

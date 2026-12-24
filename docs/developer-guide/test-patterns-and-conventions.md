@@ -1289,6 +1289,7 @@ unittests/destinations/<destination>/
     sendTests.java       ← tests send() → doSend() (message building, headers, template substitution, payload encoding)
     closeTests.java      ← tests close() (verifies client cleanup on mocks)
     isHealthyTests.java  ← tests isHealthy() for destinations with a connection-state probe
+    initializeTests.java ← tests the start-up check with a mocked client (AWS EventBridge and Pulsar)
 ```
 
 **NEVER in these tests:**
@@ -1359,7 +1360,7 @@ integrationtests/<destination>/
                             amqp091, mqtt3, mqtt5, nats, natsjetstream, pulsar, redispubsub, redisstream)
 ```
 
-**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
+**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
 
 #### TLS Test Pattern (Emulator + Nginx)
 

@@ -57,7 +57,8 @@ integrationtests/<destination>destination/
 - **`sendTests.java`** — three send tests per destination by default: plain, TLS (server authentication) and mTLS (mutual authentication). Destinations whose protocol has no TLS (ZeroMQ uses CurveZMQ) replace the TLS pair with protocol-specific variants (`shouldSend_PushPull`, `shouldSend_PublishSubscribe`, `shouldSend_PublishSubscribeWithEnvelope`, `shouldSend_CurveSecurity`, `shouldSend_ConnectMode`).
 - Other exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests.java`.
 - **`isHealthyTests.java`** — present for eight of the destinations with a connection probe (`amqp091`, `mqtt3`, `mqtt5`, `nats`, `natsjetstream`, `pulsar`, `redispubsub`, `redisstream`): pauses/stops the broker, asserts `isHealthy()` turns false and the pool recovers after the broker returns. The probes of `amqp1`, `signalr`, `socketio`, `stomp` and `websocket` are covered by unit tests only.
-- No other integration files (`initializeTests`, `closeTests`, extra send variants) — container tests are expensive.
+- **`initializeTests.java`** — present for `kafka`, `mqtt3`, `mqtt5` and `signalr`: connects to a server that accepts the connection and never answers (`SilentServer` from `testutils/`, no container) and asserts that the destination gives up in time, because Keycloak waits for it at start-up.
+- No other integration files (`initializeTests` with a container, `closeTests`, extra send variants) — container tests are expensive.
 
 ### Real emulator over mocks
 

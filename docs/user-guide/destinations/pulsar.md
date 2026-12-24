@@ -108,7 +108,7 @@ kete.routes.main-pulsar.destination.topic=persistent://public/default/keycloak-e
 | Property | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `service-url` | Pulsar service URL (required) | - | `pulsar://pulsar:6650` |
-| `topic` | Topic name (required, supports templating) | - | `persistent://public/default/events` |
+| `topic` | Topic name (required). Supports templating, also in the tenant and namespace; with a template, the start-up check only verifies the connection, not that the topics exist | - | `persistent://public/default/events` |
 | `compression-type` | Compression algorithm | `LZ4` | `LZ4`, `ZSTD`, `ZLIB`, `SNAPPY`, `NONE` |
 | `send-timeout-seconds` | Send timeout | `30` | `60` |
 | `operation-timeout-seconds` | Operation timeout | `30` | `60` |
@@ -157,7 +157,7 @@ When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties app
 
 | Property | Description | Default | Example |
 |----------|-------------|---------|---------|
-| `producer-name` | Producer name | - | `keycloak-producer` |
+| `producer-name` | Producer name. Pulsar accepts a name once per topic, so when it is already in use (by another pooled connection, or another Keycloak node) KETE appends a unique ending: `<name>-<UUID>` | - | `keycloak-producer` |
 | `listener-name` | Listener name (multi-region) | - | `us-west` |
 
 ### Custom Headers
