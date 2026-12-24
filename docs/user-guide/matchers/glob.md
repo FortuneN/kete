@@ -31,11 +31,11 @@ glob:USER_\*
 ```bash
 # All login-related events
 kete.routes.kafka.event-matchers.login=glob:LOGIN*
-# Matches: LOGIN, LOGIN_ERROR, LOGIN_FAILED
+# Matches: LOGIN, LOGIN_ERROR
 
 # All user admin events (format: RESOURCETYPE_OPERATIONTYPE)
 kete.routes.kafka.event-matchers.user=glob:USER_*
-# Matches: USER_CREATE, USER_UPDATE, USER_DELETE
+# Matches: USER_CREATE, USER_UPDATE, USER_DELETE and also user events such as USER_INFO_REQUEST
 ```
 
 ### Suffix Matching
@@ -43,7 +43,7 @@ kete.routes.kafka.event-matchers.user=glob:USER_*
 ```bash
 # All error events
 kete.routes.kafka.event-matchers.errors=glob:*_ERROR
-# Matches: LOGIN_ERROR, REGISTER_ERROR, UPDATE_ERROR
+# Matches: LOGIN_ERROR, REGISTER_ERROR, UPDATE_EMAIL_ERROR
 
 # All delete operations
 kete.routes.kafka.event-matchers.deletes=glob:*_DELETE

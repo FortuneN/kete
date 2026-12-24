@@ -20,11 +20,11 @@ sql:<pattern>
 ```bash
 # All login-related events
 kete.routes.kafka.event-matchers.login=sql:LOGIN%
-# Matches: LOGIN, LOGIN_ERROR, LOGIN_FAILED
+# Matches: LOGIN, LOGIN_ERROR
 
 # All user admin events
 kete.routes.kafka.event-matchers.user=sql:USER%
-# Matches: USER_CREATE, USER_UPDATE, USER_DELETE
+# Matches: USER_CREATE, USER_UPDATE, USER_DELETE and also user events such as USER_INFO_REQUEST
 ```
 
 ### Suffix Matching
@@ -32,7 +32,7 @@ kete.routes.kafka.event-matchers.user=sql:USER%
 ```bash
 # All error events
 kete.routes.kafka.event-matchers.errors=sql:%_ERROR
-# Matches: LOGIN_ERROR, REGISTER_ERROR, UPDATE_ERROR
+# Matches: LOGIN_ERROR, REGISTER_ERROR, UPDATE_EMAIL_ERROR
 
 # All delete operations
 kete.routes.kafka.event-matchers.deletes=sql:%_DELETE
@@ -48,7 +48,7 @@ kete.routes.kafka.event-matchers.match=sql:CODE_
 
 # USER followed by exactly 7 characters
 kete.routes.kafka.event-matchers.match=sql:USER_______
-# Matches: USER_CREATE, USER_UPDATE, USER_DELETE
+# Matches: USER_CREATE, USER_UPDATE, USER_DELETE and also user events such as USER_INFO_REQUEST
 ```
 
 ### Exclude Patterns

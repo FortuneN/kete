@@ -19,6 +19,7 @@ services:
       - 8080:8080
       - 9000:9000
     environment:
+      kete.routes.quick-start.serializer.kind: xml
       kete.routes.quick-start.destination.kind: soap
       kete.routes.quick-start.destination.url: http://webhook:8090/keycloak-events
     depends_on:

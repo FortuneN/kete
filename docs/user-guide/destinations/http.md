@@ -126,7 +126,7 @@ Instead of `url`, you can configure each component separately:
 | Property | Default | Description | Example |
 |----------|---------|-------------|---------|
 | `destination.port` | `80` (HTTP) / `443` (HTTPS) | HTTP port | `8080` |
-| `destination.path-and-query` | `/` | URL path and query string | `/api/v1/events?source=keycloak` |
+| `destination.path-and-query` | `/` | URL path and query string (supports templating) | `/api/v1/events?source=keycloak` |
 | `destination.method` | `POST` | HTTP method, upper-cased and passed through unvalidated (e.g. `POST`, `PUT`, `PATCH`) | `PUT` |
 | `destination.timeout-seconds` | `10` | Request timeout in seconds | `60` |
 | `destination.content-encoding` | _(empty)_ | Compress body (e.g., `gzip`, `deflate`). Sets `Content-Encoding` header. | `gzip` |
@@ -179,7 +179,7 @@ kete.routes.my-api.destination.x-api-key-value=sk-1234567890
 
 ### OAuth 2.0 Properties
 
-OAuth is activated by `destination.authentication-type=oauth`; the `oauth.*` properties below are only read when that is set. The HTTP destination supports two OAuth modes:
+OAuth needs both `destination.authentication-type=oauth` and `destination.oauth.enabled=true`; with only one of them, requests are sent without an `Authorization` header. The HTTP destination supports two OAuth modes:
 
 #### External Mode (Default)
 
@@ -187,7 +187,7 @@ Use an external OAuth 2.0 authorization server:
 
 | Property | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `destination.oauth.enabled` | No | `false` | Enable OAuth 2.0 Client Credentials flow |
+| `destination.oauth.enabled` | Yes | `false` | Enable OAuth 2.0 Client Credentials flow |
 | `destination.oauth.mode` | No | `external` | OAuth mode: `external` or `internal` |
 | `destination.oauth.token-url` | Yes* | - | OAuth token endpoint URL |
 | `destination.oauth.client-id` | Yes* | - | OAuth client ID |

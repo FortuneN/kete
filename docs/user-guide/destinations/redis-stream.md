@@ -146,7 +146,7 @@ Headers are included as fields in the Redis stream entry.
 | Property | Default | Description | Example |
 |----------|---------|-------------|---------|
 | `port` | `6379` (TCP) / `6380` (TLS) | Redis server port | `6380` |
-| `database` | `0` | Redis database number | `1` |
+| `database` | `0` | Redis database number (ignored in `cluster` mode) | `1` |
 | `username` | `""` | Redis username (Redis 6+) | `default` |
 | `password` | `""` | Redis password | `secret123` |
 | `mode` | `standalone` | Connection mode: `standalone`, `sentinel`, or `cluster` | `sentinel` |
@@ -171,6 +171,10 @@ Control stream size with `max-len` and `approximate-trimming`:
 
 !!! tip "Approximate Trimming"
     Redis uses `MAXLEN ~` for approximate trimming, which is more efficient as it trims entries in whole nodes rather than one at a time. Recommended for most use cases.
+
+### Message Body
+
+The event is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.
 
 ### TLS Properties
 
@@ -218,6 +222,7 @@ kete.routes.secure-redis.destination.host=redis.example.com
 kete.routes.secure-redis.destination.port=6380
 kete.routes.secure-redis.destination.stream=keycloak-events
 kete.routes.secure-redis.destination.tls.enabled=true
+kete.routes.secure-redis.destination.tls.verify-hostname=true
 kete.routes.secure-redis.destination.password=secret
 ```
 
@@ -229,6 +234,7 @@ kete.routes.mtls-redis.destination.host=secure-redis.example.com
 kete.routes.mtls-redis.destination.port=6380
 kete.routes.mtls-redis.destination.stream=keycloak-events
 kete.routes.mtls-redis.destination.tls.enabled=true
+kete.routes.mtls-redis.destination.tls.verify-hostname=true
 kete.routes.mtls-redis.destination.tls.key-store.loader.kind=pkcs12-file-path
 kete.routes.mtls-redis.destination.tls.key-store.loader.path=/certs/client.p12
 kete.routes.mtls-redis.destination.tls.key-store.password=keystorepass

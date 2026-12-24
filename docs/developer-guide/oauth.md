@@ -17,7 +17,7 @@ Features:
 
 ## Activation
 
-OAuth is only wired in when the destination's `authentication-type` is `oauth`. The `oauth.*` properties are ignored otherwise.
+For `http`, `soap` and `pulsar`, OAuth needs both `authentication-type=oauth` and `oauth.enabled=true`. For `websocket`, `signalr` and `socketio`, `oauth.enabled=true` is enough and `authentication-type` is not read.
 
 ```bash
 kete.routes.<name>.destination.authentication-type=oauth
@@ -60,7 +60,7 @@ Uses the current Keycloak instance as the authorization server. When no `oauth.c
 | `oauth.realm` | Yes | - | Realm that hosts the client and issues the tokens |
 | `oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Override when Keycloak is not reachable on `localhost:8080` from inside the Keycloak process |
 | `oauth.client-id` | No | `kete-oauth-client` | Client ID to register/reuse |
-| `oauth.client-secret` | No | Auto-generated (UUID) | Client secret to register/reuse |
+| `oauth.client-secret` | No | Auto-generated (UUID) | Secret of an existing client; when omitted, KETE generates one and registers the client |
 | `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
 | `oauth.scope` | No | `""` | Requested scopes |
 
@@ -78,7 +78,7 @@ This automatically:
 3. Enables its service account (client credentials grant)
 4. Derives the token URL for the realm unless `oauth.token-url` is set
 
-If the realm does not exist, or client registration fails, a `WARN` is logged and the route still starts; every token request then fails at send time (`OAuth token request failed: …`), which surfaces as delivery failures for that route.
+If the realm does not exist, or client registration fails, a `WARN` is logged and the route still starts; every token request then fails at send time (`OAuth token request failed: …`), which surfaces as delivery failures for `http` and `soap` routes. Destinations that authenticate when they connect (`websocket`, `signalr`, `socketio`) fail to initialize instead and are retried in the background.
 
 
 
@@ -175,7 +175,7 @@ Keycloak token URLs have the form `https://{keycloak-host}/realms/{realm}/protoc
 | `oauth configuration is required when authentication-type is 'oauth'` (Pulsar) | `oauth.enabled` must be `true` when `authentication-type=oauth`. |
 | `realm is required for INTERNAL mode` | Set `oauth.realm` in internal mode. |
 | Requests fail once the first token expires | Check the authorization server's `expires_in`; tokens are refreshed 30 seconds before expiry, so synchronise clocks (NTP). |
-| Token request hangs | The token request uses the HTTP client's default timeout (it is not governed by `destination.timeout-seconds`). Check network connectivity and firewall rules to `oauth.token-url`. |
+| Token request hangs | The token request has no timeout unless `oauth.timeout-seconds` is set (`destination.timeout-seconds` does not apply to it). Set it, and check network connectivity and firewall rules to `oauth.token-url`. |
 
 Internal-mode problems are logged at `WARN` by `io.github.fortunen.kete.OAuthMaterial` (realm not found, client registration failed). Raise that category's log level to `DEBUG` in Keycloak (`--log-level=INFO,io.github.fortunen.kete:DEBUG`) for more detail.
 

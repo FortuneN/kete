@@ -76,7 +76,7 @@ This applies to:
 
 ### Dependency Shading (CRITICAL)
 
-**MANDATORY RULE**: All runtime dependencies (non-`provided`, non-`test` scope) MUST be shade-relocated in `pom.xml`.
+**MANDATORY RULE**: All runtime dependencies (non-`provided`, non-`test` scope) MUST be shade-relocated in `pom.xml`. The one exception is `com.github.luben.zstd` and `org.xerial.snappy`: their native libraries look the classes up by name, so relocated copies fail with `UnsatisfiedLinkError`.
 
 **WHY**: 
 - Keycloak bundles many libraries internally (Guava, Jackson, Netty, Apache Commons)
@@ -103,6 +103,7 @@ These tests work by:
 
 - `sendTests.java` — tests `send()` → `doSend()` (message building, headers, template substitution, payload encoding)
 - `closeTests.java` — tests `close()` (verifies client cleanup on mocks)
+- `isHealthyTests.java` — tests `isHealthy()`, for destinations with a connection-state probe
 
 **NEVER** in these tests: start a container, open a socket, make an HTTP call, connect to a broker, or perform any operation that requires a running external process.
 
@@ -112,7 +113,7 @@ These tests work by:
 
 **MANDATORY RULE**: Tests requiring containers or external services are **expensive**. Strict limits apply per destination:
 
-- **Integration tests**: Exactly **3 send tests** per destination:
+- **Integration tests**: **3 send tests** per destination (the existing exceptions are listed in `docs/developer-guide/integration-tests.md`; do not add others without a protocol reason):
   1. `shouldSend_NonTls` — plain text connection
   2. `shouldSend_Tls` — TLS (server auth only, client trusts server)
   3. `shouldSend_mTls` — mutual TLS (both client and server authenticate)
@@ -127,7 +128,7 @@ These tests work by:
 
 - **Verification via emulator APIs**: After sending a message, verify delivery by reading it back from the emulator using its native API (e.g., Azurite REST peek, Pub/Sub subscription pull, Redis XRANGE). Do NOT rely on MockWebServer request recording. The test must prove the message actually arrived at the destination system.
 
-**REFERENCE PATTERNS**: See `integrationtests/azurestoragequeuedestination/` (Azurite + nginx) and `integrationtests/gcppubsubdestination/` (GCP Pub/Sub emulator + nginx) for the canonical emulator-based implementation. See `integrationtests/httpdestination/` for the canonical MockWebServer implementation (where MockWebServer is the actual target, not a substitute).
+**REFERENCE PATTERNS**: See `integrationtests/azurestoragequeuedestination/` (Azurite with its own TLS) and `integrationtests/gcppubsubdestination/` (GCP Pub/Sub emulator + nginx) for the canonical emulator-based implementation. See `integrationtests/httpdestination/` for the canonical MockWebServer implementation (where MockWebServer is the actual target, not a substitute).
 
 ### Destination Isolation (CRITICAL)
 
@@ -165,6 +166,6 @@ These tests work by:
 
 - `mkdocs.yml` nav → add entry under `Destinations:` (alphabetical among peers, after existing entries)
 - `docs/user-guide/destinations/overview.md` → Available Destinations table, Cloud Services Compatibility table (if cloud), Message Headers table, Quick Examples section
-- `docs/user-guide/destinations/support-matrix.md` → Quick Reference Matrix (add column + row), "By Protocol" section, Decision Guide tree, Performance Considerations table, Available Quickstarts table
+- `docs/user-guide/destinations/support-matrix.md` → Quick Reference Matrix (add column + row), "By Destination" section, Decision Guide tree, Performance Considerations table, Available Quickstarts table
 
 **REFERENCE PAGES**: `kafka.md` (complex, many examples), `http.md` (OAuth, headers), `pulsar.md` (auth methods, batching), `zeromq.md` (limitations section pattern)

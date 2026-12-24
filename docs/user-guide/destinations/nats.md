@@ -193,9 +193,17 @@ kete.routes.nats.destination.nkey-seed=SUAM...
 
 === "Inline Text"
 
-    ```bash
-    kete.routes.nats.destination.authentication-method=credentials-file-text
-    kete.routes.nats.destination.credentials-file-text=-----BEGIN NATS USER JWT-----\n...\n-----END NATS USER JWT-----\n-----BEGIN USER NKEY SEED-----\n...\n-----END USER NKEY SEED-----
+    The value needs real line breaks; a literal `\n` is not converted. In Docker Compose or Kubernetes use a block scalar (or use `credentials-file-base64`):
+
+    ```yaml
+    kete.routes.nats.destination.authentication-method: credentials-file-text
+    kete.routes.nats.destination.credentials-file-text: |
+      -----BEGIN NATS USER JWT-----
+      ...
+      ------END NATS USER JWT------
+      -----BEGIN USER NKEY SEED-----
+      ...
+      ------END USER NKEY SEED------
     ```
 
 === "Base64 Encoded"

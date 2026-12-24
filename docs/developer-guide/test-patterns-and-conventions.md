@@ -1,8 +1,8 @@
 # Test Patterns and Conventions
 
 > **Analysis Date:** January 13, 2026  
-> **Updated:** January 28, 2026 (Added ExecutorUtils tests, renamed serializer folders)
-> **Total Unit Test Files Analyzed:** 415  
+> **Updated:** December 24, 2026 (names and counts brought in line with the code)  
+> **Total Unit Test Files Analyzed:** 376  
 > **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
 
 
@@ -12,7 +12,7 @@
 **ABSOLUTE REQUIREMENT:** Each test file MUST test exactly ONE method (with permuted input and context setups fo vaious scenarios).
 
 ###  CORRECT Examples:
-- `getSslContextTests.java` - Tests ONLY the `getSslContext()` method
+- `getKeyStoreAndTrustStoreSSLContextTests.java` - Tests ONLY the `getKeyStoreAndTrustStoreSSLContext()` method
 - `buildDefaultTests.java` - Tests ONLY the `buildDefault()` static method
 - `buildTests.java` - Tests ONLY the `build()` method of a builder class
 - `closeTests.java` - Tests ONLY the `close()` method
@@ -70,7 +70,7 @@ public String getId() { return Constants.ID; }
 ###  CORRECT Examples:
 ```
 matchers/globmatcher/acceptTests.java          ← Tests accept() inherited from Matcher
-matchers/globmatcher/setConfigurationTests.java ← Tests setConfiguration() (manually written with validation)
+matchers/globmatcher/initializeTests.java      ← Tests initialize() (validates the pattern)
 matchers/listmatcher/acceptTests.java          ← Same inherited method, tested per implementation
 ```
 
@@ -173,7 +173,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 ├── natsauthmaterial/  (2 files)
 ├── oauthmaterial/  (7 files)
 ├── provider/  (4 files)
-├── providerfactory/  (14 files)
+├── providerfactory/  (15 files)
 ├── route/  (6 files)
 ├── serializerroutes/  (1 files)
 ├── serializers/
@@ -184,7 +184,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── multipartformserializer/
 │   ├── propertiesserializer/
 │   └── ... (13 folders in total)
-├── tlsmaterial/  (5 files)
+├── tlsmaterial/  (6 files)
 └── utils/
     ├── awsutils/
     ├── azureutils/
@@ -192,7 +192,7 @@ src/test/java/io/github/fortunen/kete/unittests/
     ├── certificateutils/
     ├── configurationutils/
     ├── destinationutils/
-    └── ... (20 folders in total)
+    └── ... (29 folders in total)
 ```
 
 
@@ -211,15 +211,14 @@ src/test/java/io/github/fortunen/kete/unittests/
 | `constructor` | `constructorTests.java` |
 | `serialize()` | `serializeTests.java` |
 | `accept()` | `acceptTests.java` |
-| `setConfiguration()` | `setConfigurationTests.java` |
-| `getConfiguration()` | `getConfigurationTests.java` |
-| `createEventExecutor()` | `createEventExecutorTests.java` |
-| `shutdownExecutor()` | `shutdownExecutorTests.java` |
-| `getSslContext()` | `getSslContextTests.java` |
+| `initialize()` | `initializeTests.java` |
+| `createService()` | `createServiceTests.java` |
+| `shutdown()` | `shutdownTests.java` |
+| `getKeyStoreAndTrustStoreSSLContext()` | `getKeyStoreAndTrustStoreSSLContextTests.java` |
 | `requireNonNull()` | `requireNonNullTests.java` |
 | `tryParseInt()` | `tryParseIntTests.java` |
-| `isEmpty()` for Array | `isEmpty_ArrayTests.java` |
-| `isEmpty()` for Collection | `isEmpty_CollectionTests.java` |
+| `isNullOrEmpty()` for Array | `isNullOrEmpty_ArrayTests.java` |
+| `isNullOrEmpty()` for Collection | `isNullOrEmpty_CollectionTests.java` |
 | `requireGreaterThan()` for int | `requireGreaterThan_intTests.java` |
 | `requireGreaterThan()` for long | `requireGreaterThan_longTests.java` |
 
@@ -228,11 +227,11 @@ src/test/java/io/github/fortunen/kete/unittests/
 **RULE:** For overloaded methods, append `_{paramketerType}` or `_{distinguisher}` to the file name.
 
 ```
-isEmpty(Object[])      → isEmpty_ArrayTests.java
-isEmpty(byte[])        → isEmpty_ByteArrayTests.java
-isEmpty(Collection<?>)  → isEmpty_CollectionTests.java
-isEmpty(Map<?,?>)      → isEmpty_MapTests.java
-isEmpty(String)        → isEmpty_StringTests.java
+isNullOrEmpty(Object[])       → isNullOrEmpty_ArrayTests.java
+isNullOrEmpty(byte[])         → isNullOrEmpty_ByteArrayTests.java
+isNullOrEmpty(Collection<?>)  → isNullOrEmpty_CollectionTests.java
+isNullOrEmpty(Map<?,?>)       → isNullOrEmpty_MapTests.java
+isNullOrEmpty(String)         → isNullOrEmpty_StringTests.java
 requireInRange(int)    → requireInRange_intTests.java
 requireInRange(long)   → requireInRange_longTests.java
 ```
@@ -249,19 +248,19 @@ requireInRange(long)   → requireInRange_longTests.java
 
 ```java
 // For providerfactory/closeTests.java
-package io.github.fortunen.kete.providerfactory;
+package io.github.fortunen.kete.unittests.providerfactory;
 
-// For routes/route/acceptTests.java
-package io.github.fortunen.kete.routes.route;
+// For route/acceptEventTests.java
+package io.github.fortunen.kete.unittests.route;
 
 // For utils/validationutils/requireNonNullTests.java
-package io.github.fortunen.kete.utils.validationutils;
+package io.github.fortunen.kete.unittests.utils.validationutils;
 
 // For serializers/jsonserializer/serializeTests.java
-package io.github.fortunen.kete.serializers.jsonserializer;
+package io.github.fortunen.kete.unittests.serializers.jsonserializer;
 
-// For destinations/httpdestination/setConfigurationTests.java
-package io.github.fortunen.kete.destinations.httpdestination;
+// For destinations/httpdestination/sendTests.java
+package io.github.fortunen.kete.unittests.destinations.httpdestination;
 ```
 
 ### 3.3 Utility Class Package Convention
@@ -269,17 +268,17 @@ package io.github.fortunen.kete.destinations.httpdestination;
 **RULE:** All utility test packages use lowercase subfolder names matching the convention:
 
 ```java
-// For retries/retryutils/getRetryTests.java
-package io.github.fortunen.kete.unittests.retries.retryutils;
+// For utils/retryutils/createRetryTests.java
+package io.github.fortunen.kete.unittests.utils.retryutils;
 
-// For routes/routeutils/getRouteTests.java  
-package io.github.fortunen.kete.unittests.routes.routeutils;
+// For utils/routeutils/createRouteTests.java
+package io.github.fortunen.kete.unittests.utils.routeutils;
 
-// For matchers/matcherutils/getMatchersTests.java
-package io.github.fortunen.kete.unittests.matchers.matcherutils;
+// For utils/matcherutils/createMatchersTests.java
+package io.github.fortunen.kete.unittests.utils.matcherutils;
 
-// For utils/tlsutils/getSslContextTests.java
-package io.github.fortunen.kete.unittests.utils.tlsutils;
+// For tlsmaterial/getKeyStoreAndTrustStoreSSLContextTests.java
+package io.github.fortunen.kete.unittests.tlsmaterial;
 ```
 
 **NOTE:** Always use lowercase for package names to maintain consistency across the codebase.
@@ -389,7 +388,7 @@ public class acceptTests { }
 
 ### 5.3 No Class Annotations
 
-**RULE:** Test classes have NO annotations. No `@ToString`, no `@DisplayName`, no `@TestInstance`.
+**RULE:** Test classes have NO annotations, except `@SuppressWarnings` where it is needed. No `@ToString`, no `@DisplayName`, no `@TestInstance`.
 
 
 
@@ -409,7 +408,7 @@ void shouldShutdownEventExecutorOnClose() {
 public void shouldSerializeEventToJson() {
 ```
 
-**OBSERVATION:** Package-private tends to appear in `providerfactory/`, `provider/`, `configuration/`. Public tends to appear in `utils/`, `serializers/`, `filters/`, `destinations/`.
+**OBSERVATION:** Package-private tends to appear in `providerfactory/` and `provider/`. Public tends to appear in `utils/`, `serializers/` and `destinations/`.
 
 ### 6.2 Method Naming Pattern
 
@@ -562,14 +561,12 @@ public void shouldThrowWhenUrlMissing() {
 
     // arrange
 
-    var destination = new HttpDestination(templateUtils, configUtils);
-    var config = new MapConfiguration(new HashMap<>());
+    var config = new HttpDestinationConfig();
+    config.setConfiguration(new MapConfiguration(new HashMap<>()));
 
     // act
 
-    var thrown = catchThrowable(() -> {
-        destination.setConfiguration(config);
-    });
+    var thrown = catchThrowable(() -> config.initialize());
 
     // assert
 
@@ -581,11 +578,11 @@ public void shouldThrowWhenUrlMissing() {
 
 ```java
 @Test
-void shouldCreateExecutorWithSpecifiedPoolSize() {
+void shouldCreateExecutor() {
 
     // act
 
-    ExecutorService executor = ExecutorUtils.createEventExecutor(5);
+    ExecutorService executor = ExecutorUtils.createService();
 
     // assert
 
@@ -623,7 +620,7 @@ var thrown = catchThrowable(() -> { ... });
 ```java
 String value = null;
 MapConfiguration config = null;
-ExecutorService executor = ExecutorUtils.createEventExecutor(5);
+ExecutorService executor = ExecutorUtils.createService();
 Event event = null;
 ```
 
@@ -737,7 +734,7 @@ assertThat(json.contains("\\n") || json.contains("\\t")).isTrue();
 ```java
 var session = mock(KeycloakSession.class);
 var destination = mock(Destination.class);
-var filter = mock(Filter.class);
+var matcher = mock(Matcher.class);
 ```
 
 ### 10.2 Stubbing
@@ -745,14 +742,14 @@ var filter = mock(Filter.class);
 ```java
 // Return value
 when(session.realms()).thenReturn(realmProvider);
-when(filter.accept(anyString())).thenReturn(true);
+when(matcher.accept(anyString())).thenReturn(true);
 
-// Chain stubbing
-when(configUtils.getConfiguration(any())).thenReturn(configuration);
+// Several stubs
+when(configuration.isEnabled()).thenReturn(true);
 when(configuration.isMetricsEnabled()).thenReturn(true);
 
 // Throw exception
-doThrow(new RuntimeException("init failed")).when(route).initialize();
+doThrow(new RuntimeException("init failed")).when(route).initializeDestinations();
 ```
 
 ### 10.3 Verification
@@ -987,7 +984,7 @@ assertThatThrownBy(() -> ...).hasMessageContaining("is required");
 ## 15. Complete Test File Template
 
 ```java
-package io.github.fortunen.kete.{category}.{classname};
+package io.github.fortunen.kete.unittests.{category}.{classname};
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -1081,6 +1078,7 @@ public class {methodName}Tests {
 | Setting `kete.enabled=true` in tests | `true` is the default; only set when testing `false` |
 | Calling `.getMappedPort()` before `.start()` | Unstarted containers have no port mappings |
 | `new ServerSocket(0)` for a port that is released and used again later | Docker or a reconnecting client can take it in between; use `PortUtils.findFreePort()` from `testutils/` |
+| `new KafkaContainer(...)` | It can run its start script while Docker is still writing it (`Text file busy`); use `KafkaTestContainer` from `testutils/` |
 | Readiness probes that ignore a lazy SDK result (e.g. `getPartitionIds()`) | Nothing is sent until the result is read, so the probe always passes; read it, e.g. with `.stream().toList()` |
 | Calling `destination.send()` without `destination.initialize()` first | Initialize sets up the connection and catches config errors early |
 
@@ -1109,21 +1107,22 @@ public class {methodName}Tests {
 
 | Category | Files |
 |----------|-------|
-| utils/ (validationutils/ 97, other 64) | 161 |
-| destinations/ | 70 |
+| utils/ (validationutils/ 36, other 82) | 118 |
+| destinations/ | 72 |
 | eventmessage/ | 37 |
 | serializers/ | 30 |
 | destinationconfigs/ | 29 |
 | certificateloaders/ | 22 |
-| providerfactory/ | 14 |
+| providerfactory/ | 15 |
 | matchers/ | 12 |
 | oauthmaterial/ | 7 |
 | route/ | 6 |
-| destinationconfig/, tlsmaterial/ | 5 each |
+| tlsmaterial/ | 6 |
+| destinationconfig/ | 5 |
 | contentencodings/, destinationpooledobjectfactory/, provider/ | 4 each |
 | contenttransferencodings/, natsauthmaterial/ | 2 each |
 | serializerroutes/ | 1 |
-| **Total** | **415** |
+| **Total** | **376** |
 
 
 
@@ -1323,7 +1322,7 @@ public void shouldSendMessageToSubject() throws Exception {
     when(config.getContentTransferEncoding()).thenReturn(null);
     destination.setConfig(config);
 
-    var message = createMessage("test-event-id", "test-realm", false, "LOGIN",
+    var message = createMessage("test-event-id", "test-realm", Constants.EVENT, "LOGIN",
         "application/json", "{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8), null, null);
 
     // act
@@ -1340,9 +1339,9 @@ public void shouldSendMessageToSubject() throws Exception {
 
 **MANDATORY RULE:** Tests requiring containers or external services are **expensive**. Strict limits apply per destination.
 
-#### Integration Tests — Exactly 3 Per Destination
+#### Integration Tests — 3 Per Destination
 
-Each destination MUST have exactly **3 integration send tests** in a single `sendTests.java` file:
+Each destination has **3 integration send tests** in a single `sendTests.java` file, with the exceptions listed below:
 
 | Test | Purpose |
 |------|---------|
@@ -1355,12 +1354,12 @@ Each destination MUST have exactly **3 integration send tests** in a single `sen
 ```
 integrationtests/<destination>/
     TestBase.java        ← Container lifecycle, TLS/nginx helpers, configureDestination(), verification helpers
-    sendTests.java       ← Exactly 3 tests: shouldSend_NonTls, shouldSend_Tls, shouldSend_mTls
-    isHealthyTests.java  ← Broker-outage resilience test (only for the 8 probe-bearing destinations:
+    sendTests.java       ← 3 tests: shouldSend_NonTls, shouldSend_Tls, shouldSend_mTls
+    isHealthyTests.java  ← Broker-outage resilience test (for 8 of the destinations with a connection probe:
                             amqp091, mqtt3, mqtt5, nats, natsjetstream, pulsar, redispubsub, redisstream)
 ```
 
-**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. The one protocol exception is ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
+**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
 
 #### TLS Test Pattern (Emulator + Nginx)
 
@@ -1433,7 +1432,7 @@ If an official emulator or emulator image exists for a destination system, integ
 
 | Destination | Emulator Image | Use MockWebServer? |
 |---|---|---|
-| Azure Storage Queue | `mcr.microsoft.com/azure-storage/azurite` | **No** — use Azurite |
+| Azure Storage Queue | `mcr.microsoft.com/azure-storage/azurite:3.37.0` | **No** — use Azurite |
 | GCP Pub/Sub | `google/cloud-sdk:emulators` | **No** — use Pub/Sub emulator |
 | HTTP Webhook | N/A (no emulator concept) | **Yes** — MockWebServer IS the target server |
 | Redis | `redis:7-alpine` (pinned tags, never `latest`) | **No** — use real broker |
@@ -1479,7 +1478,7 @@ Do **NOT** rely on MockWebServer request recording to verify delivery. The test 
 
 #### E2E Tests — Exactly 1 Per Destination
 
-Each destination has exactly **1 E2E test class** that verifies the full pipeline: Keycloak → KETE plugin → destination broker → message received. The only additions are `HttpDestinationOAuthE2ETests` (OAuth internal/external modes) and `MetricsE2ETests` (Keycloak `/metrics` exposure), which test cross-cutting features rather than a destination.
+Each destination has exactly **1 E2E test class** that verifies the full pipeline: Keycloak → KETE plugin → destination broker → message received. The additions are `RedisSentinelDestinationE2ETests`, `SerializersE2ETests`, `HttpDestinationOAuthE2ETests` (OAuth internal/external modes) and `MetricsE2ETests` (Keycloak `/metrics` exposure), which test cross-cutting features rather than a destination.
 
 #### Reference Implementations
 
@@ -1550,23 +1549,23 @@ Tests MUST be written so that a reader can understand the system's expected beha
 
 ```java
 @Test
-public void shouldRejectEventWhenAllFiltersReject() {
-    // This test documents: When multiple matchers are configured,
-    // ALL must accept for the event to pass. If ANY rejects, the event is rejected.
+public void shouldRejectEventWhenAllMatchersReject() {
+    // This test documents: With the default match mode (any), one accepting matcher
+    // is enough. The event is rejected only when ALL matchers reject.
 
     // arrange
 
-    var rejectFilter1 = mock(Filter.class);
-    var rejectFilter2 = mock(Filter.class);
-    when(rejectFilter1.accept(anyString())).thenReturn(false);
-    when(rejectFilter2.accept(anyString())).thenReturn(false);
+    var rejectMatcher1 = mock(Matcher.class);
+    var rejectMatcher2 = mock(Matcher.class);
+    when(rejectMatcher1.accept(anyString())).thenReturn(false);
+    when(rejectMatcher2.accept(anyString())).thenReturn(false);
 
     var route = new Route();
-    route.setFilters(new Filter[] { rejectFilter1, rejectFilter2 });
+    route.setEventMatchers(new Matcher[] { rejectMatcher1, rejectMatcher2 });
 
     // act
 
-    var accepted = route.accept("LOGIN");
+    var accepted = route.acceptEvent("LOGIN");
 
     // assert
 

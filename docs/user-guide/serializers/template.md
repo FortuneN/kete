@@ -80,7 +80,7 @@ Set a global escape mode with `variable-escape`, then override individual variab
 | `none` | | Raw passthrough (default) |
 | `json` | `json-encode` | JSON string escaping (`"` → `\"`, `\n` → `\\n`, etc.) |
 | `xml` | `xml-encode` | XML entity escaping (`<` → `&lt;`, `&` → `&amp;`, etc.) |
-| `url` | `url-encode` | URL percent-encoding |
+| `url` | `url-encode` | URL (form) encoding; a space becomes `+` |
 | `csv` | `csv-quote` | CSV quoting (wraps in quotes if value contains `,`, `"`, or newlines) |
 | `b64` | `base64` | Base64 encoding |
 

@@ -199,6 +199,11 @@ README.html
 .fake
 .ionide
 
+# Quick-start secrets
+.env
+/quick-starts/**/certs/
+/quick-starts/**/service-account*.json
+
 # Other
 dependency-reduced-pom.xml
 test-output.txt

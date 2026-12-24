@@ -255,6 +255,25 @@ Use the `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPasca
 | `OAUTH2_EXTENSION_GRANT_ERROR` | Extension grant fails |
 | `AUTHREQID_TO_TOKEN` | CIBA auth request to token |
 | `AUTHREQID_TO_TOKEN_ERROR` | CIBA token exchange fails |
+| `JWT_AUTHORIZATION_GRANT` | JWT assertion exchanged for token (Keycloak 26.6+) |
+| `JWT_AUTHORIZATION_GRANT_ERROR` | JWT assertion exchange fails (Keycloak 26.6+) |
+
+### Verifiable Credentials
+
+Keycloak 26.6 and later, when it issues verifiable credentials (OpenID for Verifiable Credential Issuance).
+
+| Event Type | Triggered When |
+|------------|----------------|
+| `VERIFIABLE_CREDENTIAL_CREATE_OFFER` | Credential offer created |
+| `VERIFIABLE_CREDENTIAL_CREATE_OFFER_ERROR` | Credential offer creation fails |
+| `VERIFIABLE_CREDENTIAL_OFFER_REQUEST` | Wallet requests a credential offer |
+| `VERIFIABLE_CREDENTIAL_OFFER_REQUEST_ERROR` | Credential offer request fails |
+| `VERIFIABLE_CREDENTIAL_PRE_AUTHORIZED_GRANT` | Pre-authorized code exchanged for token |
+| `VERIFIABLE_CREDENTIAL_PRE_AUTHORIZED_GRANT_ERROR` | Pre-authorized code exchange fails |
+| `VERIFIABLE_CREDENTIAL_NONCE_REQUEST` | Wallet requests a nonce |
+| `VERIFIABLE_CREDENTIAL_NONCE_REQUEST_ERROR` | Nonce request fails |
+| `VERIFIABLE_CREDENTIAL_REQUEST` | Wallet requests a credential |
+| `VERIFIABLE_CREDENTIAL_REQUEST_ERROR` | Credential request fails |
 
 ### Identity Provider (Additional)
 
@@ -290,11 +309,12 @@ Keycloak admin events have separate `resourceType` and `operationType` fields. K
 | Client | `CLIENT`, `CLIENT_ROLE`, `CLIENT_ROLE_MAPPING`, `CLIENT_SCOPE`, `CLIENT_SCOPE_MAPPING`, `CLIENT_SCOPE_CLIENT_MAPPING`, `CLIENT_INITIAL_ACCESS_MODEL` |
 | User | `USER`, `USER_LOGIN_FAILURE`, `USER_SESSION`, `USER_PROFILE`, `USER_FEDERATION_PROVIDER`, `USER_FEDERATION_MAPPER` |
 | Group | `GROUP`, `GROUP_MEMBERSHIP` |
-| Organization | `ORGANIZATION`, `ORGANIZATION_MEMBERSHIP` (Keycloak 26.0+) |
+| Organization | `ORGANIZATION`, `ORGANIZATION_MEMBERSHIP` (Keycloak 26.0+), `ORGANIZATION_GROUP`, `ORGANIZATION_GROUP_MEMBERSHIP` (Keycloak 26.6+) |
 | Identity Provider | `IDENTITY_PROVIDER`, `IDENTITY_PROVIDER_MAPPER` |
 | Authentication | `AUTH_FLOW`, `AUTH_EXECUTION_FLOW`, `AUTH_EXECUTION`, `AUTHENTICATOR_CONFIG`, `REQUIRED_ACTION`, `REQUIRED_ACTION_CONFIG` |
 | Component | `COMPONENT`, `PROTOCOL_MAPPER` |
 | Authorization | `AUTHORIZATION_RESOURCE_SERVER`, `AUTHORIZATION_RESOURCE`, `AUTHORIZATION_SCOPE`, `AUTHORIZATION_POLICY` |
+| Workflow | `WORKFLOW` (Keycloak 26.8+) |
 | Other | `CLUSTER_NODE`, `CUSTOM` (raw value not recognised by Keycloak; the original string is kept in `resourceTypeAsString`) |
 
 
@@ -326,7 +346,7 @@ kete.routes.kafka-example.event-matchers.filter=glob:*_ERROR
 # Identity provider events
 kete.routes.kafka-example.event-matchers.match=glob:IDENTITY_PROVIDER_*
 
-# All user admin events
+# All user admin events (also matches user events that start with USER_, such as USER_INFO_REQUEST)
 kete.routes.admin.event-matchers.user=glob:USER_*
 ```
 
@@ -394,4 +414,6 @@ kete.routes.admin.event-matchers.user=sql:USER_%
 | `authDetails.userId` | Admin user ID |
 | `authDetails.ipAddress` | Admin IP address |
 | `representation` | JSON representation of resource |
+| `details` | Additional key-value pairs (Keycloak 26.0+) |
+| `resourceId` | ID of the affected resource (Keycloak 26.4+) |
 | `error` | Error message (if failed) |

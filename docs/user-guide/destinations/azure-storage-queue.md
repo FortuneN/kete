@@ -77,6 +77,10 @@ Stream Keycloak events to Azure Storage Queue.
 | `destination.managed-identity-client-id` | _(empty)_ | Client ID for user-assigned managed identity | `your-client-id` |
 | `destination.message-ttl` | `0` | Message TTL in seconds (`0` = Azure default 7 days, `-1` = no expiry) | `3600` |
 | `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
+
+The message body is text. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) and `content-encoding` therefore need `content-transfer-encoding=base64`; without it the body is corrupted.
 
 ### Dynamic Queue Name (Templating)
 
@@ -87,8 +91,10 @@ The `queue` property supports template variables:
 kete.routes.asq.destination.queue=keycloak-events-${realmLowerCase}
 
 # Dynamic queue per event type
-kete.routes.asq.destination.queue=keycloak-${eventTypeLowerCase}
+kete.routes.asq.destination.queue=keycloak-${eventTypeKebabCase}
 ```
+
+Azure queue names allow only lowercase letters, digits and hyphens, so use the kebab-case variables: `${eventTypeLowerCase}` gives names with an underscore, such as `keycloak-login_error`, which Azure rejects.
 
 Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
 
@@ -156,7 +162,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -207,6 +213,8 @@ kete.routes.env.event-matchers.filter=glob:*
 kete.routes.env.destination.connection-string=${AZURE_STORAGE_CONNECTION_STRING}
 kete.routes.env.destination.queue=keycloak-events
 ```
+
+KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
 
 
 

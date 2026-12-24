@@ -74,13 +74,7 @@ EVENTHUB_NAMESPACE=my-keycloak-ns
 EVENTHUB_CONNECTION_STRING=Endpoint=sb://my-keycloak-ns.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=your-key-here
 ```
 
-Then update `docker-compose.yml` to use these variables:
-
-```yaml
-environment:
-  kete.routes.quick-start.destination.bootstrap.servers: ${EVENTHUB_NAMESPACE}.servicebus.windows.net:9093
-  kete.routes.quick-start.destination.sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username="$$ConnectionString" password="${EVENTHUB_CONNECTION_STRING}";
-```
+`docker-compose.yml` already reads these variables.
 
 ## Running
 

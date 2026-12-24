@@ -51,8 +51,8 @@ Request 3: Container.get(Component) → New Instance C created
 **Example**:
 ```java
 @Component(name = "http", scope = Component.TRANSIENT)
-public class HttpDestination extends Destination {
-    // New instance created for each realm/destination config
+public class HttpDestination extends Destination<HttpDestinationConfig> {
+    // New instance created for each pooled object
     private HttpClient httpClient;
     private String url;
 }
@@ -65,14 +65,14 @@ public class HttpDestination extends Destination {
 **Analogy (.NET Core)**: Similar to `services.AddSingleton<T>()`
 
 **Use Cases**:
-- Stateless, thread-safe services shared by all routes (the singleton serializers)
+- Stateless, thread-safe services shared by all routes (the singleton serializers, content encodings and content transfer encodings)
 - Expensive, immutable resources (e.g. Jackson `ObjectMapper`/`ObjectWriter`)
 
 **Lifecycle**:
 ```
-Request 1: Container.get(Component) → Instance A created
+Start-up:  IocUtils loads              → Instance A created
+Request 1: Container.get(Component) → Instance A returned
 Request 2: Container.get(Component) → Same Instance A returned
-Request 3: Container.get(Component) → Same Instance A returned
 ```
 
 **Example** (`JsonSerializer`):
@@ -103,8 +103,11 @@ Each **destination** in our system is configured independently:
 # Destination 1: HTTP with OAuth
 kete.routes.api1.destination.kind=http
 kete.routes.api1.destination.url=https://api1.com/events
+kete.routes.api1.destination.authentication-type=oauth
 kete.routes.api1.destination.oauth.enabled=true
 kete.routes.api1.destination.oauth.token-url=https://auth.com/token
+kete.routes.api1.destination.oauth.client-id=my-client
+kete.routes.api1.destination.oauth.client-secret=my-secret
 
 # Destination 2: HTTP with API Key
 kete.routes.api2.destination.kind=http
@@ -113,9 +116,9 @@ kete.routes.api2.destination.headers.X-API-Key=secret
 ```
 
 With **TRANSIENT** scope:
-- `api1` gets its own HttpDestination instance (with OAuth client, cached tokens)
-- `api2` gets a separate HttpDestination instance (with custom headers, no OAuth)
-- Each maintains independent state (tokens, connections, retry counters)
+- `api1` gets its own HttpDestination instances (with OAuth)
+- `api2` gets separate HttpDestination instances (with custom headers, no OAuth)
+- Each instance has its own connection; the cached OAuth token and the retry belong to the route
 
 With **SINGLETON** scope (wrong for destinations):
 -  Both would share the same HttpDestination instance
@@ -133,6 +136,7 @@ public class JsonSerializer extends Serializer {
     private static final ObjectWriter EVENT_WRITER = MAPPER.writerFor(Event.class);
     
     @Override
+    @SneakyThrows
     public byte[] serialize(Event event) {
         return EVENT_WRITER.writeValueAsBytes(event);  // Thread-safe
     }
@@ -165,7 +169,7 @@ public class EventValidator {
 
 ```java
 @Component(name = "rabbitmq", scope = Component.TRANSIENT)
-public class RabbitMqDestination extends Destination {
+public class RabbitMqDestination extends Destination<RabbitMqDestinationConfig> {
     private Connection connection;      // State: unique per destination
     private Channel channel;             // State: unique per destination
     private String cachedAccessToken;    // State: unique per destination
@@ -230,10 +234,10 @@ public class GlobMatcher extends Matcher { }
 
 // Destinations: Unique per configuration (each has own connection)
 @Component(name = "http")
-public class HttpDestination extends Destination { }
+public class HttpDestination extends Destination<HttpDestinationConfig> { }
 
 @Component(name = "kafka")
-public class KafkaDestination extends Destination { }
+public class KafkaDestination extends Destination<KafkaDestinationConfig> { }
 ```
 
 **Container behavior** (`IocUtils.get(name, type)`):
@@ -262,5 +266,5 @@ Component creation is not logged; `IocUtils` scans `io.github.fortunen.kete` wit
 
 ## Related Documentation
 
-- [Architecture Overview](overview.md) - System design and DI container setup
+- [Architecture](architecture.md) - System design and DI container setup
 - [Development Guide](development.md) - Creating new components

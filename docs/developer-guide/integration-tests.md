@@ -54,13 +54,14 @@ integrationtests/<destination>destination/
     isHealthyTests.java  ← broker-outage resilience (probe-bearing destinations only)
 ```
 
-- **`sendTests.java`** — exactly three send tests per destination: plain, TLS (server authentication) and mTLS (mutual authentication). Destinations whose protocol has no TLS (ZeroMQ uses CurveZMQ) replace the TLS pair with protocol-specific variants (`shouldSend_PushPull`, `shouldSend_PublishSubscribe`, `shouldSend_PublishSubscribeWithEnvelope`, `shouldSend_CurveSecurity`, `shouldSend_ConnectMode`).
-- **`isHealthyTests.java`** — present for the eight destinations with a live connection probe (`amqp091`, `mqtt3`, `mqtt5`, `nats`, `natsjetstream`, `pulsar`, `redispubsub`, `redisstream`): pauses/stops the broker, asserts `isHealthy()` turns false and the pool recovers after the broker returns.
+- **`sendTests.java`** — three send tests per destination by default: plain, TLS (server authentication) and mTLS (mutual authentication). Destinations whose protocol has no TLS (ZeroMQ uses CurveZMQ) replace the TLS pair with protocol-specific variants (`shouldSend_PushPull`, `shouldSend_PublishSubscribe`, `shouldSend_PublishSubscribeWithEnvelope`, `shouldSend_CurveSecurity`, `shouldSend_ConnectMode`).
+- Other exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests.java`.
+- **`isHealthyTests.java`** — present for eight of the destinations with a connection probe (`amqp091`, `mqtt3`, `mqtt5`, `nats`, `natsjetstream`, `pulsar`, `redispubsub`, `redisstream`): pauses/stops the broker, asserts `isHealthy()` turns false and the pool recovers after the broker returns. The probes of `amqp1`, `signalr`, `socketio`, `stomp` and `websocket` are covered by unit tests only.
 - No other integration files (`initializeTests`, `closeTests`, extra send variants) — container tests are expensive.
 
 ### Real emulator over mocks
 
-If an official emulator exists for a service it must be used (Azurite for Azure Storage Queue, `google/cloud-sdk:emulators` for GCP Pub/Sub, LocalStack for AWS, …). MockWebServer/MockServer is acceptable only when it *is* the target (HTTP, SOAP, Cloud Tasks target URL). Delivery is always verified by reading the message back through the destination system's native API, never through request recording alone.
+If an official emulator exists for a service it must be used (Azurite for Azure Storage Queue, `google/cloud-sdk:emulators` for GCP Pub/Sub, LocalStack for AWS, …). MockWebServer/MockServer is acceptable only when it *is* the target (HTTP, SOAP, Cloud Tasks target URL) or no emulator exists (Event Grid, Web PubSub). Delivery is always verified by reading the message back through the destination system's native API, never through request recording alone.
 
 ### Nginx TLS proxy for emulators
 
@@ -81,7 +82,7 @@ public class sendTests extends TestBase {
         // arrange
 
         startBroker();                                   // TestBase: starts the container, waits for readiness
-        var config = configureDestination(Map.of(        // TestBase: builds MyDestinationConfig from a map
+        configureDestination(Map.of(                     // TestBase: builds MyDestinationConfig from a map
             "host", "127.0.0.1",
             "port", String.valueOf(getMappedPort())));
         var destination = new MyDestination();
@@ -108,7 +109,7 @@ public class sendTests extends TestBase {
 
 ### Mounting Configuration Files
 
-**CRITICAL**: When tests require custom configuration files for containers (broker configs, certificates, etc.), **ALWAYS use in-memory `Transferable.of()` with 0777 permissions**. NEVER use `withFileSystemBind()` or `withCopyToContainer()` without permissions.
+**CRITICAL**: When tests require custom configuration files for containers (broker configs, certificates, etc.), **ALWAYS use in-memory `Transferable.of()` with a mode the container user can read (usually 0777)**. NEVER use `withFileSystemBind()` or `withCopyToContainer()` without permissions.
 
 ```java
 // Step 1: Read file content into memory
@@ -123,7 +124,7 @@ See [Container File Mounting Best Practices](#container-file-mounting-best-pract
 
 ### Images used
 
-Pinned image tags are the convention (no `:latest`). Examples in use: `rabbitmq:3.13-management`, `apache/kafka:3.8.0`, `hivemq/hivemq-ce:2024.3`, `eclipse-mosquitto:2.0`, `redis:7-alpine`, `apache/activemq-artemis:2.40.0-alpine`, `nginx:1.27-alpine`, `mcr.microsoft.com/azure-storage/azurite`, `google/cloud-sdk:emulators`.
+Pinned image tags are the convention (no `:latest`). Examples in use: `rabbitmq:3.13-management`, `apache/kafka:3.8.0`, `hivemq/hivemq-ce:2024.3`, `eclipse-mosquitto:2.0`, `redis:7-alpine`, `apache/activemq-artemis:2.40.0-alpine`, `nginx:1.27-alpine`, `mcr.microsoft.com/azure-storage/azurite:3.37.0`, `google/cloud-sdk:emulators`.
 
 
 
@@ -158,7 +159,7 @@ container = new GenericContainer<>(imageName)
 
 ### Complete Example: AMQP1 with TLS
 
-From `io.github.fortunen.kete.integrationtests.amqp1destination.TestBase`:
+Simplified from `io.github.fortunen.kete.integrationtests.amqp1destination.TestBase`:
 
 ```java
 private void startActiveMqArtemisWithTls(TlsMaterial tls, boolean requireClientAuth) throws Exception {

@@ -15,6 +15,8 @@ Maven plugins used in the build.
 | maven-surefire-plugin | 3.7.0 | Runs tests (all categories; scripts filter with `-Dtest`) |
 | jacoco-maven-plugin | 0.8.16 | Generates coverage reports (XML, CSV, HTML) |
 | maven-shade-plugin | 3.6.2 | Creates the relocated uber-JAR |
+| jandex-maven-plugin | 3.6.1 | Adds an index of KETE's own classes to `kete.jar`, so that Keycloak does not index the bundled libraries at start-up |
+| maven-antrun-plugin | 3.2.0 | Makes `kete.jar` readable by all users (`chmod 644`) |
 
 `schemas/avro/*.avsc` are packaged as resources under `schemas/avro/` and loaded at runtime by the Avro serializer.
 
@@ -31,7 +33,7 @@ The build uses the standard Maven test directory structure:
 
 ## Uber-JAR
 
-The `maven-shade-plugin` creates a single JAR (`kete.jar`) containing all dependencies, relocated under `kete.*` (106 relocations). Transformers: `ServicesResourceTransformer` (merges `META-INF/services`), `ManifestResourceTransformer` (Implementation-Title/Version, Build-Timestamp, Build-Jdk), `ApacheLicenseResourceTransformer` and `ApacheNoticeResourceTransformer`. Filters strip `module-info.class`, signature files and `META-INF/maven/**` from dependencies.
+The `maven-shade-plugin` creates a single JAR (`kete.jar`) containing all dependencies, relocated under `kete.*` (107 relocations; `com.github.luben.zstd` and `org.xerial.snappy` keep their names, because their native libraries look the classes up by name). Transformers: `ServicesResourceTransformer` (merges `META-INF/services`), `ManifestResourceTransformer` (Implementation-Title/Version, Build-Timestamp, Build-Jdk), `ApacheLicenseResourceTransformer` and `ApacheNoticeResourceTransformer`. Filters strip `module-info.class`, signature files and `META-INF/maven/**` from dependencies.
 
 
 
@@ -45,12 +47,13 @@ After running tests, coverage reports are generated at `target/site/jacoco/` (`i
 
 ```mermaid
 flowchart TD
-    subgraph I["1. initialize"]
-        I1["os-maven-plugin:detect"]
+    subgraph V["1. validate"]
+        V1["maven-enforcer-plugin"]
     end
 
-    subgraph V["2. validate"]
-        V1["maven-enforcer-plugin"]
+    subgraph I["2. initialize"]
+        I1["os-maven-plugin:detect"]
+        I2["jacoco:prepare-agent"]
     end
 
     subgraph G["3. generate-sources"]
@@ -62,15 +65,17 @@ flowchart TD
     end
 
     subgraph T["5. test"]
-        T1["jacoco:prepare-agent"]
-        T2["maven-surefire-plugin"]
-        T3["jacoco:report"]
-        T1 --> T2 --> T3
+        T1["maven-surefire-plugin"]
+        T2["jacoco:report"]
+        T1 --> T2
     end
 
     subgraph P["6. package"]
         P1["maven-shade-plugin"]
+        P2["jandex-maven-plugin"]
+        P3["maven-antrun-plugin (chmod)"]
+        P1 --> P2 --> P3
     end
 
-    I --> V --> G --> C --> T --> P
+    V --> I --> G --> C --> T --> P
 ```

@@ -41,17 +41,17 @@ curl -X POST 'http://localhost:8080/realms/master/protocol/openid-connect/token'
 
 #### For Message Brokers (Kafka, MQTT, AMQP, etc.)
 
-Almost every quickstart (87 of 89) ships a `check-event-reception.ps1` that consumes from the destination and reports whether the event arrived; run it after triggering the login. Cloud-service quickstarts also carry a `GUIDE.md` and `.env.example`. Manual equivalents:
+Almost every quickstart (87 of 89) ships a `check-event-reception.ps1` that consumes from the destination and reports whether the event arrived; run it after triggering the login. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
 
 **Kafka:**
 ```bash
-docker exec <kafka-container> kafka-console-consumer \
+docker exec <kafka-container> /opt/kafka/bin/kafka-console-consumer.sh \
   --bootstrap-server localhost:9092 \
   --topic keycloak-events \
   --from-beginning
 ```
 
-**MQTT:**
+**MQTT** (start this before you trigger the event; it shows only messages that arrive while it runs):
 ```bash
 docker exec <mosquitto-container> mosquitto_sub \
   -h localhost \
@@ -74,7 +74,7 @@ docker compose logs <destination-service>
 
 #### For Redis
 
-**Redis Pub/Sub:**
+**Redis Pub/Sub** (start this before you trigger the event as well):
 ```bash
 docker exec <redis-container> redis-cli SUBSCRIBE keycloak-events
 ```

@@ -104,14 +104,17 @@ Pass KETE configuration as environment variables:
 
 ## Production Mode
 
-For production, use `start` instead of `start-dev`:
+For production, use `start` instead of `start-dev`. Keycloak then needs an HTTPS certificate. Behind a proxy that terminates TLS, set `KC_HTTP_ENABLED=true` and `KC_PROXY_HEADERS=xforwarded` instead of the two certificate settings and publish port 8080:
 
 === "Linux/macOS"
 
     ```bash
     docker run -d \
       -p 8443:8443 \
+      -v /path/to/certs:/opt/keycloak/certs:ro \
       -e KC_HOSTNAME=auth.example.com \
+      -e KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/certs/tls.crt \
+      -e KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/certs/tls.key \
       -e KC_DB=postgres \
       -e KC_DB_URL=jdbc:postgresql://db:5432/keycloak \
       -e KC_DB_USERNAME=keycloak \
@@ -127,7 +130,10 @@ For production, use `start` instead of `start-dev`:
     ```powershell
     docker run -d `
       -p 8443:8443 `
+      -v /path/to/certs:/opt/keycloak/certs:ro `
       -e KC_HOSTNAME=auth.example.com `
+      -e KC_HTTPS_CERTIFICATE_FILE=/opt/keycloak/certs/tls.crt `
+      -e KC_HTTPS_CERTIFICATE_KEY_FILE=/opt/keycloak/certs/tls.key `
       -e KC_DB=postgres `
       -e KC_DB_URL=jdbc:postgresql://db:5432/keycloak `
       -e KC_DB_USERNAME=keycloak `

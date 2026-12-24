@@ -14,7 +14,7 @@ Stream Keycloak events to Apache Pulsar.
 | System | Notes |
 |--------|-------|
 | **Apache Pulsar** | Primary target, all features supported |
-| **DataStax Luna Streaming** | Pulsar-compatible managed service |
+| **DataStax Luna Streaming** | Self-managed Pulsar distribution |
 | **DataStax Astra Streaming** | Pulsar-compatible managed service |
 | **StreamNative Cloud** | Pulsar-compatible managed service |
 
@@ -144,6 +144,7 @@ When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties app
 |----------|----------|---------|-------------|
 | `oauth.enabled` | Yes | `false` | Must be `true` when `authentication-type=oauth` |
 | `oauth.mode` | No | `external` | `external` or `internal` |
+| `oauth.realm` | Only for `internal` | - | Realm that hosts the auto-registered client and issues the tokens |
 | `oauth.token-url` | Yes* | - | OAuth token endpoint URL |
 | `oauth.client-id` | Yes* | - | OAuth client ID |
 | `oauth.client-secret` | Yes* | - | OAuth client secret |
@@ -211,7 +212,7 @@ kete.routes.pulsar-tls.destination.tls.trust-store.password=changeit
 kete.routes.pulsar-tls.destination.tls.key-store.loader.kind=jks-file-path
 kete.routes.pulsar-tls.destination.tls.key-store.loader.path=/path/to/keystore.jks
 kete.routes.pulsar-tls.destination.tls.key-store.password=changeit
-kete.routes.pulsar-tls.destination.tls.key-store.key-password=changeit
+# The private key must have the same password as the key store
 ```
 
 

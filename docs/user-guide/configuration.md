@@ -7,7 +7,9 @@ KETE reads its configuration from the **environment variables** of the Keycloak 
 
 ## Environment Variables
 
-Names contain dots and hyphens, so set them with a tool that accepts arbitrary variable names — Docker/Compose `environment:`, Kubernetes `env:`/`envFrom:`, systemd `Environment=`, or `env 'name=value' kc.sh start`. Plain `export name=value` is rejected by POSIX shells because of the dots.
+Names contain dots and hyphens, so set them with a tool that accepts arbitrary variable names — Docker/Compose `environment:`, Kubernetes `env:`/`envFrom:`, or `env 'name=value' kc.sh start` (also inside a systemd `ExecStart=`, see [Bare Metal](deployments/bare-metal.md#systemd-service-configuration)). Plain `export name=value` is rejected by POSIX shells because of the dots, and systemd's own `Environment=` ignores such names.
+
+Docker Compose replaces `${…}` in its files itself. Write KETE's [template variables](destinations/overview.md#template-variables) with two dollar signs there, for example `$${realmLowerCase}`; otherwise they end up empty.
 
 ```bash
 kete.enabled=true
@@ -41,4 +43,4 @@ kete.routes.<route-name>.<setting>=<value>
 
 ## Best Practice
 
-Keep one environment-variable set per deployment (dev, staging, production) — for example a Compose `env_file`, a Kubernetes ConfigMap plus Secret, or a systemd drop-in — and change only the values that differ between environments.
+Keep one environment-variable set per deployment (dev, staging, production) — for example a Compose `env_file`, a Kubernetes ConfigMap plus Secret, or the `env` arguments of a systemd unit — and change only the values that differ between environments.

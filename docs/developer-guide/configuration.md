@@ -15,7 +15,7 @@
 
 ## Overview
 
-The extension is configured through **environment variables** and/or **Keycloak SPI configuration**. This makes it container-friendly and easy to manage across different environments.
+The extension is configured through **environment variables** only. This makes it container-friendly and easy to manage across different environments.
 
 ### Configuration Hierarchy
 
@@ -103,12 +103,12 @@ For standalone Keycloak, set environment variables before starting:
 
 **Linux/macOS**:
 ```bash
-export kete.routes.kafka-example.realm-matchers.realm=list:master
-export kete.routes.kafka-example.destination.kind=kafka
-export kete.routes.kafka-example.destination.bootstrap.servers=kafka:9092
-export kete.routes.kafka-example.destination.topic=keycloak-events
-# ...
-$KEYCLOAK_HOME/bin/kc.sh start
+# export rejects names with dots, so pass the settings with env
+env 'kete.routes.kafka-example.realm-matchers.realm=list:master' \
+    'kete.routes.kafka-example.destination.kind=kafka' \
+    'kete.routes.kafka-example.destination.bootstrap.servers=kafka:9092' \
+    'kete.routes.kafka-example.destination.topic=keycloak-events' \
+    $KEYCLOAK_HOME/bin/kc.sh start
 ```
 
 **Windows (CMD)**:
@@ -120,7 +120,7 @@ REM ...
 
 **Windows (PowerShell)**:
 ```powershell
-$env:kete.routes.kafka-example.destination.kind="kafka"
+${env:kete.routes.kafka-example.destination.kind}="kafka"
 # ...
 & "$env:KEYCLOAK_HOME\bin\kc.bat" start
 ```
@@ -153,7 +153,7 @@ Each route is configured with a unique name under `kete.routes.<NAME>`.
 |----------|------|---------|-------------|
 | `kete.routes.<NAME>.serializer.kind` | String | `json` | Serializer kind: `json`, `xml`, `yaml`, `csv`, `toml`, `smile`, `cbor`, `properties`, `template`, `avro`, `protobuf`, `multipart-form`, `url-encoded-form` |
 
-JSON serialization is used by default if no serializer is specified.
+JSON serialization is used by default if no serializer is specified. `template`, `multipart-form` and `url-encoded-form` have settings of their own, see [Serializers](../user-guide/serializers/overview.md).
 
 ### Destination Configuration
 
@@ -162,8 +162,8 @@ JSON serialization is used by default if no serializer is specified.
 | `kete.routes.<NAME>.destination.kind` | String | - | Destination kind (required): `kafka`, `amqp-0.9.1`, `amqp-1`, `mqtt-3`, `mqtt-5`, `http`, `websocket`, `nats`, `nats-jetstream`, `redis-pubsub`, `redis-stream`, `pulsar`, `stomp`, `zeromq`, `signalr`, `socketio`, `aws-sns`, `aws-sqs`, `aws-kinesis`, `aws-eventbridge`, `gcp-pubsub`, `gcp-cloud-tasks`, `azure-storage-queue`, `azure-webpubsub`, `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `grpc`, `soap` |
 | `kete.routes.<NAME>.destination.authentication-type` | String | - | Authentication method (allowed values are destination-specific) |
 | `kete.routes.<NAME>.destination.headers.<header>` | String | - | Custom header/property/attribute; `eventkind`, `eventtype`, `contenttype` are reserved and ignored |
-| `kete.routes.<NAME>.destination.content-encoding` | String | - | `gzip` or `deflate` |
-| `kete.routes.<NAME>.destination.content-transfer-encoding` | String | - | `base64` |
+| `kete.routes.<NAME>.destination.content-encoding` | String | - | `gzip` or `deflate`; applied only by [some destinations](../user-guide/content-encodings/overview.md#supported-destinations) |
+| `kete.routes.<NAME>.destination.content-transfer-encoding` | String | - | `base64`; applied only by [some destinations](../user-guide/content-transfer-encodings/overview.md#supported-destinations) |
 | `kete.routes.<NAME>.destination.pool.min-idle` | Integer | `1` | Minimum idle pool size. Must be > 0. |
 | `kete.routes.<NAME>.destination.pool.max-idle` | Integer | `10` | Maximum idle pool size. |
 | `kete.routes.<NAME>.destination.pool.max-total` | Integer | `20` | Maximum total pool size. Must be >= min-idle. |
@@ -207,7 +207,7 @@ Each matcher value follows the format `kind:pattern` or `kind:not:pattern`.
 | `kind:not:pattern` | Exclude values matching pattern | `glob:not:REFRESH*` |
 
 **Matcher Kinds**:
-- `glob` - Unix-style wildcards (`*`, `?`, `[abc]`)
+- `glob` - Unix-style wildcards (`*`, `?`)
 - `regex` - Regular expressions
 - `list` - Comma-separated list (case-insensitive)
 - `sql` - SQL LIKE patterns (`%`, `_`)
@@ -269,7 +269,7 @@ Accept an event if **ANY** matcher matches (logical OR):
 kete.routes.alerts.event-match-mode=any
 kete.routes.alerts.event-matchers.login=glob:LOGIN*
 kete.routes.alerts.event-matchers.logout=glob:LOGOUT*
-# Matches: LOGIN, LOGIN_ERROR, LOGOUT, LOGOUT_TIMEOUT
+# Matches: LOGIN, LOGIN_ERROR, LOGOUT, LOGOUT_ERROR
 ```
 
 ### ALL Mode
@@ -279,8 +279,8 @@ Accept an event only if **ALL** matchers match (logical AND):
 ```bash
 kete.routes.error-handler.event-match-mode=all
 kete.routes.error-handler.event-matchers.has-login=glob:*LOGIN*
-kete.routes.error-handler.event-matchers.no-success=glob:not:*SUCCESS*
-# Matches: LOGIN_ERROR, LOGIN_FAILED (but NOT: LOGIN_SUCCESS)
+kete.routes.error-handler.event-matchers.errors=glob:*_ERROR
+# Matches: LOGIN_ERROR, IDENTITY_PROVIDER_LOGIN_ERROR (but NOT: LOGIN, LOGOUT_ERROR)
 ```
 
 ### Negation with Match Modes
@@ -346,7 +346,7 @@ kete.routes.reliable-api.retry.wait-duration=PT1S
 
 ## TLS/SSL Configuration
 
-All destinations support TLS/SSL with optional mutual TLS (mTLS). Configuration uses Certificate Loaders for flexible certificate management.
+All destinations except `zeromq` (which uses CurveZMQ) and `azure-eventhubs` and `azure-servicebus` (where the Azure SDK handles TLS) support the `tls.*` settings, with optional mutual TLS (mTLS). Configuration uses Certificate Loaders for flexible certificate management.
 
 ### TLS Structure
 
@@ -355,6 +355,7 @@ flowchart LR
     subgraph TLS["kete.routes.&lt;NAME&gt;.destination.tls"]
         EN["enabled"]
         VER["version"]
+        VH["verify-hostname"]
         subgraph KS["key-store (mTLS)"]
             KT["type"]
             KP["password"]
@@ -376,6 +377,8 @@ flowchart LR
         end
     end
 ```
+
+`tls.enabled` defaults to `false` and `tls.version` to `TLS`. `tls.verify-hostname` defaults to `false`; it is read by AMQP 1.0, MQTT, NATS, Pulsar, Redis, SignalR, Socket.IO and STOMP, while the other destinations always verify the hostname. For Redis, `false` turns off certificate validation completely.
 
 ### Certificate Loader Kinds
 
@@ -442,7 +445,6 @@ kete.routes.mqtt-tls.destination.tls.trust-store.loader.path=/certs/ca.pem
 # Client certificate for mTLS
 kete.routes.mqtt-tls.destination.tls.key-store.loader.kind=pem-file-path
 kete.routes.mqtt-tls.destination.tls.key-store.loader.path=/certs/client.pem
-kete.routes.mqtt-tls.destination.tls.key-store.key-password=keypass
 ```
 
 
@@ -611,18 +613,15 @@ WARN  Failed to initialize route : <name>
 ### Events Not Streaming
 
 **Check**:
-1. The realm existed when Keycloak started — KETE registers its listener and enables all event types automatically at start-up, but only for realms that exist at that time (restart after creating a realm)
-2. At least one route accepts the realm (realms no route accepts have the `kete` listener removed)
-3. Filters not too restrictive
-4. Destination connection working
+1. At least one route accepts the realm. KETE registers its listener and enables all event types itself, at start-up for existing realms and at creation for new ones; realms no route accepts have the `kete` listener removed
+2. Filters not too restrictive
+3. Destination connection working
 
 **Test**:
 ```bash
 # Remove matchers temporarily (no event-matchers = accept all)
 # Or explicitly accept all:
 kete.routes.<NAME>.event-matchers.filter=glob:*
-
-# Enable all event types in Keycloak admin console
 ```
 
 ### Invalid Configuration
@@ -630,11 +629,11 @@ kete.routes.<NAME>.event-matchers.filter=glob:*
 **Common Errors**:
 
 ```
-IllegalStateException: 'bootstrap.servers' is not configured
-→ Check kafka.bootstrap.servers property
+bootstrap.servers is required
+→ Set destination.bootstrap.servers (kafka)
 
-IllegalStateException: 'exchange' is not configured
-→ Check rabbitmq.exchange property
+exchange is required
+→ Set destination.exchange (amqp-0.9.1)
 
 IllegalStateException: matcher kind 'xxxx' not found
 → Check matcher syntax: list:, glob:, regex: or sql:

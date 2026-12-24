@@ -49,7 +49,7 @@ Edit [docker-compose.yml](docker-compose.yml) and replace the placeholders:
 
 | Placeholder | Description | Example |
 |-------------|-------------|---------|
-| `<YOUR-CLUSTER>` | Bootstrap server hostname | `pkc-xxxxx.us-east-1.aws.confluent.cloud` |
+| `<YOUR-CLUSTER>` | Bootstrap server hostname without `.confluent.cloud` | `pkc-xxxxx.us-east-1.aws` |
 | `<YOUR-API-KEY>` | Confluent Cloud API key | `ABCD1234` |
 | `<YOUR-API-SECRET>` | Confluent Cloud API secret | `xyz789...` |
 
@@ -63,13 +63,7 @@ CONFLUENT_API_KEY=your-api-key
 CONFLUENT_API_SECRET=your-api-secret
 ```
 
-Then update `docker-compose.yml`:
-
-```yaml
-environment:
-  kete.routes.quick-start.destination.bootstrap.servers: ${CONFLUENT_BOOTSTRAP_SERVER}
-  kete.routes.quick-start.destination.sasl.jaas.config: org.apache.kafka.common.security.plain.PlainLoginModule required username="${CONFLUENT_API_KEY}" password="${CONFLUENT_API_SECRET}";
-```
+`docker-compose.yml` already reads these variables.
 
 ## Running
 

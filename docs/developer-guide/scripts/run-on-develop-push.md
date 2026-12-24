@@ -31,7 +31,7 @@ The Develop workflow (`develop.yml`) produces the same file from the merged shar
 
 ## Output
 
-Displays step progress, a summary table, and published artifact names.
+Displays step progress, a summary table, and validated artifact names.
 
 ## Exit Code
 

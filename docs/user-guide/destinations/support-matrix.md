@@ -7,6 +7,8 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | Broker | AMQP 0.9.1 | AMQP 1.0 | MQTT 3 | MQTT 5 | STOMP | Kafka | Redis | NATS | Pulsar | HTTP | WebSocket | ZeroMQ | GCP Pub/Sub |
 |--------|:----------:|:--------:|:------:|:------:|:-----:|:-----:|:-----:|:----:|:------:|:----:|:---------:|:------:|:-----------:|
 | **RabbitMQ** | ✅ | ✅ 4.0+ | ✅ Plugin | ✅ Plugin | ✅ Plugin | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ Plugin | ❌ | ❌ |
+| **CloudAMQP** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Amazon MQ for RabbitMQ** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **LavinMQ** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **Redis** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Valkey** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -19,6 +21,7 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | **Upstash** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **ActiveMQ Artemis** | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **ActiveMQ Classic** | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Amazon MQ for ActiveMQ** | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Eclipse Mosquitto** | ❌ | ❌ | ✅ | ✅ 2.0+ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **HiveMQ** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **HiveMQ Cloud** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
@@ -56,7 +59,7 @@ This page provides a comprehensive cross-reference of message brokers and the de
     ZeroMQ is a brokerless messaging library — it connects directly to peers without a message broker. The "Any ZeroMQ peer" row represents any application using a ZeroMQ binding (Python, C, .NET, Java, Node.js, etc.).
 
 !!! note "WebSocket Column"
-    The WebSocket column indicates that the broker supports WebSocket as a **transport layer** for its native protocol (e.g., MQTT-over-WebSocket, AMQP-over-WebSocket). This does not mean you use `destination.kind=websocket` — you use the broker's protocol destination (e.g., `mqtt-5`, `amqp-0.9.1`) with the broker's WebSocket endpoint. The KETE `websocket` destination is for connecting to raw/custom WebSocket servers.
+    The WebSocket column indicates that the broker supports WebSocket as a **transport layer** for its native protocol (e.g., MQTT-over-WebSocket, AMQP-over-WebSocket). This does not mean you use `destination.kind=websocket` — you use the broker's protocol destination (e.g., `mqtt-5`, `amqp-1`) with the broker's WebSocket endpoint. The KETE `websocket` destination is for connecting to raw/custom WebSocket servers.
 
 !!! note "Native SDK Destinations"
     The following destinations use vendor-specific SDKs and are not shown as columns in the protocol matrix above: `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub`, `aws-eventbridge`, `aws-sqs`, `aws-sns`, `aws-kinesis`, `gcp-cloud-tasks`, `grpc`, `signalr`, `soap`, `socketio`. See the [By Destination](#by-destination) section for details.
@@ -147,6 +150,7 @@ Use `destination.kind=amqp-1`:
 - **Azure Service Bus** - TLS required
 - **Azure Event Hubs** - Event streaming
 - **Apache Qpid** - Reference implementation
+- **ActiveMQ Classic** - Native
 - **Amazon MQ** - Managed ActiveMQ
 - **Solace PubSub+** - Multi-protocol
 
@@ -166,6 +170,7 @@ Use `destination.kind=mqtt-3`:
 - **NanoMQ** - Lightweight
 - **RabbitMQ** - Via plugin
 - **ActiveMQ Artemis** - Multi-protocol broker
+- **ActiveMQ Classic** - Native
 - **Azure Event Grid** - MQTT Broker feature
 - **Solace PubSub+** - Native
 - **Apache RocketMQ** - Via rocketmq-mqtt gateway
@@ -729,7 +734,7 @@ All quickstarts are in the `quick-starts/` directory:
 | NATS | Synadia Cloud | `nats-synadia-cloud/` |
 | NATS JetStream | Synadia Cloud | `nats-jetstream-synadia-cloud/` |
 | Pulsar | Apache Pulsar | `pulsar-apache/` |
-| Pulsar | DataStax Astra Streaming | `pulsar-datastax/` |
+| Pulsar | DataStax Luna Streaming | `pulsar-datastax/` |
 | Azure Event Grid | Azure Event Grid | `azure-eventgrid/` |
 | HTTP | Webhook | `http-webhook/` |
 | WebSocket | Echo Server | `websocket-echo/` |

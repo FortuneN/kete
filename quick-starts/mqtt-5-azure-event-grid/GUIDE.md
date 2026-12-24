@@ -84,6 +84,8 @@ az eventgrid namespace client create \
   --client-certificate-authentication "{validationScheme:'ThumbprintMatch',allowedThumbprints:['$CLIENT_THUMBPRINT']}"
 ```
 
+The `--authentication-name` is what KETE sends as its MQTT `username`. Event Grid refuses the connection when the two differ or the username is missing.
+
 ### 5. Create Topic Space and Permission Binding
 
 ```bash
@@ -102,6 +104,15 @@ az eventgrid namespace permission-binding create \
   --client-group-name "\$all" \
   --topic-space-name keycloak-topics \
   --permission publisher
+
+# Allow subscribing as well, so that you can check the events with mosquitto_sub
+az eventgrid namespace permission-binding create \
+  --name keycloak-subscribe \
+  --namespace-name <your-namespace> \
+  --resource-group keycloak-events-rg \
+  --client-group-name "\$all" \
+  --topic-space-name keycloak-topics \
+  --permission subscriber
 ```
 
 ### 6. Get the MQTT Hostname
@@ -117,26 +128,22 @@ az eventgrid namespace show \
 
 ### Option 1: Edit docker-compose.yml directly
 
-Edit [docker-compose.yml](docker-compose.yml) and replace the placeholder:
+Edit [docker-compose.yml](docker-compose.yml) and replace the whole host name `<YOUR-NAMESPACE>.westus2-1.ts.eventgrid.azure.net` with the one from step 6:
 
 | Placeholder | Description | Example |
 |-------------|-------------|---------|
-| `<your-namespace>` | Event Grid namespace hostname | `my-ns.westus2-1.ts.eventgrid.azure.net` |
+| `<YOUR-NAMESPACE>.westus2-1.ts.eventgrid.azure.net` | Event Grid namespace hostname | `my-ns.eastus-1.ts.eventgrid.azure.net` |
 
 ### Option 2: Use environment variables
 
 Create a `.env` file:
 
 ```env
-EVENTGRID_MQTT_HOST=my-ns.westus2-1.ts.eventgrid.azure.net
+EVENTGRID_MQTT_HOST=my-ns.eastus-1.ts.eventgrid.azure.net
+EVENTGRID_MQTT_USERNAME=keycloak-client
 ```
 
-Then update `docker-compose.yml`:
-
-```yaml
-environment:
-  kete.routes.quick-start.destination.host: ${EVENTGRID_MQTT_HOST}
-```
+`docker-compose.yml` already reads these variables. `EVENTGRID_MQTT_USERNAME` is only needed when the authentication name from step 4 is not `keycloak-client`.
 
 ## Directory Structure
 
@@ -182,12 +189,13 @@ az eventgrid namespace show \
 ```bash
 # Subscribe to receive events (requires mosquitto-clients)
 mosquitto_sub \
-  -h <your-namespace>.westus2-1.ts.eventgrid.azure.net \
+  -h <hostname-from-step-6> \
   -p 8883 \
   -t "keycloak/#" \
-  --cafile certs/ca.crt \
+  --capath /etc/ssl/certs \
   --cert certs/client.crt \
   --key certs/client.key \
+  -u keycloak-client \
   -V mqttv5
 ```
 
@@ -209,7 +217,7 @@ Look for:
 | Issue | Solution |
 |-------|----------|
 | TLS handshake failed | Verify certificates are correctly generated |
-| Client not authorized | Check client is registered with correct thumbprint |
+| Client not authorized | Check client is registered with correct thumbprint, and that `username` is its authentication name |
 | Topic not allowed | Verify topic space includes `keycloak/#` |
 | Connection refused | Ensure port 8883 is used (not 1883) |
 

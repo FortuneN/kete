@@ -15,12 +15,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.Keycloak;
 import org.testcontainers.kafka.KafkaContainer;
-import org.testcontainers.utility.DockerImageName;
+
+import io.github.fortunen.kete.testutils.KafkaTestContainer;
 
 class KafkaDestinationE2ETests extends EndToEndTestBase {
 
 	private static final String KAFKA_TOPIC_TEMPLATE = "keycloak-events-${realmLowerCase}";
 	private static final String KAFKA_TOPIC_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase();
+	private static final List<String> NATIVE_COMPRESSION_TYPES = List.of("snappy", "zstd");
 	private KafkaContainer kafka;
 
 	@AfterEach
@@ -37,7 +39,7 @@ class KafkaDestinationE2ETests extends EndToEndTestBase {
 
 		// arrange
 
-		kafka = new KafkaContainer(DockerImageName.parse("apache/kafka:3.8.0")).withNetwork(createNetwork()).withNetworkAliases("kafka").withListener("kafka:19092");
+		kafka = new KafkaTestContainer("apache/kafka:3.8.0").withNetwork(createNetwork()).withNetworkAliases("kafka").withListener("kafka:19092");
 		kafka.start();
 		waitForKafkaReady(kafka);
 
@@ -47,6 +49,16 @@ class KafkaDestinationE2ETests extends EndToEndTestBase {
 		envVars.put("kete.routes.kafka-test.destination.bootstrap.servers", "kafka:19092");
 		envVars.put("kete.routes.kafka-test.destination.topic", KAFKA_TOPIC_TEMPLATE);
 		envVars.put("kete.routes.kafka-test.serializer.kind", "yaml");
+
+		// only the shaded jar shows whether the native compression libraries still find their classes
+
+		for (var compressionType : NATIVE_COMPRESSION_TYPES) {
+			envVars.put("kete.routes." + compressionType + ".realm-matchers.filter", "list:" + TEST_REALM);
+			envVars.put("kete.routes." + compressionType + ".destination.kind", "kafka");
+			envVars.put("kete.routes." + compressionType + ".destination.bootstrap.servers", "kafka:19092");
+			envVars.put("kete.routes." + compressionType + ".destination.topic", "events-" + compressionType);
+			envVars.put("kete.routes." + compressionType + ".destination.compression.type", compressionType);
+		}
 
 		try (var keycloak = createKeycloakContainer(envVars)) {
 			keycloak.start();
@@ -88,6 +100,19 @@ class KafkaDestinationE2ETests extends EndToEndTestBase {
 						b -> assertThat(b).contains("realmId:")
 					);
 					assertThat(record.value()).contains(TEST_REALM);
+
+					for (var compressionType : NATIVE_COMPRESSION_TYPES) {
+
+						consumer.subscribe(List.of("events-" + compressionType));
+
+						records = ConsumerRecords.empty();
+						for (int i = 0; i < 30 && records.isEmpty(); i++) {
+							records = consumer.poll(Duration.ofSeconds(1));
+						}
+
+						assertThat(records.count()).as(compressionType).isGreaterThan(0);
+						assertThat(records.iterator().next().value()).as(compressionType).contains(TEST_REALM);
+					}
 				}
 
 				// cleanup

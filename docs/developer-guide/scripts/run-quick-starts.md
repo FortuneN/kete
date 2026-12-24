@@ -63,7 +63,7 @@ Each quickstart can include a `check-event-reception.ps1` that returns:
 The script displays a branded KETE banner, per-quickstart test progress with spinner animations, and a final summary:
 
 ```
-  Passed:  54
+  Passed:  60
   Failed:  0
   Skipped: 0
   Total Duration: 45:12

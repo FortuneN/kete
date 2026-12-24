@@ -235,14 +235,15 @@ kete/
 │       │   │   ├── stompdestination/
 │       │   │   ├── websocketdestination/
 │       │   │   └── zeromqdestination/
-│       │   └── endtoendtests/                    # End-to-end tests (Keycloak container + broker)
+│       │   ├── endtoendtests/                    # End-to-end tests (Keycloak container + broker)
+│       │   └── testutils/                        # Shared test helpers
 │       └── resources/                            # (empty)
 ├── docs/                                         # Documentation (MkDocs)
-├── quick-starts/                                 # 89 runnable quick-starts + $images/ (51 Dockerfiles)
+├── quick-starts/                                 # 89 quick-starts (60 run locally, 29 need a cloud account) + $images/ (50 Dockerfiles)
 ├── schemas/                                      # avro/, json/, protobuf/ message schemas
 ├── stress-test/                                  # Stress-test harness
 ├── logo/                                         # Logo assets
-├── .github/workflows/                            # CI pipelines (develop, pull-request, release)
+├── .github/workflows/                            # CI pipelines (develop, pull-request, release, quick-starts)
 ├── run-*.ps1                                     # Build/test/release scripts (see Scripts)
 ├── mkdocs.yml                                    # Documentation site config
 ├── coverage-badge.json                           # Coverage badge fallback (CI publishes the live value with the docs site)
@@ -278,9 +279,9 @@ kete/
 - With shading: Extension works across Keycloak 25.x → 26.x+ without recompilation
 
 **What is shaded:**
-Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is relocated under `kete.*`
+Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is relocated under `kete.*`, except `com.github.luben.zstd` and `org.xerial.snappy`, whose native libraries need the original class names
 
-**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (106 relocations)
+**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (107 relocations)
 
 **NEVER:** Add runtime dependencies without corresponding `<relocation>` entries.
 
@@ -429,7 +430,6 @@ public void shouldSendMessageToDestination() {
     // arrange
 
     var destination = mock(Destination.class);
-    when(destination.accept("LOGIN")).thenReturn(true);
 
     // act
 
@@ -437,7 +437,7 @@ public void shouldSendMessageToDestination() {
 
     // assert
 
-    verify(destination).sendMessage(any(EventMessage.class));
+    verify(destination).send(any(EventMessage.class));
 }
 ```
 
@@ -581,7 +581,7 @@ Every new destination **requires** a documentation page at `docs/user-guide/dest
 |------|---------------|
 | `mkdocs.yml` | Add nav entry under `Destinations:` |
 | `destinations/overview.md` | Available Destinations table, Cloud Services Compatibility table (if cloud), Message Headers table, Quick Examples section |
-| `destinations/support-matrix.md` | Quick Reference Matrix (add column + row), "By Protocol" section, Decision Guide tree, Performance Considerations table, Available Quickstarts table |
+| `destinations/support-matrix.md` | Quick Reference Matrix (add column + row), "By Destination" section, Decision Guide tree, Performance Considerations table, Available Quickstarts table |
 
 **Reference pages**: `kafka.md` (complex destination), `http.md` (OAuth, headers), `pulsar.md` (auth methods), `zeromq.md` (limitations section)
 
@@ -797,7 +797,7 @@ Fixes #123
 
 ### Code Review Process
 
-1. The pull-request workflow runs `run-on-pull-request-push.ps1` (all tests, quick-start image build, `mkdocs build --strict`)
+1. The pull-request workflow runs the unit, integration and end-to-end suites and a `validate` job (package, jar check, quick-start image build, `mkdocs build --strict`) in parallel; `run-on-pull-request-push.ps1` is the local equivalent
 2. Maintainer reviews code
 3. Address feedback
 4. Approval → Merge
@@ -817,19 +817,16 @@ Fixes #123
 mvn clean package -DskipTests
 
 # Run single test class
-mvn test -Dtest=ProviderTest
+mvn test -Dtest=io.github.fortunen.kete.unittests.provider.onEventTests
 
 # Run tests matching pattern
-mvn test -Dtest=*Provider*
+mvn test "-Dtest=io.github.fortunen.kete.unittests.provider.**"
 
 # Show dependency tree
 mvn dependency:tree
 
 # Update dependencies
 mvn versions:display-dependency-updates
-
-# Format code (if formatter configured)
-mvn formatter:format
 
 # Check for outdated plugins
 mvn versions:display-plugin-updates
@@ -870,9 +867,9 @@ mvn --version  # Check version
 docker ps  # Verify Docker is running
 ```
 
-**Problem**: Port conflicts in tests
+**Problem**: Port conflicts in quick-starts
 
-**Solution**: Stop services using ports 9092 (Kafka), 5672 (RabbitMQ)
+**Solution**: Stop services using the published ports, for example 8080 and 9000 (Keycloak), 9092 (Kafka) or 5672 (RabbitMQ). The tests use random free ports and do not conflict
 
 ### IDE Issues
 
@@ -890,5 +887,5 @@ docker ps  # Verify Docker is running
 - [Keycloak SPI Documentation](https://www.keycloak.org/docs/latest/server_development/)
 - [Reflections Library](https://github.com/ronmamo/reflections)
 - [Apache Kafka Documentation](https://kafka.apache.org/documentation/)
-- [RabbitMQ Tutorials](https://www.rabbitmq.com/tutorials.html)
+- [RabbitMQ Tutorials](https://www.rabbitmq.com/tutorials)
 - [Jackson Documentation](https://github.com/FasterXML/jackson-docs)

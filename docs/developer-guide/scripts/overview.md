@@ -39,7 +39,7 @@ Scripts that simulate CI/CD pipeline stages locally.
 
 | Script | Trigger Context | Steps |
 |--------|----------------|-------|
-| `run-on-pull-request-push.ps1` | Pull request | Tests → Docker image build → MkDocs build |
+| `run-on-pull-request-push.ps1` | Pull request | Tests → package + jar check → Docker image build → MkDocs build |
 | `run-on-develop-push.ps1` | Merge to develop (sequential local equivalent of the parallel CI jobs) | Tests + coverage → package + jar check + Docker image build → MkDocs build |
 | `run-on-release-push.ps1` | Merge to release | Versioned JAR → versioned Docker push → MkDocs build → GitHub Release → `:latest` tags (tests are not re-run; `release.yml` first verifies that the tree passed the Develop workflow) |
 

@@ -15,6 +15,8 @@ services:
       kete.routes.quick-start.destination.kind: mqtt-5
       kete.routes.quick-start.destination.host: ${EVENTGRID_MQTT_HOST:-<YOUR-NAMESPACE>.westus2-1.ts.eventgrid.azure.net}
       kete.routes.quick-start.destination.port: 8883
+      # The client's authentication name in Event Grid; without it the connection is refused
+      kete.routes.quick-start.destination.username: ${EVENTGRID_MQTT_USERNAME:-keycloak-client}
       kete.routes.quick-start.destination.topic: keycloak/events
       kete.routes.quick-start.destination.qos: 1
       kete.routes.quick-start.destination.tls.enabled: "true"

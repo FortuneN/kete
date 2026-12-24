@@ -26,7 +26,6 @@ STOMP (Simple Text Oriented Messaging Protocol) is supported by many enterprise 
 | **OpenMQ** | 61613 | Native support |
 
 !!! tip "When to Use STOMP"
-    STOMP is particularly useful for **ActiveMQ Classic**, which doesn't support AMQP 1.0 natively.
     If your broker supports AMQP 1.0, consider using the [amqp-1](amqp-1.md) destination instead.
 
 
@@ -77,6 +76,7 @@ STOMP (Simple Text Oriented Messaging Protocol) is supported by many enterprise 
     kete.routes.rabbitmq-stomp.destination.kind=stomp
     kete.routes.rabbitmq-stomp.destination.host=rabbitmq.example.com
     kete.routes.rabbitmq-stomp.destination.port=61613
+    kete.routes.rabbitmq-stomp.destination.virtual-host=/
     kete.routes.rabbitmq-stomp.destination.destination=/queue/keycloak-events
     kete.routes.rabbitmq-stomp.destination.username=guest
     kete.routes.rabbitmq-stomp.destination.password=guest
@@ -99,7 +99,7 @@ STOMP (Simple Text Oriented Messaging Protocol) is supported by many enterprise 
 - ✅ STOMP 1.2 protocol support
 - ✅ Queue and topic destinations
 - ✅ Optional receipt acknowledgment
-- ✅ Heart-beat for connection health
+- ✅ Heart-beat negotiation; connections idle for longer than the interval are replaced before the next event
 - ✅ TLS/SSL support with mutual TLS (mTLS)
 - ✅ Custom headers on messages
 
@@ -147,11 +147,11 @@ Headers are included in the STOMP message headers.
 | `destination.port` | `61613` (TCP) / `61614` (TLS) | STOMP broker port | `61614` |
 | `destination.username` | `""` | STOMP login username | `admin` |
 | `destination.password` | `""` | STOMP login passcode | `secret` |
-| `destination.virtual-host` | Same as `host` | Virtual host for STOMP CONNECT | `/` |
+| `destination.virtual-host` | Same as `host` | Virtual host for STOMP CONNECT (RabbitMQ needs a real one, usually `/`) | `/` |
 | `destination.receipt-enabled` | `true` | Wait for broker receipt acknowledgment | `false` |
-| `destination.heart-beat-outgoing-seconds` | `30` | Outgoing heart-beat interval in seconds, 0=disabled | `10` |
-| `destination.heart-beat-incoming-seconds` | `30` | Incoming heart-beat interval in seconds, 0=disabled | `10` |
-| `destination.read-timeout-seconds` | `30` | Socket read timeout in seconds | `60` |
+| `destination.heart-beat-outgoing-seconds` | `30` | Outgoing heart-beat interval announced to the broker in seconds, 0=disabled (see [With Heart-Beat](#with-heart-beat)) | `10` |
+| `destination.heart-beat-incoming-seconds` | `30` | Incoming heart-beat interval requested from the broker in seconds, 0=disabled | `10` |
+| `destination.read-timeout-seconds` | `30` | Socket read timeout during the TLS handshake in seconds. Waiting for the broker's `CONNECTED` and receipt frames always times out after 10 seconds | `60` |
 | `destination.pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
 | `destination.pool.max-idle` | `10` | Maximum idle connections in pool | `20` |
 | `destination.pool.max-total` | `20` | Maximum total connections in pool | `50` |
@@ -236,7 +236,7 @@ When `receipt-enabled=true`, KETE waits for the broker to acknowledge each messa
 kete.routes.reliable.destination.receipt-enabled=true
 ```
 
-This provides at-least-once delivery guarantee but increases latency.
+This provides at-least-once delivery guarantee but increases latency. With `receipt-enabled=false` an event sent on a connection that has just broken can be lost without an error.
 
 
 
@@ -276,6 +276,8 @@ kete.routes.heartbeat.destination.destination=/queue/keycloak-events
 kete.routes.heartbeat.destination.heart-beat-outgoing-seconds=10
 kete.routes.heartbeat.destination.heart-beat-incoming-seconds=10
 ```
+
+KETE sends no heart-beat frames while a connection is idle, so a broker may close a connection that has been quiet for longer than the outgoing interval. KETE therefore replaces such a connection before it sends the next event. With `heart-beat-outgoing-seconds=0` the broker expects no heart-beats and the connection is kept.
 
 
 

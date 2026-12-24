@@ -135,7 +135,7 @@ The full gRPC method name is constructed from the service and method properties:
 
 ### Connection Verification
 
-During initialization, KETE sends a verification call to confirm the gRPC server is reachable. Connection errors (`UNAVAILABLE`, `DEADLINE_EXCEEDED`) cause initialization to fail. Other gRPC status codes (e.g., `UNIMPLEMENTED`, `INTERNAL`) are treated as proof the server is reachable.
+For every new pooled connection, KETE calls the configured method once with an empty payload and no metadata to confirm the gRPC server is reachable, so the method must tolerate an empty request. Connection errors (`UNAVAILABLE`, `DEADLINE_EXCEEDED`) cause initialization to fail. Other gRPC status codes (e.g., `UNIMPLEMENTED`, `INTERNAL`) are treated as proof the server is reachable.
 
 
 

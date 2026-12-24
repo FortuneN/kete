@@ -22,7 +22,7 @@ Stream Keycloak events to WebSocket servers.
 | **Serverless** | AWS API Gateway WebSocket, Azure Web PubSub |
 
 !!! note "WebSocket vs Native Protocol"
-    Many message brokers support WebSocket as a **transport layer** for their native protocol (e.g., MQTT over WebSocket, STOMP over WebSocket). KETE's WebSocket destination sends raw messages directly to WebSocket endpoints, which is ideal for custom backends and dashboards. For broker integrations, consider using the native protocol destination (e.g., `mqtt-3`, `stomp`) with the broker's WebSocket port.
+    Many message brokers support WebSocket as a **transport layer** for their native protocol (e.g., MQTT over WebSocket, STOMP over WebSocket). KETE's WebSocket destination sends raw messages directly to WebSocket endpoints, which is ideal for custom backends and dashboards. For broker integrations, consider using the native protocol destination (e.g., `mqtt-3`, `mqtt-5`) with the broker's WebSocket port.
 
 
 
@@ -73,6 +73,7 @@ Stream Keycloak events to WebSocket servers.
     kete.routes.internal-oauth-ws.destination.url=wss://api.example.com/events
     kete.routes.internal-oauth-ws.destination.oauth.enabled=true
     kete.routes.internal-oauth-ws.destination.oauth.mode=internal
+    kete.routes.internal-oauth-ws.destination.oauth.realm=master
     ```
 
 === "Binary Mode"
@@ -91,7 +92,7 @@ Stream Keycloak events to WebSocket servers.
 - ✅ TLS/SSL support with mutual TLS (mTLS)
 - ✅ OAuth 2.0 Client Credentials (bearer token sent as an `Authorization` handshake header)
 - ✅ Custom headers for authentication (sent during the WebSocket handshake)
-- ✅ Dead connections are detected by the pool health check and replaced
+- ✅ Dead connections are detected by the pool health check and replaced (not for templated URLs, which connect per event)
 - ✅ Configurable connection timeout
 - ✅ Ping/pong heartbeat for connection health detection
 
@@ -188,23 +189,25 @@ Use the current Keycloak instance as the OAuth server. This mode **automatically
 |----------|----------|---------|-------------|
 | `destination.oauth.enabled` | Yes | `false` | Enable OAuth 2.0 |
 | `destination.oauth.mode` | Yes | - | Must be `internal` |
-| `destination.oauth.realm` | No | Route realm | Override realm for token URL |
+| `destination.oauth.realm` | Yes | - | Realm that hosts the auto-registered client and issues the tokens |
+| `destination.oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Token endpoint (override when Keycloak is not reachable on `localhost:8080`) |
 | `destination.oauth.client-id` | No | `kete-oauth-client` | Override auto-generated client ID |
-| `destination.oauth.client-secret` | No | Auto-generated | Override auto-generated secret |
+| `destination.oauth.client-secret` | No | Auto-generated | Provide the secret of an existing client; when set, KETE does not register a client and the client must already exist |
 | `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
 **Internal Mode Example:**
 
 ```bash
-# Simplest OAuth setup - just 2 properties!
+# Simplest OAuth setup - just 3 properties!
 kete.routes.ws.destination.oauth.enabled=true
 kete.routes.ws.destination.oauth.mode=internal
+kete.routes.ws.destination.oauth.realm=master
 ```
 
 This automatically:
 
-1. Creates a confidential client `kete-oauth-client` in the route's realm
+1. Creates a confidential client `kete-oauth-client` in the realm set with `oauth.realm`
 2. Enables service account (client credentials grant)
 3. Generates a secure client secret
 4. Configures the token URL for the realm
@@ -216,6 +219,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `destination.tls.enabled` | `false` | Enable WSS (auto-enabled when using `wss://` URL) |
+| `destination.tls.verify-hostname` | `false` | No effect: the server's hostname is always verified against its certificate |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -226,7 +230,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 Messages are sent as either:
 
 - **Text frames** (default): UTF-8 encoded JSON from the serializer
-- **Binary frames** (when `binary-mode=true`): Raw bytes from the serializer
+- **Binary frames** (when `binary-mode=true`): Raw bytes from the serializer. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) need this mode; sent as text their output is corrupted
 
 The message content is the serialized event (JSON, XML, etc. based on your serializer configuration).
 

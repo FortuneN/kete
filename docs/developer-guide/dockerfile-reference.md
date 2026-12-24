@@ -4,7 +4,7 @@ Two-stage Dockerfile (`quick-starts/$images/keycloak/Dockerfile`) that builds th
 
 ```bash
 mvn package -DskipTests
-docker build -f "quick-starts/$images/keycloak/Dockerfile" -t keycloak:kete .
+docker build -f 'quick-starts/$images/keycloak/Dockerfile' -t keycloak:kete .
 ```
 
 The root `.dockerignore` sends nothing but `target/kete.jar` to the daemon, so the image ships exactly the jar that was tested and released rather than a second build from source (which used to stamp `Implementation-Version: 0.0.0` and download every dependency again).
@@ -68,7 +68,7 @@ CMD ["start-dev"]
 
 ```bash
 mvn package -DskipTests
-docker build -f "quick-starts/$images/keycloak/Dockerfile" -t keycloak:kete .
+docker build -f 'quick-starts/$images/keycloak/Dockerfile' -t keycloak:kete .
 ```
 
 ### Build with Script
@@ -120,7 +120,7 @@ FROM quay.io/keycloak/keycloak:27.0.0 AS final
 ```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -f "quick-starts/$images/keycloak/Dockerfile" \
+  -f 'quick-starts/$images/keycloak/Dockerfile' \
   -t keycloak:kete \
   .
 ```
@@ -138,7 +138,7 @@ FROM quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} AS final
 ```bash
 docker build \
   --build-arg KEYCLOAK_VERSION=27.0.0 \
-  -f "quick-starts/$images/keycloak/Dockerfile" \
+  -f 'quick-starts/$images/keycloak/Dockerfile' \
   -t keycloak:custom \
   .
 ```
@@ -180,7 +180,7 @@ The context only contains the packaged jar. Run `mvn package -DskipTests` (and `
 **Solution:**
 ```bash
 # Check logs
-docker build --progress=plain -f "quick-starts/$images/keycloak/Dockerfile" -t keycloak:kete .
+docker build --progress=plain -f 'quick-starts/$images/keycloak/Dockerfile' -t keycloak:kete .
 
 # Verify the jar registers the provider
 jar tf target/kete.jar | grep META-INF/services
@@ -220,7 +220,7 @@ Without it the build context would be the whole repository (several hundred mega
   run: mvn package -DskipTests
 
 - name: Build Docker Image
-  run: docker build -f "quick-starts/$images/keycloak/Dockerfile" -t keycloak:kete .
+  run: docker build -f 'quick-starts/$images/keycloak/Dockerfile' -t keycloak:kete .
 
 - name: Push to Registry
   run: |
@@ -237,6 +237,6 @@ docker-build:
     - docker:dind
   script:
     - mvn package -DskipTests
-    - docker build -f "quick-starts/$images/keycloak/Dockerfile" -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+    - docker build -f 'quick-starts/$images/keycloak/Dockerfile' -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
     - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
 ```

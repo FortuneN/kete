@@ -35,7 +35,7 @@ The script executes 6 steps sequentially. Step 1 is disabled in the script and r
 
 ## Coverage Badge
 
-The script does not produce the badge. `run-on-develop-push.ps1` generates `coverage-badge.json` and the Develop workflow uploads it as the `coverage-badge` artifact; `release.yml` downloads that artifact from the Develop run that tested the released tree and publishes it with the documentation site at `https://fortunen.github.io/kete/coverage-badge.json`, which the README badge reads. If the artifact is unavailable, the committed `coverage-badge.json` is published instead.
+The script does not produce the badge. The Develop workflow runs `run-coverage-badge.ps1` and uploads `coverage-badge.json` as the `coverage-badge` artifact; `release.yml` downloads that artifact from the Develop run that tested the released tree and publishes it with the documentation site at `https://fortunen.github.io/kete/coverage-badge.json`, which the README badge reads. If the artifact is unavailable, the committed `coverage-badge.json` is published instead.
 
 ## Docker Image Discovery
 
@@ -43,7 +43,7 @@ Images are discovered automatically from the `quick-starts/$images/` directory. 
 
 - Registry: `ghcr.io/fortunen/kete`
 - Tags per image: `:<version>` (pushed in step 3) and `:latest` (pushed in step 6)
-- The `keycloak` image uses the repository root as its build context (for multi-stage Maven builds); all other images use their own directory as context
+- The `keycloak` image uses the repository root as its build context (it copies the packaged `target/kete.jar`); all other images use their own directory as context
 
 ## GitHub Release
 
@@ -86,7 +86,7 @@ The release is created using the GitHub CLI (`gh`):
   │  STEP 2 of 6 │ PACKAGE VERSIONED JAR                                   │
   └──────────────────────────────────────────────────────────────────────────┘
 
-    ✓ kete.jar (12.45 MB)
+    ✓ kete.jar (134.92 MB)
 
   ┌──────────────────────────────────────────────────────────────────────────┐
   │  STEP 3 of 6 │ BUILD AND PUSH DOCKER IMAGES                            │
@@ -95,7 +95,7 @@ The release is created using the GitHub CLI (`gh`):
     ✓ quick-start-keycloak [:2026.01.31.18.45]
     ✓ quick-start-activemq-artemis [:2026.01.31.18.45]
     ✓ quick-start-mosquitto [:2026.01.31.18.45]
-    ...47 more images...
+    ...46 more images...
     ✓ quick-start-zeromq-subscriber [:2026.01.31.18.45]
 
   ┌──────────────────────────────────────────────────────────────────────────┐
