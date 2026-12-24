@@ -27,7 +27,7 @@ The script executes 6 steps sequentially. Step 1 is disabled in the script and r
 | Step | Name | Description |
 |------|------|-------------|
 | 1 | Run All Tests (with Coverage) | **Disabled** — kept in the script for reference; marked as passed |
-| 2 | Package Versioned JAR | Runs `mvn package -DskipTests -Drevision=<version>` to produce `target/kete.jar` with the version imprinted in `META-INF/MANIFEST.MF`, then runs [`run-jar-check.ps1`](run-jar-check.md) to make sure every bundled class is relocated |
+| 2 | Package Versioned JAR | Runs `mvn package -DskipTests -Drevision=<version>` to produce `target/kete.jar` with the version imprinted in `META-INF/MANIFEST.MF`, then runs [`run-jar-check.ps1`](run-jar-check.md) to check the bundled classes |
 | 3 | Build and Push Versioned Docker Images | Auto-discovers images from `quick-starts/$images/`, builds each with Docker, tags as `:<version>` and `:latest`, pushes only the `:<version>` tag to `ghcr.io/fortunen/kete` |
 | 4 | Build Documentation Site | Runs `python -m mkdocs build --strict` to validate and build the documentation site |
 | 5 | Create Git Tag and GitHub Release | Creates an annotated Git tag, pushes it to origin, then creates a GitHub Release via `gh release create --generate-notes` with the JAR attached |
@@ -43,6 +43,7 @@ Images are discovered automatically from the `quick-starts/$images/` directory. 
 
 - Registry: `ghcr.io/fortunen/kete`
 - Tags per image: `:<version>` (pushed in step 3) and `:latest` (pushed in step 6)
+- A push that fails is tried again after 15 and 30 seconds; the step fails after the third attempt
 - The `keycloak` image uses the repository root as its build context (it copies the packaged `target/kete.jar`); all other images use their own directory as context
 
 ## GitHub Release
@@ -60,6 +61,8 @@ The release is created using the GitHub CLI (`gh`):
 |------|---------|
 | `0` | All 6 steps completed successfully |
 | `1` | One or more steps failed |
+
+When step 2, 3 or 4 fails, no Git tag, GitHub Release or `:latest` tag is created and the website stays as it is, so the failed `release.yml` job can simply be run again (`gh run rerun <run-id> --failed`). The new attempt gets a new version; images already pushed under the old one stay in the registry unused.
 
 ## Prerequisites
 
