@@ -43,7 +43,7 @@ cat certs/client-cert.pem certs/client-key.pem > certs/client.pem
 
 # Get certificate thumbprint for Azure registration
 openssl x509 -in certs/client-cert.pem -noout -fingerprint -sha256 | \
-  sed 's/://g' | sed 's/SHA256 Fingerprint=/'
+  sed 's/://g' | sed 's/^.*=//'
 ```
 
 ### 3. Register MQTT Client
@@ -155,10 +155,10 @@ Customize the MQTT topic structure:
 
 ```yaml
 # Include realm in topic
-kete.routes.quick-start.destination.topic: keycloak/${realmLowerCase}/events
+kete.routes.quick-start.destination.topic: keycloak/$${realmLowerCase}/events
 
 # Separate topics by event type
-kete.routes.quick-start.destination.topic: keycloak/${eventTypeLowerCase}
+kete.routes.quick-start.destination.topic: keycloak/$${eventTypeLowerCase}
 ```
 
 ## Integration with Azure Services

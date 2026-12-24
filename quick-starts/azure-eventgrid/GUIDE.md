@@ -166,9 +166,11 @@ Example as delivered to a subscriber:
 Use `subject` and `eventType` for subscription filters, for example per realm:
 
 ```yaml
-kete.routes.quick-start.destination.subject: keycloak/${realmLowerCase}/${eventTypeLowerCase}
-kete.routes.quick-start.destination.event-type: Keycloak.${eventTypeLowerCase}
+kete.routes.quick-start.destination.subject: keycloak/$${realmLowerCase}/$${eventTypeLowerCase}
+kete.routes.quick-start.destination.event-type: Keycloak.$${eventTypeLowerCase}
 ```
+
+The two dollar signs keep Docker Compose from replacing the variables itself.
 
 ```bash
 az eventgrid event-subscription create \

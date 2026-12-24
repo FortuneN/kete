@@ -14,7 +14,7 @@ Every route needs exactly one destination. Destinations connect to message broke
 All destinations support:
 
 - **Destination Pooling** - Configurable pool sizes for performance tuning (see below)
-- **TLS Encryption** - Secure connections with optional mutual TLS (mTLS) - see [TLS & mTLS](#tls-mtls) below
+- **TLS Encryption** - Secure connections, for most destinations with optional mutual TLS (mTLS) - see [TLS & mTLS](#tls-mtls) below
 - **Dynamic Routing (Templating)** - Use variables in topic names, URLs, routing keys, etc. (see below) — all destinations except gRPC
 
 Most destinations support:
@@ -23,7 +23,7 @@ Most destinations support:
 - **Custom Headers** - `destination.headers.<name>=<value>` adds static headers/properties/attributes to every message (where the protocol supports them). The names `eventkind`, `eventtype` and `contenttype` are reserved for the standard headers and are ignored if used as custom header names
 - **Authentication** - `destination.authentication-type` selects the authentication method; the allowed values and the properties each method needs are destination-specific (see the destination pages)
 - **OAuth 2.0 Client Credentials** - shared `destination.oauth.*` properties (external or Keycloak-internal token issuer) for `http`, `soap`, `websocket`, `signalr`, `socketio` and `pulsar` — see [HTTP → OAuth 2.0 Properties](http.md#oauth-20-properties)
-- **Content Encoding** - Compress payload with gzip or deflate — supported by HTTP-based and SDK-based destinations (HTTP, SOAP, gRPC, AWS EventBridge, AWS SNS, AWS SQS, Azure Event Grid, Azure Storage Queue, Azure Web PubSub, GCP Cloud Tasks) - see [Content Encodings](../content-encodings/overview.md)
+- **Content Encoding** - Compress payload with gzip or deflate — supported by HTTP-based and SDK-based destinations (HTTP, SOAP, gRPC, AWS EventBridge, AWS SNS, AWS SQS, Azure Event Grid, Azure Storage Queue, Azure Web PubSub, GCP Cloud Tasks; EventBridge and Event Grid accept only JSON, so do not use it there) - see [Content Encodings](../content-encodings/overview.md)
 - **Content Transfer Encoding** - Encode payload with base64 — same destinations as Content Encoding - see [Content Transfer Encodings](../content-transfer-encodings/overview.md)
 
 ## Destination Pool
@@ -84,7 +84,7 @@ kete.routes.production.destination.pool.max-total=30
 | Scenario | Recommendation |
 |----------|----------------|
 | **Low volume** (< 10 events/sec) | Default values are sufficient (`min-idle=1`, `max-idle=10`, `max-total=20`) |
-| **Medium volume** (10-100 events/sec) | Per-connection clients (MQTT, STOMP, AMQP 0.9.1 channels, ZeroMQ): `min-idle=10`, `max-idle=20`, `max-total=30`. Multiplexing clients: leave the defaults or lower `max-total` — see below |
+| **Medium volume** (10-100 events/sec) | Per-connection clients (MQTT, STOMP, AMQP 0.9.1 channels, ZeroMQ with `CONNECT`): `min-idle=10`, `max-idle=20`, `max-total=30`. Multiplexing clients: leave the defaults or lower `max-total` — see below |
 | **High volume** (> 100 events/sec) | Per-connection clients: `min-idle=20`, `max-idle=50`, `max-total=100`. Multiplexing clients: `max-total` no higher than the number of sends you want in flight at once (typically `2`–`4`) |
 | **Fixed pool size** | Set `min-idle=max-idle=max-total` (e.g., all to `15`) |
 | **Production environments** | Defaults are production-ready: create/borrow/return/idle validation and idle eviction are all on by default |
@@ -94,7 +94,7 @@ kete.routes.production.destination.pool.max-total=30
     Every pooled instance is a complete client. For **multiplexing** clients that is expensive and unnecessary: a `KafkaProducer` (own I/O thread and 32 MiB buffer), a `PulsarClient`, a Lettuce Redis connection, a Java `HttpClient` (HTTP, SOAP, Azure and GCP REST clients), a NATS connection or a gRPC channel already pipelines many concurrent sends over one connection, so 20 of them per route only multiply threads, buffers and broker connections. Keep `pool.max-total` small (`2`–`4`) for those destinations. **Per-connection** clients — MQTT (Paho serialises publishes), STOMP, ZeroMQ, AMQP 0.9.1 channels — do gain throughput from more instances.
 
 !!! tip "Performance vs. Reliability"
-    **Validation is on by default** for create, borrow, return, and idle instances. Health checks read client state only (no network I/O), so the cost is negligible; broken connections are destroyed and replaced before they can fail a send, and the evictor (every 60 seconds) proactively culls dead idle connections and recycles excess connections idle for 30+ minutes. To tune:
+    **Validation is on by default** for create, borrow, return, and idle instances. Health checks read client state only (no network I/O), so the cost is negligible; for AMQP, MQTT, NATS, Redis, SignalR, Socket.IO, STOMP (when idle for longer than the heart-beat) and non-templated Pulsar and WebSocket routes, broken connections are destroyed and replaced before they can fail a send. The other destinations report a broken connection when a send fails; the instance is then discarded and the route retries. The evictor (every 60 seconds) proactively culls dead idle connections and recycles excess connections idle for 30+ minutes. To tune:
     
     - Reduce `max-idle` to match `max-total` more closely (avoid holding excess idle connections)
     - Set `time-between-eviction-runs-seconds=-1` to disable the evictor thread, or `test-on-borrow=false` etc. to disable validation per route
@@ -108,7 +108,9 @@ kete.routes.production.destination.pool.max-total=30
 
 ## Template Variables
 
-All destinations support template variables for dynamic routing. Use these in topic names, exchange names, routing keys, URLs, etc.
+All destinations except gRPC support template variables for dynamic routing. Use these in topic names, exchange names, routing keys, URLs, etc.
+
+In a Docker Compose file write `$${realmLowerCase}`, with two dollar signs: Compose replaces `${…}` itself, and the variable would end up empty.
 
 ### Available Variables
 
@@ -252,7 +254,7 @@ Most destinations support TLS encryption via the standard `tls.*` configuration 
 |----------|---------|-------------|
 | `destination.tls.enabled` | `false` | Enable TLS |
 | `destination.tls.version` | `TLS` | TLS protocol version (e.g., `TLSv1.2`, `TLSv1.3`) |
-| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against the certificate |
+| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against the certificate. Read by AMQP 1.0, MQTT, NATS, Pulsar, Redis, SignalR, Socket.IO and STOMP; the other destinations always verify the hostname, whatever this is set to. For Redis, `false` turns off certificate validation completely |
 | `destination.tls.trust-store.loader.kind` | — | Certificate loader kind (see below) |
 | `destination.tls.trust-store.loader.*` | — | Loader-specific properties |
 | `destination.tls.trust-store.password` | _(empty)_ | Trust store password (see note on password fallbacks below) |
@@ -436,6 +438,7 @@ kete.routes.events.destination.endpoint=tcp://subscriber:5556
 kete.routes.events.destination.kind=gcp-pubsub
 kete.routes.events.destination.project=my-gcp-project
 kete.routes.events.destination.topic=keycloak-events
+kete.routes.events.destination.authentication-type=service-account-file-path
 kete.routes.events.destination.credentials-file-path=/secrets/service-account.json
 ```
 
@@ -453,6 +456,7 @@ kete.routes.events.destination.event-bus=my-event-bus
 kete.routes.events.destination.source=keycloak
 kete.routes.events.destination.detail-type=KeycloakEvent
 kete.routes.events.destination.region=us-east-1
+kete.routes.events.destination.authentication-type=default-credentials-chain
 ```
 
 **Azure Web PubSub:**
@@ -469,6 +473,8 @@ kete.routes.events.destination.project=my-gcp-project
 kete.routes.events.destination.location=us-central1
 kete.routes.events.destination.queue=keycloak-events
 kete.routes.events.destination.target-url=https://my-service.run.app/events
+kete.routes.events.destination.authentication-type=service-account-file-path
+kete.routes.events.destination.credentials-file-path=/secrets/service-account.json
 ```
 
 **SignalR:**
@@ -497,6 +503,7 @@ kete.routes.events.destination.use-plaintext=true
 
 **SOAP:**
 ```bash
+kete.routes.events.serializer.kind=xml
 kete.routes.events.destination.kind=soap
 kete.routes.events.destination.url=https://api.example.com/soap/events
 ```

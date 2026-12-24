@@ -6,10 +6,10 @@ Potential future enhancements that have been considered but not yet implemented.
 
 ## JMS-Compatible Systems (Low Effort)
 
-These systems provide JMS client libraries that can be integrated with minimal effort since KETE already has a fully functional JMS-based destination (`Amqp1Destination`). The existing code uses standard `jakarta.jms.*` interfaces—only the `ConnectionFactory` implementation differs per system.
+These systems provide JMS client libraries that can be integrated with minimal effort since KETE already has a fully functional JMS-based destination (`Amqp1Destination`). The existing code uses standard `jakarta.jms.*` interfaces, except for its health check, which looks at Qpid classes—only the `ConnectionFactory` implementation differs per system.
 
 !!! tip "Why These Are Easy Wins"
-    The current `Amqp1Destination` code is pure JMS. Adding these would only require:
+    The current `Amqp1Destination` code is JMS, apart from `isHealthy()`. Adding these would only require:
     
     1. A new `*DestinationConfig` class with the system-specific `ConnectionFactory`
     2. Adding the client library dependency to `pom.xml` (with shade relocation)
@@ -332,7 +332,7 @@ These enhancements are ideas for future development based on common use cases. I
 
 **JMS-Compatible Systems** are the easiest to add because:
 
-- KETE's `Amqp1Destination` already uses pure JMS code (`jakarta.jms.*`)
+- KETE's `Amqp1Destination` already uses JMS code (`jakarta.jms.*`), apart from `isHealthy()`
 - Only the `ConnectionFactory` instantiation differs per system
 - All JMS message handling, session management, and resource cleanup is reusable
 - Could be refactored into a base `JmsDestination` class if multiple JMS systems are added

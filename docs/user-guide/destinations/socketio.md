@@ -16,7 +16,7 @@ Stream Keycloak events to Socket.IO servers.
 | **Socket.IO v3/v4 servers** | Primary target (Node.js `socket.io` package) |
 | **Python Socket.IO** | `python-socketio` servers |
 | **Java Socket.IO** | Netty Socket.IO servers |
-| **Any Engine.IO-compatible server** | EIO protocol v3 and v4 |
+| **Any Engine.IO-compatible server** | Engine.IO protocol v4 (Socket.IO v3 and later) |
 | **Custom real-time backends** | Any framework using Socket.IO protocol |
 
 !!! note "Socket.IO vs WebSocket"
@@ -110,6 +110,10 @@ kete.routes.socketio.destination.headers.Authorization=Bearer my-token
 kete.routes.socketio.destination.headers.X-Custom-Header=value
 ```
 
+### Message Body
+
+The event is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.
+
 ### Dynamic Event Name (Templating)
 
 The `event-name` property supports template variables:
@@ -164,15 +168,17 @@ Use the current Keycloak instance as the OAuth server. Automatically registers a
 |----------|----------|---------|-------------|
 | `destination.oauth.enabled` | Yes | `false` | Enable OAuth 2.0 |
 | `destination.oauth.mode` | Yes | - | Must be `internal` |
-| `destination.oauth.realm` | No | Route realm | Override realm for token URL |
+| `destination.oauth.realm` | Yes | - | Realm that hosts the auto-registered client and issues the tokens |
+| `destination.oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Token endpoint (override when Keycloak is not reachable on `localhost:8080`) |
 | `destination.oauth.client-id` | No | `kete-oauth-client` | Override auto-generated client ID |
-| `destination.oauth.client-secret` | No | Auto-generated | Override auto-generated secret |
+| `destination.oauth.client-secret` | No | Auto-generated | Provide the secret of an existing client; when set, KETE does not register a client and the client must already exist |
 | `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
 ```bash
 kete.routes.socketio.destination.oauth.enabled=true
 kete.routes.socketio.destination.oauth.mode=internal
+kete.routes.socketio.destination.oauth.realm=master
 ```
 
 ### TLS Properties

@@ -19,7 +19,7 @@ kete.routes.reliable.retry.wait-duration=PT2S
 
 ## Retry Behavior
 
-Retry uses [Resilience4j](https://resilience4j.readme.io/docs/retry). By default, any exception thrown during event delivery triggers a retry (up to `max-attempts`). There is no distinction between error types — all failures are retried equally. Every failed attempt discards the borrowed destination instance (its connection is closed) and the next attempt borrows or creates a fresh one from the pool. Invalid retry values fail route creation at start-up.
+Retry uses [Resilience4j](https://resilience4j.readme.io/docs/retry). By default, any exception thrown during event delivery triggers a retry (up to `max-attempts`). There is no distinction between error types — all failures are retried equally. Every failed attempt discards the borrowed destination instance (its connection is closed) and the next attempt borrows or creates a fresh one from the pool. Invalid retry values stop Keycloak from starting.
 
 To disable retry for a specific route:
 
@@ -34,8 +34,8 @@ The `wait-duration` property accepts multiple formats:
 | Format | Example | Meaning |
 |--------|---------|---------|
 | Seconds (digits only) | `15` | 15 seconds |
-| With suffix | `500ns` | 500 nanoseconds |
-| With suffix | `100us` | 100 microseconds |
+| With suffix | `500ns` | 500 nanoseconds (below 1 ms there is no wait) |
+| With suffix | `100us` | 100 microseconds (below 1 ms there is no wait) |
 | With suffix | `100ms` | 100 milliseconds |
 | With suffix | `30s` | 30 seconds |
 | With suffix | `15m` | 15 minutes |

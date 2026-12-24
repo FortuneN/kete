@@ -49,13 +49,14 @@ Stream Keycloak events to Amazon Simple Queue Service (SQS).
     kete.routes.sqs.destination.region=us-east-1
     kete.routes.sqs.destination.account-id=123456789012
     kete.routes.sqs.destination.message-group-id=keycloak
+    kete.routes.sqs.destination.authentication-type=default-credentials-chain
     ```
 
 
 
 ## Features
 
-- AWS SQS SDK integration with automatic credential resolution
+- AWS SQS SDK integration with the credential source selected by `authentication-type`
 - Standard and FIFO queue support
 - Queue name templating with variables
 - Custom message attributes
@@ -86,14 +87,14 @@ Stream Keycloak events to Amazon Simple Queue Service (SQS).
 | `destination.access-key-id` | _(empty)_ | AWS access key ID (required when `authentication-type=access-key`) | `AKIAIOSFODNN7EXAMPLE` |
 | `destination.secret-access-key` | _(empty)_ | AWS secret access key (required when `authentication-type=access-key`) | `wJalrXUtn...` |
 | `destination.credentials-file-path` | _(empty)_ | Path to AWS credentials file | `/path/to/credentials` |
-| `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline | `[default]\naws_access_key_id=...` |
+| `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline, with real line breaks | See [Credentials File](aws-eventbridge.md#credentials-file) |
 | `destination.credentials-file-base64` | _(empty)_ | Base64-encoded AWS credentials file | `W2RlZmF1bHRd...` |
 | `destination.credentials-profile` | _(`AWS_PROFILE` env var, else the SDK default profile)_ | Profile name within credentials file | `production` |
 | `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
-| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md) | `gzip` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
 | `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
 | `destination.message-group-id` | _(empty)_ | Message group ID (supports templating; required for `.fifo` queues, rejected for non-FIFO queues) | `keycloak` |
-| `destination.message-deduplication-id` | _(empty)_ | Message deduplication ID for `.fifo` queues (supports templating) | `${eventTypeLowerCase}` |
+| `destination.message-deduplication-id` | _(empty)_ | Message deduplication ID for `.fifo` queues (supports templating). Usually left empty, see [FIFO Deduplication](#fifo-deduplication) | _(empty)_ |
 
 ### Dynamic Queue Name (Templating)
 
@@ -125,9 +126,19 @@ kete.routes.sqs.destination.headers.X-Environment=production
 
 Both `attributes.*` and `headers.*` entries are sent as SQS message attributes. On key conflict, `headers.*` values take precedence. The standard `eventkind`, `eventtype` and `contenttype` attributes are always added and override any custom attribute with the same name.
 
+### Message Body
+
+The message body is text. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) and `content-encoding` therefore need `content-transfer-encoding=base64`; without it the body is corrupted.
+
+### FIFO Deduplication
+
+AWS accepts but does not deliver a message whose deduplication ID it has seen in the last 5 minutes. No template variable is unique per event, so an ID such as `${eventTypeLowerCase}` would drop every `LOGIN` after the first one. Leave `message-deduplication-id` empty and turn on content-based deduplication on the queue.
+
 ### Authentication
 
-AWS SQS uses the AWS SDK credential provider chain. See [AWS EventBridge Authentication](aws-eventbridge.md#authentication) for the full list of authentication methods — they are identical across all AWS destinations.
+Authentication is selected with `destination.authentication-type`; when it is not set, requests are sent with **anonymous** credentials (suitable only for emulators such as LocalStack). Use `default-credentials-chain` for the AWS SDK provider chain (environment, profile, instance/container roles). See [AWS EventBridge Authentication](aws-eventbridge.md#authentication) for the full list of authentication methods — they are identical across all AWS destinations.
+
+At start-up KETE lists the queues, so the identity needs `sqs:ListQueues` as well as `sqs:SendMessage`.
 
 ### TLS Properties
 
@@ -135,7 +146,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -165,7 +176,7 @@ kete.routes.fifo.destination.queue=keycloak-events.fifo
 kete.routes.fifo.destination.region=us-east-1
 kete.routes.fifo.destination.account-id=123456789012
 kete.routes.fifo.destination.message-group-id=keycloak
-kete.routes.fifo.destination.message-deduplication-id=${eventTypeLowerCase}
+kete.routes.fifo.destination.authentication-type=default-credentials-chain
 ```
 
 ### Example 3: Local Development with LocalStack

@@ -86,14 +86,7 @@ SERVICEBUS_SAS_KEY_NAME=RootManageSharedAccessKey
 SERVICEBUS_SAS_KEY=your-sas-key-here
 ```
 
-Then update `docker-compose.yml` to use these variables:
-
-```yaml
-environment:
-  kete.routes.quick-start.destination.host: ${SERVICEBUS_NAMESPACE}.servicebus.windows.net
-  kete.routes.quick-start.destination.username: ${SERVICEBUS_SAS_KEY_NAME}
-  kete.routes.quick-start.destination.password: ${SERVICEBUS_SAS_KEY}
-```
+`docker-compose.yml` already reads these variables.
 
 ## Running
 
@@ -109,7 +102,7 @@ docker compose up -d
 4. Check your Service Bus for received messages:
 
 ```bash
-# Peek at messages in the queue
+# Show how many messages are in the queue
 az servicebus queue show \
   --name keycloak-events \
   --namespace-name <your-namespace> \

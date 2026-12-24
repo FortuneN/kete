@@ -108,16 +108,17 @@ To test transaction rollback behavior:
 @Test
 public void shouldNotPublishEventWhenTransactionRollsBack() {
     // The provider only forwards to the EventListenerTransaction enlisted by ProviderFactory
-    var transaction = mock(EventListenerTransaction.class);
+    var delivered = new ArrayList<Event>();
+    var transaction = new EventListenerTransaction((adminEvent, includeRepresentation) -> {}, delivered::add);
     var provider = new Provider(transaction);
-    var event = createTestEvent();
-    provider.onEvent(event);
+    transaction.begin();
+    provider.onEvent(new Event());
 
-    // The transaction is enlisted after-completion; simulate a rollback
-    capturedTransaction.rollbackImpl();
+    // Keycloak rolls the transaction back
+    transaction.rollback();
 
-    // Verify the event was NOT delivered to any destination
-    verify(mockDestination, never()).send(any(EventMessage.class));
+    // The event was NOT delivered
+    assertThat(delivered).isEmpty();
 }
 ```
 

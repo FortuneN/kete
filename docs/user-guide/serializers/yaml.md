@@ -31,6 +31,8 @@ details:
 
 ### Admin Event
 
+Newer Keycloak versions add properties, see [Keycloak Version Differences](json.md#keycloak-version-differences).
+
 ```yaml
 ---
 id: "b9d3e7f2-5c4e-4b1f-9a8d-3e2f6c1b4a5e"

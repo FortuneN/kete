@@ -8,6 +8,7 @@ Merges one or more JaCoCo execution files, writes the coverage report to `target
 .\run-coverage-badge.ps1                                                        # target/jacoco.exec
 .\run-coverage-badge.ps1 -ExecFiles coverage/unit/jacoco.exec,coverage/integration/jacoco.exec,coverage/e2e/jacoco.exec
 .\run-coverage-badge.ps1 -BadgePath site/coverage-badge.json
+.\run-coverage-badge.ps1 -JacocoVersion 0.8.16                                   # default: jacoco.version from pom.xml
 ```
 
 ## What It Does

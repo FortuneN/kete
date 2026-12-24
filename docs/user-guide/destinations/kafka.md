@@ -18,8 +18,7 @@ Stream Keycloak events to Kafka-compatible systems.
 | **Redpanda** | Kafka-compatible, zero-JVM |
 | **Confluent Cloud** | Managed Kafka (supports SASL/TLS) |
 | **Azure Event Hubs** | Kafka protocol endpoint (requires SASL_SSL) |
-| **Amazon MSK** | Managed Kafka (supports IAM/SASL) |
-| **Amazon MSK Serverless** | Serverless managed Kafka |
+| **Amazon MSK** | Managed Kafka (SASL/SCRAM or mTLS; IAM authentication is not supported) |
 | **Aiven for Kafka** | Multi-cloud managed Kafka |
 | **Strimzi** | Kubernetes Kafka operator |
 | **WarpStream** | Confluent's zero-disk Kafka |
@@ -73,14 +72,14 @@ Stream Keycloak events to Kafka-compatible systems.
 
     ```bash
     kete.routes.msk.destination.kind=kafka
-    kete.routes.msk.destination.bootstrap.servers=broker1.msk.region.amazonaws.com:9094
+    kete.routes.msk.destination.bootstrap.servers=broker1.msk.region.amazonaws.com:9096
     kete.routes.msk.destination.topic=keycloak-events
     kete.routes.msk.destination.security.protocol=SASL_SSL
     kete.routes.msk.destination.sasl.mechanism=SCRAM-SHA-512
     kete.routes.msk.destination.sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="keycloak" password="secret";
     ```
 
-    MSK IAM authentication (`AWS_MSK_IAM` with `software.amazon.msk.auth.iam.IAMLoginModule`) is not available: the login module is not bundled and cannot be added from outside because the Kafka client is shaded into the KETE jar. Use SASL/SCRAM or mTLS.
+    MSK IAM authentication (`AWS_MSK_IAM` with `software.amazon.msk.auth.iam.IAMLoginModule`) is not available: the login module is not bundled and cannot be added from outside because the Kafka client is shaded into the KETE jar. Use SASL/SCRAM (port 9096) or mTLS (port 9094). MSK Serverless accepts only IAM authentication, so KETE cannot connect to it.
 
 
 
@@ -89,7 +88,7 @@ Stream Keycloak events to Kafka-compatible systems.
 - Every record is keyed by the event type (`LOGIN`, `USER_CREATE`, …), giving per-event-type partition affinity
 - Cluster reachability is verified at start-up with `AdminClient.describeCluster()` (10 second timeout); unreachable brokers fail route initialization
 - ✅ Full Kafka producer configuration support
-- ✅ Idempotent producer (exactly-once semantics)
+- ✅ Idempotent producer (the Kafka client's own retries create no duplicates; a KETE route retry after a failed send still can)
 - ✅ Topic templating with variables
 - ✅ Event metadata in message headers
 - ✅ SASL and TLS authentication
@@ -149,7 +148,7 @@ When `acks` is **not** configured, KETE sets `acks=all` and `enable.idempotence=
 | `buffer.memory` | Producer buffer memory | `33554432` | `67108864` |
 | `retries` | Retry attempts | `2147483647` | `3` |
 | `max.in.flight.requests.per.connection` | Max unacked requests | `5` | `1` |
-| `enable.idempotence` | Idempotent producer | `true` | `true`, `false` |
+| `enable.idempotence` | Idempotent producer (`false` is honoured only when `acks` is also set) | `true` | `true`, `false` |
 | `pool.min-idle` | Minimum idle connections in pool | `1` | `5` |
 | `pool.max-idle` | Maximum idle connections in pool | `10` | `20` |
 | `pool.max-total` | Maximum total instances in the pool — each one is a full `KafkaProducer` with its own I/O thread and 32 MiB buffer; it multiplexes, so `2`–`4` is plenty | `20` | `4` |
@@ -252,15 +251,10 @@ kete.routes.dev-example.destination.bootstrap.servers=kafka:9092
 kete.routes.dev-example.destination.topic=dev-events
 ```
 
-
-
-#
-
-
-
 ### Example 4: Production Configuration (High Reliability)
 
 ```bash
+kete.routes.prod.destination.kind=kafka
 kete.routes.prod.destination.bootstrap.servers=kafka1:9092,kafka2:9092,kafka3:9092
 kete.routes.prod.destination.topic=keycloak-events
 kete.routes.prod.destination.acks=all
@@ -273,6 +267,7 @@ kete.routes.prod.destination.retries=10
 ### Example 5: High Throughput Configuration
 
 ```bash
+kete.routes.throughput.destination.kind=kafka
 kete.routes.throughput.destination.bootstrap.servers=kafka:9092
 kete.routes.throughput.destination.topic=keycloak-events
 kete.routes.throughput.destination.acks=1
@@ -285,6 +280,7 @@ kete.routes.throughput.destination.buffer.memory=67108864
 ### Example 6: Low Latency Configuration
 
 ```bash
+kete.routes.lowlatency.destination.kind=kafka
 kete.routes.lowlatency.destination.bootstrap.servers=kafka:9092
 kete.routes.lowlatency.destination.topic=keycloak-events
 kete.routes.lowlatency.destination.acks=1
@@ -295,6 +291,7 @@ kete.routes.lowlatency.destination.compression.type=none
 ### Example 7: Security Configuration (TLS/SASL)
 
 ```bash
+kete.routes.secure.destination.kind=kafka
 kete.routes.secure.destination.bootstrap.servers=kafka-secure:9093
 kete.routes.secure.destination.topic=keycloak-events
 kete.routes.secure.destination.security.protocol=SASL_SSL

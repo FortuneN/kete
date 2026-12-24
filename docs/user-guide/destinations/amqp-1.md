@@ -14,11 +14,11 @@ Stream Keycloak events to AMQP 1 brokers.
 | System | Notes |
 |--------|-------|
 | **Apache ActiveMQ Artemis** | Primary target, full JMS 2.0 support |
-| **RabbitMQ 4.0+** | Native AMQP 1.0 support (no plugin required) |
+| **RabbitMQ 4.0+** | Native AMQP 1.0 support (no plugin required); address a queue as `/queues/<queue>` and an exchange as `/exchanges/<exchange>/<routing-key>` |
 | **Azure Service Bus** | Requires TLS (`tls.enabled=true`, port 5671) |
 | **Azure Event Hubs** | Via AMQP 1.0 |
 | **Apache Qpid** | Full AMQP 1.0 support |
-| **Amazon MQ for ActiveMQ** | Classic and Artemis flavors |
+| **Amazon MQ for ActiveMQ** | Managed ActiveMQ Classic |
 | **Solace PubSub+** | Native AMQP 1.0 support |
 
 This destination uses AMQP 1.0 (OASIS standard). For RabbitMQ 3.x or LavinMQ, see the [AMQP 0-9-1 destination](amqp-0.9.1.md) (`kind=amqp-0.9.1`).
@@ -52,7 +52,7 @@ This destination uses AMQP 1.0 (OASIS standard). For RabbitMQ 3.x or LavinMQ, se
     kete.routes.asb.destination.destination-name=keycloak-events
     ```
 
-=== "Amazon MQ (Artemis)"
+=== "Amazon MQ (ActiveMQ)"
 
     ```bash
     kete.routes.amazonmq.destination.kind=amqp-1
@@ -85,7 +85,7 @@ This destination uses AMQP 1.0 (OASIS standard). For RabbitMQ 3.x or LavinMQ, se
 | Property | Description | Example |
 |----------|-------------|---------|
 | `host` | AMQP broker hostname | `artemis.example.com` |
-| `destination-name` | Queue or topic name (supports templating) | `keycloak.${realmLowerCase}.events` |
+| `destination-name` | Queue or topic name (supports templating); for RabbitMQ use an address such as `/queues/keycloak-events` | `keycloak.${realmLowerCase}.events` |
 
 ### Optional Properties
 
@@ -127,11 +127,13 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 Custom headers can be added to AMQP 1.0 messages:
 
 ```bash
-kete.routes.amqp.destination.headers.X-Source=keycloak
-kete.routes.amqp.destination.headers.X-Environment=production
+kete.routes.amqp.destination.headers.source=keycloak
+kete.routes.amqp.destination.headers.environment=production
 ```
 
-Headers are included in the JMS message properties, alongside the standard `eventkind`, `eventtype` and `contenttype` properties that are always set (and win over custom headers with the same name).
+Headers are sent as JMS message properties, so a name must be a valid Java identifier (letters, digits, `_` and `$`). A name with a hyphen, such as `X-Source`, makes every send fail.
+
+They are sent alongside the standard `eventkind`, `eventtype` and `contenttype` properties that are always set (and win over custom headers with the same name).
 
 ### TLS Properties
 
@@ -322,7 +324,7 @@ kete.routes.amqp.destination.time-to-live-seconds=300
 
 
 
-## Azure Service Bus Configuration {#azure-servicebus}
+## Azure Service Bus Configuration
 
 Azure Service Bus is fully supported via the `amqp-1` destination. Service Bus only accepts TLS connections, so `tls.enabled=true` is required (the port then defaults to `5671`, or `443` with `transport-type=amqp-web-sockets`).
 
@@ -338,6 +340,8 @@ kete.routes.azure-events.destination.destination-name=keycloak-events
 ```
 
 ### WebSocket Transport (for Firewall)
+
+KETE connects to `amqpwss://<host>:443` without a path, and there is no setting for one. This combination has not been tested against a real Service Bus namespace. If it does not connect, use the [azure-servicebus](azure-servicebus.md) destination, which uses Microsoft's own client.
 
 ```bash
 kete.routes.azure-ws.destination.kind=amqp-1

@@ -7,9 +7,9 @@ Technical documentation for developers who want to understand KETE internals, ex
 ## Quick Start
 
 ```
-Keycloak Event → Route → Matcher → Serializer → Destination
-                           ↓           ↓            ↓
-                       Filter?      Format       Send
+Keycloak Event → Serializer → Route → Matcher → Destination
+                     ↓                    ↓           ↓
+                  Format               Filter?      Send
 ```
 
 **Core components:**
@@ -38,7 +38,7 @@ Keycloak Event → Route → Matcher → Serializer → Destination
 |----------|-------------|
 | [Configuration](configuration.md) | All configuration properties reference |
 | [Certificate Loaders](certificate-loaders.md) | TLS/SSL certificate loading (PKCS12, PEM, JKS, DER) |
-| [OAuth](oauth.md) | OAuth 2.0 authentication for HTTP destinations |
+| [OAuth](oauth.md) | OAuth 2.0 client credentials for the HTTP, SOAP, WebSocket, SignalR, Socket.IO and Pulsar destinations |
 
 ###  Extending KETE
 
@@ -158,6 +158,13 @@ See [Component Scopes](component-scopes.md) for details.
 | `protobuf` | `application/x-protobuf` | High-performance binary serialization |
 | `multipart-form` | `multipart/form-data; boundary=kete-boundary` | Form uploads |
 | `url-encoded-form` | `application/x-www-form-urlencoded` | Form submissions |
+
+### Encodings
+
+| Kind | Setting | Description |
+|------|---------|-------------|
+| `gzip`, `deflate` | `content-encoding` | Compress the payload |
+| `base64` | `content-transfer-encoding` | Encode the payload as text |
 
 ### Matchers (4)
 

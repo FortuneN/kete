@@ -71,6 +71,8 @@ Stream Keycloak events to MQTT 3 brokers.
     kete.routes.azureiot.destination.password=SharedAccessSignature...
     ```
 
+    IoT Hub requires the MQTT client ID to be the device ID. KETE connects as `<client-id-prefix>-<n>` and counts `n` up with every new connection, and a fixed client ID cannot be set. This combination has not been tested against a real IoT Hub; [Azure Event Hubs](azure-eventhubs.md) is the tested way to get events into Azure.
+
 === "HiveMQ Cloud"
 
     ```bash

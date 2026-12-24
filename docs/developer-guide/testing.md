@@ -25,7 +25,7 @@ mvn test -Dtest="io.github.fortunen.kete.unittests.**"
 
 **Location:** `src/test/java/io/github/fortunen/kete/integrationtests/<destination>destination/`  
 **Purpose:** Exercise each `Destination` class directly against a real broker, emulator or target server started with Testcontainers (no Keycloak involved)  
-**Files:** `TestBase.java` (container lifecycle, TLS/nginx helpers, verification helpers) + `sendTests.java` (`shouldSend_NonTls`, `shouldSend_Tls`, `shouldSend_mTls`), plus `isHealthyTests.java` for the probe-bearing destinations (broker-outage resilience)
+**Files:** `TestBase.java` (container lifecycle, TLS/nginx helpers, verification helpers) + `sendTests.java` (`shouldSend_NonTls`, `shouldSend_Tls`, `shouldSend_mTls`; a few destinations differ, see [Integration Tests](integration-tests.md)), plus `isHealthyTests.java` for eight of the destinations with a connection probe (broker-outage resilience)
 
 **Run:**
 ```bash
@@ -117,9 +117,9 @@ src/test/java/io/github/fortunen/kete/unittests/
 Append parameter type to distinguish:
 
 ```
-isEmpty_ArrayTests.java         # Tests isEmpty(Object[])
-isEmpty_CollectionTests.java    # Tests isEmpty(Collection<?>)
-isEmpty_StringTests.java        # Tests isEmpty(String)
+isNullOrEmpty_ArrayTests.java         # Tests isNullOrEmpty(Object[])
+isNullOrEmpty_CollectionTests.java    # Tests isNullOrEmpty(Collection<?>)
+isNullOrEmpty_StringTests.java        # Tests isNullOrEmpty(String)
 ```
 
 The full rule set (AAA layout, whitespace, naming, assertions, mocking) is in [Test Patterns and Conventions](test-patterns-and-conventions.md).
@@ -267,6 +267,9 @@ public class MyDestinationE2ETests extends EndToEndTestBase {
             "kete.routes.e2e.destination.kind", "my-destination",
             "kete.routes.e2e.destination.host", "broker"));
         keycloak.start();
+        try (var adminClient = Keycloak.getInstance(keycloak.getAuthServerUrl(), "master", keycloak.getAdminUsername(), keycloak.getAdminPassword(), "admin-cli")) {
+            createTestRealm(adminClient);
+        }
 
         // act
 
@@ -361,9 +364,9 @@ GitHub Actions runs the PowerShell pipelines (see `.github/workflows/`):
 |----------|---------|--------|-----------|
 | `pull-request.yml` | PR to `develop` (a release pull request carries a tree the Develop workflow has already tested; `release.yml` re-checks that before publishing) | `run-unit-tests.ps1`, `run-integration-tests.ps1`, `run-end-to-end-tests.ps1` in parallel jobs, plus a `validate` job (package, `run-jar-check.ps1`, quick-start image, `mkdocs build --strict`); the final `Build & Test` job needs all of them |
 | `develop.yml` | Push to `develop` | Same four parallel jobs; each test job uploads its `jacoco.exec`, and the final `Build & Test` job merges them with `run-coverage-badge.ps1` and uploads the `coverage-badge` artifact |
-| `quick-starts.yml` | Weekly (Monday 03:00 UTC) and manual dispatch | `run-quick-starts.ps1` boots every local quick-start against the published `:latest` images, triggers a login and checks that the event reached the destination (stops at the first failing quick-start; optional `filter` input) |
+| `quick-starts.yml` | Weekly (Monday 03:00 UTC) and manual dispatch | `run-quick-starts.ps1` boots every local quick-start against the published `:latest` images, triggers a login and checks that the event reached the destination (continues after a failing quick-start; optional `filter` input) |
 | `release.yml` | Push to `release` | `run-on-release-push.ps1` | `Verify Develop Run` job (refuses to release unless a successful Develop run tested an identical tree; manual dispatch offers `skip-develop-check`) → versioned JAR → versioned Docker push → docs build → tag + GitHub Release (generated notes) → `:latest` tags → docs + coverage badge deploy (tests are not re-run) |
 
 See [Scripts](scripts/overview.md) for details.
 
-All workflows pin their actions to commit SHAs, pin the MkDocs packages, set `timeout-minutes`, and cancel superseded runs of the same branch or pull request (`concurrency`). `.github/dependabot.yml` keeps the Maven dependencies (minor and patch updates grouped; Keycloak major/minor bumps ignored because the compile target is pinned deliberately) and the pinned actions current.
+All workflows pin their actions to commit SHAs, pin the MkDocs packages, set `timeout-minutes`, and use `concurrency`: the pull-request and develop workflows cancel superseded runs, release and quick-starts runs are never cancelled. `.github/dependabot.yml` keeps the Maven dependencies (minor and patch updates grouped; Keycloak major/minor bumps ignored because the compile target is pinned deliberately) and the pinned actions current.

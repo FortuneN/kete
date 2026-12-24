@@ -13,8 +13,8 @@ Complete list of dependencies used by KETE, with versions and purposes.
 Keycloak is a large application with many internal dependencies. Different Keycloak versions bundle different versions of common libraries:
 
 - **Guava**: Version varies across Keycloak releases → `NoSuchMethodError` at runtime
-- **Jackson**: Keycloak provides 2.17.x, we need 2.20+ for TOML support → Method signature mismatches
-- **Netty**: Transitive from Kafka, also used by Keycloak → Class loading conflicts
+- **Jackson**: The version differs between Keycloak releases (2.17.x in Keycloak 25) and from KETE's own → Method signature mismatches
+- **Netty**: Used by the Redis, Pulsar, AWS and Azure clients and by Keycloak → Class loading conflicts
 - **Apache Commons**: Multiple libraries (lang3, text, pool2, io) with version mismatches
 - **BouncyCastle**: Newer Keycloak versions have post-quantum crypto incompatibility with older BC versions
 
@@ -40,14 +40,16 @@ Result: **Zero classpath conflicts** - Our libraries are completely isolated fro
 ### Multi-Version Keycloak Compatibility
 
 - Extension compiles against: **Keycloak 25.0.6** (minimum supported)
-- Extension tested with: **Keycloak 26.0.0** (end-to-end tests) and **26.0.7** (quick-start image)
-- Shading enables: **Same JAR works on both** without recompilation
+- Extension tested with: **Keycloak 26.0.0** (end-to-end tests in CI) and **26.0.7** (quick-start image). Dependency updates are also run against ten versions from **25.0.6** to **26.8.4**, with the full test suite and all local quick-starts on each
+- Shading enables: **Same JAR works on all of them** without recompilation
 
 ### Implementation
 
-See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtime dependency has a corresponding relocation entry.
+See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtime dependency has a corresponding relocation entry, with the one exception below.
 
 **DO NOT** add new runtime dependencies without adding a matching `<relocation>` entry.
+
+**The one exception:** `com.github.luben.zstd` and `org.xerial.snappy` (Kafka's `zstd` and `snappy` compression) keep their original names. Their native libraries look the Java classes up by name, so a relocated copy fails with `UnsatisfiedLinkError`. Keycloak ships neither library, and `run-jar-check.ps1` allows exactly these two.
 
 ---
 
@@ -62,11 +64,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `org.eclipse.paho.client.mqttv3` | 1.2.5 | MQTT 3.1.1 client |
 | `org.eclipse.paho.mqttv5.client` | 1.2.5 | MQTT 5.0 client |
 | `qpid-jms-client` | 2.11.0 (with `proton-j` 0.35.0, shared with the Azure AMQP clients) | AMQP 1.0 JMS client |
-| `pooled-jms` | 3.2.6 | JMS connection pooling |
+| `pooled-jms` | 3.2.6 | Declared, but not used by KETE's own code (pooling is done with `commons-pool2`) |
 | `pulsar-client` | 4.0.15 | Apache Pulsar producer |
 | `lettuce-core` | 6.8.2.RELEASE | Redis Pub/Sub and Streams client |
 | `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
 | `activemq-stomp` | 6.4.0 | STOMP protocol client |
+| `activemq-client` | 6.4.0 | Needed by `activemq-stomp` |
 | `jeromq` | 0.6.0 | ZeroMQ (pure Java) |
 | `Java-WebSocket` | 1.6.0 | WebSocket client |
 | `signalr` | 11.0.1 | ASP.NET SignalR hub client |
@@ -142,7 +145,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | Library | Version | Purpose |
 |---------|---------|---------|
 | `commons-lang3` | 3.22.0 | String utilities |
-| `commons-io` | 2.22.0 | File utilities |
+| `commons-io` | 2.22.0 | Not used by KETE's own code |
 | `commons-text` | 1.15.0 | Template interpolation (StringSubstitutor) |
 | `commons-configuration2` | 2.15.1 | Configuration parsing |
 | `commons-pool2` | 2.13.1 | Destination pooling |
@@ -163,7 +166,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `lombok` | 1.18.48 | Reduce boilerplate |
+| `lombok` | 1.18.48 | Reduce boilerplate (`provided` scope: used at compile time only, not in the JAR) |
 
 ---
 
@@ -181,12 +184,13 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `byte-buddy` | 1.18.17 | Mockito bytecode generation |
 | `byte-buddy-agent` | 1.18.17 | Mockito Java agent |
 | `mockwebserver` | 4.12.1 | HTTP mocking |
+| `grpc-netty-shaded` | 1.86.0 (managed via `grpc-bom`) | gRPC server for the gRPC and Cloud Tasks tests |
 | `okhttp-tls` | 4.12.1 | `HeldCertificate` fixtures for the certificate-loader unit tests (test scope only; runtime test certificates come from `CertificateUtils`) |
 | `slf4j-simple` | 2.0.20 | Logging for tests |
 | `testcontainers` | 1.21.4 | Container-based integration tests |
-| `testcontainers-kafka` | 1.21.4 | Kafka container module |
-| `testcontainers-rabbitmq` | 1.21.4 | RabbitMQ container module |
-| `testcontainers-hivemq` | 1.21.4 | HiveMQ container module |
+| `org.testcontainers:kafka` | 1.21.4 | Kafka container module |
+| `org.testcontainers:rabbitmq` | 1.21.4 | RabbitMQ container module |
+| `org.testcontainers:hivemq` | 1.21.4 | HiveMQ container module |
 | `testcontainers-keycloak` | 3.9.1 (4.x needs Testcontainers 2) | Keycloak container for E2E tests |
 | `keycloak-admin-client` | _(managed)_ | Keycloak admin API for E2E tests |
 | `maven-invoker` | 3.3.0 | Programmatic Maven invocation |

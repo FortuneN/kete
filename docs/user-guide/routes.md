@@ -22,10 +22,10 @@ Every route has five parts:
 
 ```mermaid
 flowchart LR
-    E["📥 Event"] --> M{"🔍 Match?"}
+    E["📥 Event"] --> S["📝 Format"]
+    S --> M{"🔍 Match?"}
     M -->|No| D["🗑️ Skip"]
-    M -->|Yes| S["📝 Format"]
-    S --> Dest["🚀 Send"]
+    M -->|Yes| Dest["🚀 Send"]
 ```
 
 1. **Event arrives** from Keycloak
@@ -60,8 +60,8 @@ To disable KETE entirely, see [Enabling & Disabling](enabling-disabling.md).
 
 - Delivery happens **after the Keycloak transaction commits**, asynchronously on a background executor (virtual threads on Java 24 and later, platform threads below) — events never block the Keycloak request, and routes never see events from rolled-back transactions.
 - Routes are independent: a failing route does not affect the others, and there is no ordering guarantee across routes.
-- Delivery is best-effort: after the route's [retry](retry.md) attempts are exhausted the event is logged at `WARN` and dropped (there is no dead-letter queue).
-- A route whose destination is unreachable at start-up logs `WARN Failed to initialize route : <name> (will retry in the background)` and is retried after 30 seconds, then at doubling intervals up to every 5 minutes, until it initializes; events for that route are not delivered until then and `kete.routes.failed` counts it. A route whose *configuration* is invalid is dropped permanently. The remaining routes start normally.
+- Delivery is best-effort: after the route's [retry](retry.md) attempts are exhausted the event is dropped (there is no dead-letter queue) and logged at `WARN`, at most once per route per minute. The [metrics](observability.md) count every failure.
+- A route whose destination is unreachable at start-up logs `WARN Failed to initialize route : <name> (will retry in the background)` and is retried after 30 seconds, then at doubling intervals up to every 5 minutes, until it initializes; events for that route are not delivered until then and `kete.routes.failed` counts it. A route whose *destination settings* are invalid, for example a missing `host`, is dropped permanently and the remaining routes start normally. An unknown destination, serializer or matcher kind, or an invalid match mode, pattern or `retry.*` value stops Keycloak from starting, so that the mistake is noticed.
 
 ## Route Properties
 

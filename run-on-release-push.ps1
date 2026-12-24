@@ -264,7 +264,7 @@ Get-ChildItem -Path 'quick-starts/$images' -Directory | ForEach-Object {
     $imageName = $_.Name
     $dockerfile = "quick-starts/`$images/$imageName/Dockerfile"
 
-    # Keycloak needs repo root context for multi-stage maven build
+    # Keycloak needs repo root context because it copies target/kete.jar
     $context = if ($imageName -eq "keycloak") { "." } else { "quick-starts/`$images/$imageName" }
 
     $script:QuickStartImages += @{

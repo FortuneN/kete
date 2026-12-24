@@ -71,14 +71,7 @@ EVENTHUB_SAS_KEY_NAME=RootManageSharedAccessKey
 EVENTHUB_SAS_KEY=your-sas-key-here
 ```
 
-Then update `docker-compose.yml` to use these variables:
-
-```yaml
-environment:
-  kete.routes.quick-start.destination.host: ${EVENTHUB_NAMESPACE}.servicebus.windows.net
-  kete.routes.quick-start.destination.username: ${EVENTHUB_SAS_KEY_NAME}
-  kete.routes.quick-start.destination.password: ${EVENTHUB_SAS_KEY}
-```
+`docker-compose.yml` already reads these variables.
 
 ## Running
 
@@ -94,7 +87,7 @@ docker compose up -d
 4. Check your Event Hub for received events:
 
 ```bash
-# Using Azure CLI to read events (requires azure-eventhubs extension)
+# List the consumer groups you can read the events with
 az eventhubs eventhub consumer-group list \
   --eventhub-name keycloak-events \
   --namespace-name <your-namespace> \

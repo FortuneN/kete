@@ -26,6 +26,7 @@ Stream Keycloak events to SOAP/XML web services.
 === "Basic SOAP 1.1"
 
     ```bash
+    kete.routes.soap.serializer.kind=xml
     kete.routes.soap.destination.kind=soap
     kete.routes.soap.destination.url=https://soa.example.com/events
     ```
@@ -33,6 +34,7 @@ Stream Keycloak events to SOAP/XML web services.
 === "SOAP 1.2 with SOAPAction"
 
     ```bash
+    kete.routes.soap.serializer.kind=xml
     kete.routes.soap.destination.kind=soap
     kete.routes.soap.destination.url=https://soa.example.com/events
     kete.routes.soap.destination.soap-version=1.2
@@ -42,6 +44,7 @@ Stream Keycloak events to SOAP/XML web services.
 === "With Basic Auth"
 
     ```bash
+    kete.routes.soap.serializer.kind=xml
     kete.routes.soap.destination.kind=soap
     kete.routes.soap.destination.url=https://soa.example.com/events
     kete.routes.soap.destination.authentication-type=basic
@@ -178,6 +181,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 ```bash
 kete.routes.events.realm-matchers.realm=list:master
+kete.routes.events.serializer.kind=xml
 kete.routes.events.destination.kind=soap
 kete.routes.events.destination.url=https://soa.example.com/EventService
 kete.routes.events.event-matchers.filter=glob:*
@@ -186,6 +190,7 @@ kete.routes.events.event-matchers.filter=glob:*
 ### Example 2: SOAP 1.2 with Authentication
 
 ```bash
+kete.routes.secure.serializer.kind=xml
 kete.routes.secure.destination.kind=soap
 kete.routes.secure.destination.url=https://soa.example.com/SecureEventService
 kete.routes.secure.destination.soap-version=1.2
@@ -198,6 +203,7 @@ kete.routes.secure.destination.basic-password=secret
 ### Example 3: With Content Encoding
 
 ```bash
+kete.routes.compressed.serializer.kind=xml
 kete.routes.compressed.destination.kind=soap
 kete.routes.compressed.destination.url=https://soa.example.com/events
 kete.routes.compressed.destination.content-encoding=gzip

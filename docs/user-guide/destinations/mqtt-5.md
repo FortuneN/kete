@@ -42,6 +42,8 @@ MQTT 5 adds features not available in MQTT 3:
 | **Request/Response** | Correlation and response topics |
 | **Reason Codes** | Detailed error information |
 
+Of these, KETE itself uses user properties (for the event headers) and the content type.
+
 
 
 ## Example Configurations
@@ -143,7 +145,7 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `clean-session` | `true` | Clean start (MQTT 5 term) | `false` |
 | `connection-timeout-seconds` | `10` | Connection timeout in seconds | `60` |
 | `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds | `120` |
-| `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2), 1–65535 | `4096` |
+| `max-inflight` | `2048` | Receive Maximum announced to the broker, 1–65535. It limits messages from the broker to KETE only; how many events KETE may have in flight is decided by the broker | `4096` |
 | `username` | `""` | MQTT username | `admin` |
 | `password` | `""` | MQTT password | `secret123` |
 | `pool.min-idle` | `1` | Minimum idle connections in pool | `5` |

@@ -88,8 +88,7 @@ flowchart LR
     R -->|No| X["Skip"]
     R -->|Yes| M{"Event type<br/>matches?"}
     M -->|No| X
-    M -->|Yes| S["Serialize"]
-    S --> D["Send to destination"]
+    M -->|Yes| D["Send to destination"]
 ```
 
 ### Match Modes
@@ -141,10 +140,10 @@ Pool sizes are configurable per route:
 
 | Error Type | Behavior |
 |------------|----------|
-| Destination connection failure | Logged, route skipped |
+| Destination connection failure at start-up | Logged; retried in the background (30 s, doubling up to 5 min) until the destination is reachable |
 | Serialization error | Logged, affects all routes using that serializer |
 | Matcher evaluation error | Logged as a send failure (`kete.events.failed.total`); the event is skipped for that route |
-| Message send failure | Retry if configured, otherwise logged |
+| Message send failure | Retried (3 attempts by default), then logged at most once per route per minute and dropped |
 
 ---
 

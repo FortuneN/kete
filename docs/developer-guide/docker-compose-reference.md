@@ -44,8 +44,8 @@ services:
 Key conventions:
 
 - **Custom images**: All services use pre-built images from `ghcr.io/fortunen/kete/quick-start-<name>` (built from `quick-starts/$images/<name>/Dockerfile`)
-- **Health checks**: Most local broker services define a health check (typically `interval: 5s`, `timeout: 5s`, `retries: 30`); echo servers and cloud-service quick-starts (no local broker) have none
-- **Dependency ordering**: Keycloak depends on the broker becoming healthy before starting
+- **Health checks**: Most local broker services define a health check (typically `interval: 5s`, `timeout: 5s`, `retries: 30`); `websocket-echo`, `zeromq-publish`, `zeromq-push` and the cloud-service quick-starts (no local broker) have none
+- **Dependency ordering**: Keycloak waits for the broker's health check where there is one, directly or through a setup container
 - **Route name**: All quickstarts use `quick-start` as the route name
 - **Ports**: Keycloak always exposes `8080` (HTTP) and `9000` (health/metrics)
 
@@ -160,13 +160,13 @@ Some quickstarts require broker-side setup (creating queues, exchanges, topics) 
         condition: service_completed_successfully
 ```
 
-When init containers are used, Keycloak depends on `service_completed_successfully` instead of `service_healthy`.
+Keycloak waits for init containers that exit with `service_completed_successfully`, and for setup containers that keep running (the AWS, Azure Storage Queue and GCP Pub/Sub emulators and NATS JetStream) with `service_started`.
 
 
 
 ## Examples
 
-### Kafka (quick-starts/kafka-apache/)
+### Kafka (quick-starts/kafka-apache/, abridged)
 
 ```yaml
 services:

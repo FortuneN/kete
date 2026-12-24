@@ -198,15 +198,19 @@ Loads raw PEM content directly from configuration. Useful for simple setups or t
 
 | Property | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `text` | Yes | - | Raw PEM content (multi-line; in properties files escape line breaks as `\n`) |
+| `text` | Yes | - | Raw PEM content (multi-line, with real line breaks) |
 
 **Example:**
-```bash
-kete.routes.secure.destination.tls.trust-store.loader.kind=pem-file-text
-kete.routes.secure.destination.tls.trust-store.loader.text=-----BEGIN CERTIFICATE-----\nMIIDXTCC...kWgAwIB\n-----END CERTIFICATE-----
+```yaml
+environment:
+  kete.routes.secure.destination.tls.trust-store.loader.kind: pem-file-text
+  kete.routes.secure.destination.tls.trust-store.loader.text: |
+    -----BEGIN CERTIFICATE-----
+    MIIDXTCC...kWgAwIB
+    -----END CERTIFICATE-----
 ```
 
-> **Note:** The parser is line-based. In properties files escape line breaks as `\n` (the properties loader unescapes them); environment variables must contain real newline characters — a literal backslash-n in an environment variable yields zero certificates.
+> **Note:** The parser is line-based, so the environment variable must contain real newline characters. A literal backslash-n yields zero certificates.
 
 
 
@@ -473,14 +477,11 @@ openssl x509 -outform DER -in cert.pem -out cert.der
 
 ### Debugging
 
-Enable debug logging to troubleshoot keystore loading:
+KETE does not log TLS details. Use the JVM's own TLS log instead, by setting this environment variable for Keycloak:
 
 ```bash
-# Use standard Quarkus logging configuration
-quarkus.log.category."io.github.fortunen.kete".level=DEBUG
+JAVA_OPTS_APPEND=-Djavax.net.debug=ssl,handshake
 ```
-
-Check the Keycloak server log for detailed TLS initialization messages.
 
 ---
 

@@ -28,6 +28,7 @@ Stream Keycloak events to Amazon EventBridge.
     kete.routes.eb.destination.source=kete.keycloak
     kete.routes.eb.destination.detail-type=KeycloakEvent
     kete.routes.eb.destination.region=us-east-1
+    kete.routes.eb.destination.authentication-type=default-credentials-chain
     ```
 
 === "With Instance Metadata Credentials"
@@ -56,7 +57,7 @@ Stream Keycloak events to Amazon EventBridge.
 
 ## Features
 
-- AWS EventBridge SDK integration with automatic credential resolution
+- AWS EventBridge SDK integration with the credential source selected by `authentication-type`
 - Support for custom and default event buses
 - Event bus name templating with variables
 - Detail type templating with variables
@@ -89,12 +90,12 @@ Stream Keycloak events to Amazon EventBridge.
 | `destination.access-key-id` | _(empty)_ | AWS access key ID (required when `authentication-type=access-key`) | `AKIAIOSFODNN7EXAMPLE` |
 | `destination.secret-access-key` | _(empty)_ | AWS secret access key (required when `authentication-type=access-key`) | `wJalrXUtn...` |
 | `destination.credentials-file-path` | _(empty)_ | Path to AWS credentials file | `/path/to/credentials` |
-| `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline | `[default]\naws_access_key_id=...` |
+| `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline, with real line breaks | See [Credentials File](#credentials-file) |
 | `destination.credentials-file-base64` | _(empty)_ | Base64-encoded AWS credentials file | `W2RlZmF1bHRd...` |
 | `destination.credentials-profile` | _(`AWS_PROFILE` env var, else the SDK default profile)_ | Profile name within credentials file | `production` |
 | `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
-| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md) | `gzip` |
-| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
+
+EventBridge requires the event detail to be a JSON object, so use the default `json` serializer (or a `template` that produces JSON). Other serializers, `content-encoding` and `content-transfer-encoding` make EventBridge reject every event.
 
 ### Dynamic Event Bus (Templating)
 
@@ -140,7 +141,9 @@ AWS authentication is controlled by the `authentication-type` property:
 | `credentials-file-base64` | Base64-encoded AWS credentials file | `credentials-file-base64`, optionally `credentials-profile` |
 | `default-credentials-chain` | Full AWS default credential provider chain | — |
 | `web-identity-token` | OIDC Web Identity Token (EKS IRSA) | `AWS_WEB_IDENTITY_TOKEN_FILE` and `AWS_ROLE_ARN` env vars |
-| _(not set)_ | Anonymous credentials (e.g., LocalStack) | — |
+| _(not set)_ | Anonymous credentials, for emulators such as LocalStack only | — |
+
+At start-up KETE looks up the event bus, so the identity needs `events:DescribeEventBus` as well as `events:PutEvents`. The lookup is skipped for a templated `event-bus` and when `endpoint-url` is set.
 
 Credential properties must match the selected `authentication-type`: for example `access-key-id` is rejected when `authentication-type=credentials-file-path`, and the `credentials-file-*` properties are rejected when `authentication-type=access-key`. `access-key-id` and `secret-access-key` must be set together.
 
@@ -160,13 +163,19 @@ kete.routes.eb.destination.authentication-type=credentials-file-path
 kete.routes.eb.destination.credentials-file-path=/path/to/credentials
 kete.routes.eb.destination.credentials-profile=production
 
-# Inline text
-kete.routes.eb.destination.authentication-type=credentials-file-text
-kete.routes.eb.destination.credentials-file-text=[default]\naws_access_key_id=AKIA...\naws_secret_access_key=...
-
 # Base64-encoded
 kete.routes.eb.destination.authentication-type=credentials-file-base64
 kete.routes.eb.destination.credentials-file-base64=W2RlZmF1bHRdCmF3c19hY2Nlc3Nfa2V5X2lk...
+```
+
+Inline text needs real line breaks; a literal `\n` is not converted. In Docker Compose or Kubernetes use a block scalar:
+
+```yaml
+kete.routes.eb.destination.authentication-type: credentials-file-text
+kete.routes.eb.destination.credentials-file-text: |
+  [default]
+  aws_access_key_id=AKIA...
+  aws_secret_access_key=...
 ```
 
 !!! note "LocalStack Mode"
@@ -178,7 +187,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -211,6 +220,7 @@ kete.routes.events.destination.event-bus=keycloak-${realmLowerCase}-events
 kete.routes.events.destination.source=kete.keycloak
 kete.routes.events.destination.detail-type=KeycloakEvent
 kete.routes.events.destination.region=us-east-1
+kete.routes.events.destination.authentication-type=default-credentials-chain
 ```
 
 ### Example 3: Local Development with LocalStack
@@ -235,8 +245,10 @@ kete.routes.env.event-matchers.filter=glob:*
 kete.routes.env.destination.event-bus=keycloak-events
 kete.routes.env.destination.source=kete.keycloak
 kete.routes.env.destination.detail-type=KeycloakEvent
-kete.routes.env.destination.region=${AWS_REGION}
+kete.routes.env.destination.authentication-type=environment-variables
 ```
+
+The region is taken from `AWS_REGION` (or `AWS_DEFAULT_REGION`) and the credentials from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_SESSION_TOKEN`.
 
 
 
@@ -251,7 +263,7 @@ kete.routes.env.destination.region=${AWS_REGION}
 
 ## See Also
 
-- [Serializers](../serializers/overview.md) - Choose JSON, YAML, CBOR, Properties, etc.
+- [Serializers](../serializers/overview.md) - Event details must be JSON
 - [Matchers](../matchers/overview.md) - Filter events by realm, type, resource, operation
 - [Event Types](../event-types.md) - List of all event types
 - [Certificate Loaders](../certificate-loaders/overview.md) - For TLS configuration

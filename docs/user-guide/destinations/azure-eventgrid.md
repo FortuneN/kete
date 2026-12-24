@@ -76,6 +76,8 @@ One of the following authentication configurations is also required — see [Aut
 | `destination.data-version` | `1.0` | Data version for the event | `2.0` |
 | `destination.timeout-seconds` | `10` | HTTP request timeout in seconds | `30` |
 
+Event Grid event data must be valid JSON, so use the default `json` serializer (or a `template` that produces JSON). Other serializers, `content-encoding` and `content-transfer-encoding` make every send fail.
+
 ### Dynamic Subject and Event Type (Templating)
 
 The `subject` and `event-type` properties support template variables:
@@ -137,7 +139,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -206,7 +208,7 @@ KETE does not expand `${VARIABLE}` references itself — the value must be subst
 ## See Also
 
 - [HTTP Destination](http.md) - Alternative way to publish to Azure Event Grid
-- [Serializers](../serializers/overview.md) - Choose JSON, YAML, CBOR, Properties, etc.
+- [Serializers](../serializers/overview.md) - Event data must be JSON
 - [Matchers](../matchers/overview.md) - Filter events by realm, type, resource, operation
 - [Event Types](../event-types.md) - List of all event types
 - [Certificate Loaders](../certificate-loaders/overview.md) - For TLS configuration

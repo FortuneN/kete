@@ -5,7 +5,7 @@
 KETE follows a pipeline architecture for processing Keycloak events:
 
 ```
-Keycloak Event → Provider → Routes[] → (Matchers → Serializer → Destination)
+Keycloak Event → Provider → Serializer → Routes[] → (Matchers → Destination)
 ```
 
 ### Core Flow
@@ -13,8 +13,8 @@ Keycloak Event → Provider → Routes[] → (Matchers → Serializer → Destin
 1. **Keycloak generates an Event or AdminEvent**
 2. **ProviderFactory receives the event** via EventListenerTransaction
 3. **On transaction commit**, events are processed in parallel (virtual threads from Java 24, platform threads below)
-4. **Each route evaluates its matchers** against the event type
-5. **Matching events are serialized** using the route's serializer
+4. **The event is serialized** once per distinct serializer
+5. **Each route evaluates its matchers** against the realm and event type
 6. **Serialized messages are sent** to the route's destination
 
 ### Dependency Injection
@@ -126,7 +126,7 @@ Serialization therefore happens before matching — every event in a routed real
 
 - 10 of 13 serializers are SINGLETON scoped (TemplateSerializer, MultipartFormSerializer, and UrlEncodedFormSerializer are TRANSIENT)
 - ObjectWriter instances are thread-safe
-- One serializer instance shared across routes (except TemplateSerializer)
+- One serializer instance shared across routes (except the three TRANSIENT serializers)
 
 ### 4. Destination Pooling
 
@@ -182,14 +182,14 @@ All 29 destinations use Apache Commons Pool2. The pool holds `Destination` insta
 | MQTT 3 | `MqttClient` (Paho v3) | Individual client instances |
 | MQTT 5 | `MqttClient` (Paho v5) | Individual client instances |
 | AMQP 0.9.1 | `Connection` + `Channel` | One connection and channel per pooled instance |
-| AMQP 1.0 | `JMSContext` | JMS connections via Qpid |
+| AMQP 1.0 | `Connection` + `Session` + `MessageProducer` (Jakarta JMS) | One Qpid JMS connection per pooled instance |
 | Kafka | `KafkaProducer` | Producer instances |
 | HTTP | `HttpClient` | HTTP client instances |
 | WebSocket, Socket.io, SignalR | Client session | Persistent connection instances |
-| Redis Pub/Sub, Redis Stream | `StatefulRedisConnection` (Lettuce) | Redis client instances |
+| Redis Pub/Sub, Redis Stream | `StatefulRedisConnection` or, in cluster mode, `StatefulRedisClusterConnection` (Lettuce) | Redis client instances |
 | NATS, NATS JetStream | `Connection` | NATS connections |
-| Pulsar | `Producer` | Pulsar producer instances |
-| STOMP | `StompSession` | STOMP WebSocket sessions |
+| Pulsar | `PulsarClient` + `Producer` | One client and producer per pooled instance |
+| STOMP | `StompConnection` (ActiveMQ) | STOMP connection over TCP or TLS |
 | ZeroMQ | `ZMQ.Socket` | ZeroMQ socket instances |
 | AWS (SNS, SQS, Kinesis, EventBridge) | SDK client | AWS service clients |
 | Azure (Event Hubs, Service Bus, Event Grid, Storage Queue, Web PubSub) | SDK client | Azure service clients |
@@ -213,7 +213,7 @@ try {
 
 #### Lifecycle
 
-- **Pool created**: In `initialize()` after configuration is validated
+- **Pool created**: In `Route.initializeDestinations()`, after `initializeConfig()` has validated the configuration
 - **Test connection**: Borrow and return one object to verify connectivity
 - **Pool closed**: In `close()` which closes all pooled objects
 
@@ -230,14 +230,14 @@ try {
 
 ### Initialization Errors
 
-- Thrown immediately, prevents route activation
-- Logged with full stack trace
-- Keycloak continues without the failed route
+- Destination unreachable: logged at `WARN`; the route is kept and retried in the background after 30 seconds, then at doubling intervals up to 5 minutes
+- Invalid destination settings: logged at `WARN`; the route is dropped and the others start
+- Unknown serializer, matcher or destination kind, or an invalid match mode, pattern or retry value: Keycloak does not start
 
 ### Message Delivery Errors
 
 - **With retry** (default): Retry mechanism handles retries with configurable wait duration
-- **Without retry**: Exception logged and swallowed
+- **Without retry**, or when all attempts failed: the event is dropped and the exception logged, at most one stack trace per route per minute
 - Does not block other routes or events
 
 ### Connection Errors
@@ -259,6 +259,7 @@ try {
 2. `postInit(KeycloakSessionFactory)` - Register for PostMigrationEvent
 3. `onEvent(PostMigrationEvent)` - Triggers run() after DB migration
 4. `run(KeycloakSession)` - Parse config, initialize routes
+5. `onEvent(RealmPostCreateEvent)` - Registers the listener on a realm created later
 
 ### Shutdown Order
 

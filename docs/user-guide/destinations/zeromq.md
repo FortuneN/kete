@@ -37,6 +37,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
     kete.routes.zmq-pub.destination.endpoint=tcp://*:5556
     kete.routes.zmq-pub.destination.socket-type=PUBLISH
     kete.routes.zmq-pub.destination.connection-mode=BIND
+    kete.routes.zmq-pub.destination.pool.max-total=1
     ```
 
 === "Push/Pull (PUSH/PULL)"
@@ -46,6 +47,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
     kete.routes.zmq-push.destination.endpoint=tcp://*:5557
     kete.routes.zmq-push.destination.socket-type=PUSH
     kete.routes.zmq-push.destination.connection-mode=BIND
+    kete.routes.zmq-push.destination.pool.max-total=1
     ```
 
 === "Connect to Remote Subscriber"
@@ -64,6 +66,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
     kete.routes.zmq-linger.destination.endpoint=tcp://*:5556
     kete.routes.zmq-linger.destination.socket-type=PUBLISH
     kete.routes.zmq-linger.destination.connection-mode=BIND
+    kete.routes.zmq-linger.destination.pool.max-total=1
     kete.routes.zmq-linger.destination.linger=5000
     ```
 
@@ -99,7 +102,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 | `connection-mode` | `CONNECT` | Connection mode: `BIND` (listen) or `CONNECT` (dial) | `BIND` |
 | `linger` | `1000` | Milliseconds to wait for pending messages on close. `-1` = wait forever, `0` = discard immediately | `5000` |
 | `envelope` | _(empty)_ | Multipart message envelope prefix (PUB only, supports templating) | `keycloak-events` |
-| `send-high-water-mark` | `1000` | Maximum number of outstanding messages in send queue | `5000` |
+| `send-high-water-mark` | `1000` | Maximum number of outstanding messages in send queue (`0` = unlimited) | `5000` |
 | `send-timeout-seconds` | _(none — block)_ | Seconds a blocking send may wait before failing (`ZMQ_SNDTIMEO`); `0` fails immediately when the message cannot be queued. Applied only when set; a failed send is reported to the route and retried | `5` |
 
 ### Socket Types
@@ -118,6 +121,9 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 
 !!! tip "BIND vs CONNECT"
     The general rule: the **stable** node (the one that stays up longer) should `BIND`, and the **transient** node should `CONNECT`. In most KETE deployments, Keycloak is the stable node, so use `BIND`. If your subscribers are long-running services and Keycloak may restart, use `CONNECT`.
+
+!!! warning "BIND needs pool.max-total=1"
+    Every pooled instance binds the endpoint itself, and only one of them can. Set `pool.max-total=1` with `BIND`; otherwise events sent at the same time fail because a second instance cannot bind.
 
 ### Envelope (PUB/SUB Topic Filtering)
 
@@ -146,7 +152,6 @@ ZeroMQ supports several transport protocols:
 |-----------|--------|---------|
 | **TCP** | `tcp://<host>:<port>` | `tcp://*:5556`, `tcp://192.168.1.100:5556` |
 | **IPC** | `ipc://<path>` | `ipc:///tmp/keycloak-events` |
-| **In-process** | `inproc://<name>` | `inproc://events` |
 
 !!! note "TCP Bind Address"
     When using `BIND` mode with TCP, use `tcp://*:<port>` to listen on all interfaces, or `tcp://0.0.0.0:<port>` for the same effect. Use a specific IP address to bind to a particular interface.
@@ -219,6 +224,7 @@ kete.routes.broadcast.realm-matchers.realm=list:master
 kete.routes.broadcast.destination.endpoint=tcp://*:5556
 kete.routes.broadcast.destination.socket-type=PUBLISH
 kete.routes.broadcast.destination.connection-mode=BIND
+kete.routes.broadcast.destination.pool.max-total=1
 ```
 
 Subscribers connect with a `SUB` socket to `tcp://<keycloak-host>:5556`.
@@ -231,6 +237,7 @@ kete.routes.workers.realm-matchers.realm=list:master
 kete.routes.workers.destination.endpoint=tcp://*:5557
 kete.routes.workers.destination.socket-type=PUSH
 kete.routes.workers.destination.connection-mode=BIND
+kete.routes.workers.destination.pool.max-total=1
 ```
 
 Workers connect with a `PULL` socket to `tcp://<keycloak-host>:5557`. Events are distributed round-robin across workers.

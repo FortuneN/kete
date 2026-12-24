@@ -54,7 +54,7 @@ Edit [docker-compose.yml](docker-compose.yml) and replace the placeholders:
 
 | Placeholder | Description | Example |
 |-------------|-------------|---------|
-| `<YOUR-CLUSTER>` | ElastiCache primary endpoint | `keycloak-redis.abc123.0001.use1.cache.amazonaws.com` |
+| `<YOUR-CLUSTER>` | ElastiCache primary endpoint without `.cache.amazonaws.com` | `keycloak-redis.abc123.0001.use1` |
 | `<YOUR-AUTH-TOKEN>` | AUTH token | `your-auth-token` |
 
 ### Option 2: Use environment variables

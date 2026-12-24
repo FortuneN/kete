@@ -176,7 +176,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` trust and key stores; the endpoint URL decides whether TLS is used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -246,6 +246,8 @@ kete.routes.k8s.destination.topic=keycloak-events
 kete.routes.k8s.destination.authentication-type=service-account-file-base64
 kete.routes.k8s.destination.credentials-file-base64=${GCP_SA_KEY_BASE64}
 ```
+
+KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
 
 
 
