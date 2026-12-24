@@ -31,6 +31,8 @@ $script:StartTime = Get-Date
 $script:Version = (Get-Date).ToString("yyyy.MM.dd.HH.mm")
 $script:Registry = "ghcr.io/fortunen/kete"
 $script:JarName = "kete.jar"
+$script:PushAttempts = 3
+$script:PushRetryDelaySeconds = 15
 
 # -----------------------------------------------------------------------------
 # Helper Functions
@@ -274,6 +276,26 @@ Get-ChildItem -Path 'quick-starts/$images' -Directory | ForEach-Object {
     }
 }
 
+function Push-Image {
+
+    param([string]$Image)
+
+    # one dropped connection to the registry must not fail the whole release
+    foreach ($attempt in 1..$script:PushAttempts) {
+
+        $pushOutput = docker push $Image 2>&1
+        if ($LASTEXITCODE -eq 0) { return $true }
+
+        $pushOutput | Out-Host
+        if ($attempt -lt $script:PushAttempts) {
+            Write-Host "      Push failed, trying again ($attempt of $script:PushAttempts)" -ForegroundColor Yellow
+            Start-Sleep -Seconds ($script:PushRetryDelaySeconds * $attempt)
+        }
+    }
+
+    return $false
+}
+
 function Build-And-Push-Image {
 
     param(
@@ -292,9 +314,7 @@ function Build-And-Push-Image {
     if ($buildSuccess) {
 
         Write-Task "Pushing $versionedImage"
-        $pushOutput = docker push $versionedImage 2>&1
-        $pushed = $LASTEXITCODE -eq 0
-        if (-not $pushed) { $pushOutput | Out-Host }
+        $pushed = Push-Image $versionedImage
 
         Write-TaskResult "$Name [:$($script:Version)]" $pushed
         return $pushed
@@ -444,9 +464,7 @@ if (-not (Test-PreviousStepsPassed)) {
     foreach ($image in $script:QuickStartImages) {
         $latestImage = "$script:Registry/$($image.Name):latest"
         Write-Task "Pushing $latestImage"
-        $pushOutput = docker push $latestImage 2>&1
-        $pushed = $LASTEXITCODE -eq 0
-        if (-not $pushed) { $pushOutput | Out-Host }
+        $pushed = Push-Image $latestImage
         Write-TaskResult "$($image.Name) [:latest]" $pushed
         $script:Results["6. Latest: $($image.Name)"] = $pushed
     }
