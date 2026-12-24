@@ -150,7 +150,7 @@ Use an external OAuth 2.0 authorization server:
 | `destination.oauth.token-url` | Yes* | - | OAuth token endpoint URL |
 | `destination.oauth.client-id` | Yes* | - | OAuth client ID |
 | `destination.oauth.client-secret` | Yes* | - | OAuth client secret |
-| `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
+| `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../routes.md#delivery-semantics)) |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes (space-separated) |
 
 *Required when `oauth.enabled=true` and `oauth.mode=external`.
@@ -175,7 +175,7 @@ Use the current Keycloak instance as the OAuth server. Automatically registers a
 | `destination.oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Token endpoint (override when Keycloak is not reachable on `localhost:8080`) |
 | `destination.oauth.client-id` | No | `kete-oauth-client` | Override auto-generated client ID |
 | `destination.oauth.client-secret` | No | Auto-generated | Provide the secret of an existing client; when set, KETE does not register a client and the client must already exist |
-| `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
+| `destination.oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../routes.md#delivery-semantics)) |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
 ```bash
