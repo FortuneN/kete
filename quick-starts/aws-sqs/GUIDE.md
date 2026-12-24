@@ -50,6 +50,7 @@ Edit [docker-compose.yml](docker-compose.yml) and replace the placeholders:
 
 | Placeholder | Description | Example |
 |-------------|-------------|---------|
+| `<YOUR-ACCOUNT-ID>` | AWS account ID (12 digits; `aws sts get-caller-identity --query Account --output text`) | `123456789012` |
 | `<YOUR-ACCESS-KEY-ID>` | AWS access key ID | `AKIAIOSFODNN7EXAMPLE` |
 | `<YOUR-SECRET-ACCESS-KEY>` | AWS secret access key | `wJalrXUtnFEMI/K7MDENG/...` |
 

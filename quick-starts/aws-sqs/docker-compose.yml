@@ -15,6 +15,7 @@ services:
       kete.routes.quick-start.destination.kind: aws-sqs
       kete.routes.quick-start.destination.queue: ${AWS_SQS_QUEUE:-keycloak-events}
       kete.routes.quick-start.destination.region: ${AWS_REGION:-us-east-1}
+      kete.routes.quick-start.destination.account-id: ${AWS_ACCOUNT_ID:-<YOUR-ACCOUNT-ID>}
       kete.routes.quick-start.destination.authentication-type: access-key
       kete.routes.quick-start.destination.access-key-id: ${AWS_ACCESS_KEY_ID:-<YOUR-ACCESS-KEY-ID>}
       kete.routes.quick-start.destination.secret-access-key: ${AWS_SECRET_ACCESS_KEY:-<YOUR-SECRET-ACCESS-KEY>}

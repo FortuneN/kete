@@ -73,8 +73,13 @@ try
 	$msg = Read-NonEmpty "Message"
 
 	git reset --soft $mergeBase | Out-Host
+	if ($LASTEXITCODE -ne 0) { throw "git reset failed." }
+
 	git commit -m $msg | Out-Host
+	if ($LASTEXITCODE -ne 0) { throw "git commit failed." }
+
 	git push | Out-Host
+	if ($LASTEXITCODE -ne 0) { throw "git push failed." }
 }
 catch
 {
