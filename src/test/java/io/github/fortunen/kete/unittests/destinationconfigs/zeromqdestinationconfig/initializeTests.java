@@ -881,4 +881,28 @@ public class initializeTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("authentication-type must be one of: curve");
 	}
+
+	@Test
+	public void shouldAcceptEnvelopeForPublishSocket() {
+
+		// arrange
+
+		var config = new ZeroMQDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "zeromq",
+			"endpoint", "tcp://localhost:5555",
+			"socket-type", "publish",
+			"envelope", "events.${realmLowerCase}"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.isHasEnvelope()).isTrue();
+		assertThat(config.isEnvelopeTemplated()).isTrue();
+		assertThat(config.getEnvelope()).isEqualTo("events.${realmLowerCase}");
+	}
 }

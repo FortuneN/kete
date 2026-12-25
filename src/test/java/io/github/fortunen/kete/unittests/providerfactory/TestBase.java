@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.providerfactory;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -19,8 +20,11 @@ import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.KeycloakSessionTask;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmProvider;
+import org.keycloak.models.utils.KeycloakModelUtils;
 
 import com.google.common.util.concurrent.MoreExecutors;
 
@@ -100,6 +104,21 @@ public class TestBase {
 		try (var configurationUtils = mockStatic(ConfigurationUtils.class)) {
 			configurationUtils.when(() -> ConfigurationUtils.createConfiguration(any(), any())).thenReturn(configuration);
 			factory.run(session);
+		}
+	}
+
+	// Keycloak's own job runner needs classes that only a running server has (since 26.7)
+
+	protected void runInKeycloak(KeycloakSessionFactory sessionFactory, KeycloakSession session, Runnable action) {
+
+		try (var keycloakModelUtils = mockStatic(KeycloakModelUtils.class)) {
+
+			keycloakModelUtils.when(() -> KeycloakModelUtils.runJobInTransaction(eq(sessionFactory), any(KeycloakSessionTask.class))).thenAnswer(invocation -> {
+				invocation.<KeycloakSessionTask>getArgument(1).run(session);
+				return null;
+			});
+
+			action.run();
 		}
 	}
 

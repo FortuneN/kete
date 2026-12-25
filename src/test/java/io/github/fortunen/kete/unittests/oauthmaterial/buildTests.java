@@ -202,4 +202,18 @@ class buildTests {
 		assertThat(oauth.isClientRegistered()).isTrue();
 		assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
 	}
+
+	@Test
+	void shouldUseInternalModeWhenEnabledWithoutConfiguration() {
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withEnabled(true)
+			.build();
+
+		// assert
+
+		assertThat(oauth.getMode()).isEqualTo(OAuthMode.INTERNAL);
+	}
 }

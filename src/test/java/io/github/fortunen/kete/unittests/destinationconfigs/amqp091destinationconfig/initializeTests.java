@@ -1285,4 +1285,26 @@ public class initializeTests {
 			verify(connectionFactories.constructed().get(0)).enableHostnameVerification();
 		}
 	}
+
+	@Test
+	public void shouldPrepareCustomHeaders() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "events",
+			"headers.x-source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticHeaders()).containsExactly(Map.entry("x-source", "keycloak"));
+	}
 }

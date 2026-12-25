@@ -185,4 +185,30 @@ public class sendTests {
 
 		verify(webPubSubClient).sendToGroup("realm-acme", "LOGIN", WebPubSubContentType.TEXT_PLAIN);
 	}
+
+	@Test
+	public void shouldSendBinaryPayloadToGroup() {
+
+		// arrange
+
+		var webPubSubClient = mock(WebPubSubServiceClient.class);
+		destination.setConfig(mock(AzureWebPubSubDestinationConfig.class));
+		destination.setWebPubSubClient(webPubSubClient);
+		destination.setHub("test_hub");
+		destination.setGroup("admins");
+		destination.setHasGroup(true);
+		destination.setHubTemplated(false);
+		destination.setGroupTemplated(false);
+
+		var body = new byte[] { 0, (byte) 0xFF, 1, 2, 3 };
+		var message = new EventMessage("test-realm", "evt-002", body, "LOGIN", "application/x-protobuf", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		verify(webPubSubClient).sendToGroupWithResponse(eq("admins"), any(BinaryData.class), eq(WebPubSubContentType.APPLICATION_OCTET_STREAM), eq(5L), any(RequestOptions.class));
+	}
 }

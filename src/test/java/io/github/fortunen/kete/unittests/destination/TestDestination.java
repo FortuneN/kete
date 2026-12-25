@@ -29,6 +29,11 @@ class TestDestination extends Destination<DestinationConfig> {
 	}
 
 	@Override
+	protected byte[] encodePayload(byte[] payload) {
+		return super.encodePayload(payload);
+	}
+
+	@Override
 	protected boolean isTextPayload(String contentType) {
 		return super.isTextPayload(contentType);
 	}

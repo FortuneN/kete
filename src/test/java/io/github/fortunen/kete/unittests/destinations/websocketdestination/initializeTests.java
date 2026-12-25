@@ -180,4 +180,41 @@ public class initializeTests {
 			answersSink.flush();
 		}
 	}
+
+	@Test
+	public void shouldStayConnectedWhateverTheServerSends() {
+
+		// arrange
+
+		destination.doInitialize();
+		var client = destination.getWebSocketClient();
+
+		// act
+
+		client.onMessage("hello");
+		client.onError(new IllegalStateException("unreadable frame"));
+
+		// assert
+
+		assertThat(destination.isHealthy()).isTrue();
+	}
+
+	@Test
+	public void shouldStayConnectedWhateverTheServerSendsWithASubProtocol() {
+
+		// arrange
+
+		when(config.getDraft()).thenReturn(new Draft_6455(List.of(), List.of(new Protocol("kete.v1"))));
+		destination.doInitialize();
+		var client = destination.getWebSocketClient();
+
+		// act
+
+		client.onMessage("hello");
+		client.onError(new IllegalStateException("unreadable frame"));
+
+		// assert
+
+		assertThat(destination.isHealthy()).isTrue();
+	}
 }

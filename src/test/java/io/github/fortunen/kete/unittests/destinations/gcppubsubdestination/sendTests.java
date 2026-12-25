@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -169,5 +170,42 @@ public class sendTests {
 
 			assertThat(thrown).isInstanceOf(IOException.class).hasMessage("GCP Pub/Sub publish failed: no message IDs returned");
 		}
+	}
+
+	@Test
+	public void shouldAddCustomHeadersAsAttributes() throws Exception {
+
+		// arrange
+
+		var publishCall = mock(Pubsub.Projects.Topics.Publish.class);
+		when(publishCall.execute()).thenReturn(new PublishResponse().setMessageIds(List.of("msg-1")));
+		var topics = mock(Pubsub.Projects.Topics.class);
+		when(topics.publish(any(String.class), any(PublishRequest.class))).thenReturn(publishCall);
+		var projects = mock(Pubsub.Projects.class);
+		when(projects.topics()).thenReturn(topics);
+		var pubsub = mock(Pubsub.class);
+		when(pubsub.projects()).thenReturn(projects);
+
+		destination.setPubsub(pubsub);
+		destination.setTopic("test-topic");
+		destination.setTopicTemplated(false);
+		destination.setPublishTopicPrefix("projects/my-project/topics/");
+		destination.setHasOrderingKey(false);
+		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-source", "keycloak")));
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var request = ArgumentCaptor.forClass(PublishRequest.class);
+		verify(topics).publish(any(String.class), request.capture());
+		assertThat(request.getValue().getMessages().get(0).getAttributes())
+			.containsEntry("x-source", "keycloak")
+			.containsEntry(Constants.MESSAGE_HEADER_EVENT_TYPE, "LOGIN");
 	}
 }

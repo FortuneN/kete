@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -187,5 +188,23 @@ class acceptEventTests extends TestBase {
 		event.setRealmName("master");
 
 		return event;
+	}
+
+	@Test
+	void shouldSkipAndLogEventWithoutType() {
+
+		// arrange
+
+		var route = createRoute("test-route", createSerializer());
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
+
+		// act
+
+		factory.accept(createEvent("event-1", null));
+
+		// assert
+
+		verify(route, never()).send(any());
+		assertThat(getLoggedMessages()).contains("Event has null type, skipping: event-1");
 	}
 }

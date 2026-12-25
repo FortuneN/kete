@@ -23,9 +23,11 @@ import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.destinations.soap.SoapDestination;
 import io.github.fortunen.kete.destinations.soap.SoapDestinationConfig;
 import io.github.fortunen.kete.utils.ValidationUtils;
+import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
 
 public class sendTests {
 
@@ -205,5 +207,93 @@ public class sendTests {
 		var captor = ArgumentCaptor.forClass(HttpRequest.class);
 		verify(httpClient).send(captor.capture(), any(HttpResponse.BodyHandler.class));
 		assertThat(captor.getValue().uri().toString()).isEqualTo("http://localhost:8080/my-realm/ws");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void shouldSendCustomAuthenticationAndEncodingHeaders() throws Exception {
+
+		// arrange
+
+		var httpClient = mock(HttpClient.class);
+		var response = mock(HttpResponse.class);
+		var config = mock(SoapDestinationConfig.class);
+		when(response.statusCode()).thenReturn(200);
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+		when(config.getContentEncodingName()).thenReturn("gzip");
+		when(config.getContentTransferEncodingName()).thenReturn("base64");
+
+		var target = new SoapDestination();
+		target.setConfig(config);
+		target.setHttpClient(httpClient);
+		target.setUrl("http://localhost:8080/events");
+		target.setSoapNamespace("http://schemas.xmlsoap.org/soap/envelope/");
+		target.setSoapContentType("text/xml; charset=utf-8");
+		target.setTimeout(Duration.ofSeconds(10));
+		target.setAuthHeaderName("X-Api-Key");
+		target.setAuthHeaderValue("key-1");
+		target.setCustomHeaders(Set.of(Map.entry("x-source", "keycloak"), Map.entry("x-team", "identity")));
+
+		var message = new EventMessage("test-realm", "evt-001", "test-body".getBytes(StandardCharsets.UTF_8), "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		target.doSend(message);
+
+		// assert
+
+		var request = ArgumentCaptor.forClass(HttpRequest.class);
+		verify(httpClient).send(request.capture(), any(HttpResponse.BodyHandler.class));
+		var headers = request.getValue().headers();
+		assertThat(headers.allValues("x-api-key")).containsExactly("key-1");
+		assertThat(headers.allValues("x-source")).containsExactly("keycloak");
+		assertThat(headers.allValues("x-team")).containsExactly("identity");
+		assertThat(headers.allValues("content-encoding")).containsExactly("gzip");
+		assertThat(headers.allValues("content-transfer-encoding")).containsExactly("base64");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void shouldSendTheOAuthTokenInsteadOfTheConfiguredHeader() throws Exception {
+
+		// arrange
+
+		var httpClient = mock(HttpClient.class);
+		var response = mock(HttpResponse.class);
+		var config = mock(SoapDestinationConfig.class);
+		when(response.statusCode()).thenReturn(200);
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(response);
+
+		var oauth = mock(OAuthMaterial.class);
+		when(oauth.getAccessToken()).thenReturn(new BearerAccessToken("token-1"));
+
+		var target = new SoapDestination();
+		target.setConfig(config);
+		target.setHttpClient(httpClient);
+		target.setUrl("http://localhost:8080/events");
+		target.setSoapNamespace("http://schemas.xmlsoap.org/soap/envelope/");
+		target.setSoapContentType("text/xml; charset=utf-8");
+		target.setTimeout(Duration.ofSeconds(10));
+		target.setOauth(oauth);
+		target.setOauthEnabled(true);
+		target.setAuthHeaderName("X-Api-Key");
+		target.setAuthHeaderValue("key-1");
+		target.setCustomHeaders(Set.of());
+
+		var message = new EventMessage("test-realm", "evt-001", "test-body".getBytes(StandardCharsets.UTF_8), "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		target.doSend(message);
+
+		// assert
+
+		var request = ArgumentCaptor.forClass(HttpRequest.class);
+		verify(httpClient).send(request.capture(), any(HttpResponse.BodyHandler.class));
+		var headers = request.getValue().headers();
+		assertThat(headers.allValues("authorization")).containsExactly("Bearer token-1");
+		assertThat(headers.allValues("x-api-key")).isEmpty();
+		assertThat(headers.allValues("content-encoding")).isEmpty();
+		assertThat(headers.allValues("content-transfer-encoding")).isEmpty();
 	}
 }

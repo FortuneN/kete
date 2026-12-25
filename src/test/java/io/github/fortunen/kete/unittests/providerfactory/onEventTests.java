@@ -21,7 +21,6 @@ import io.github.fortunen.kete.SerializerRoutes;
 import org.junit.jupiter.api.Test;
 import org.keycloak.Config.Scope;
 import org.keycloak.models.KeycloakSessionFactory;
-import org.keycloak.models.KeycloakTransactionManager;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.provider.ProviderEvent;
@@ -153,9 +152,7 @@ class onEventTests extends TestBase {
 
 		var realm = createRealm("master", "jboss-logging", Constants.ID);
 		var session = createSession(realm);
-		when(session.getTransactionManager()).thenReturn(mock(KeycloakTransactionManager.class));
 		var sessionFactory = mock(KeycloakSessionFactory.class);
-		when(sessionFactory.create()).thenReturn(session);
 
 		factory.init(mock(Scope.class));
 		factory.setEnvironment(Map.of("kete.support-the-project-message", "false"));
@@ -163,12 +160,11 @@ class onEventTests extends TestBase {
 
 		// act
 
-		factory.onEvent(mock(PostMigrationEvent.class));
+		runInKeycloak(sessionFactory, session, () -> factory.onEvent(mock(PostMigrationEvent.class)));
 
 		// assert
 
 		assertThat(factory.getConfiguration()).isNotNull();
 		verify(realm).setEventsListeners(Set.of("jboss-logging"));
-		verify(session).close();
 	}
 }

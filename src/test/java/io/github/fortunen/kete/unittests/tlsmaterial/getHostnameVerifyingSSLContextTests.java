@@ -69,4 +69,25 @@ class getHostnameVerifyingSSLContextTests {
 		assertThat(context.getClientSessionContext()).isSameAs(sessions.getClientSessionContext());
 		assertThat(context.getServerSessionContext()).isSameAs(sessions.getServerSessionContext());
 	}
+
+	@Test
+	void shouldKeepVerifyingWhenInitializedAgain() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.build();
+		var context = tls.getHostnameVerifyingSSLContext();
+
+		// act
+
+		context.init(null, null, null);
+
+		// assert
+
+		try (var socket = (SSLSocket) context.getSocketFactory().createSocket()) {
+			assertThat(socket.getSSLParameters().getEndpointIdentificationAlgorithm()).isEqualTo("HTTPS");
+		}
+	}
 }

@@ -3,7 +3,9 @@ package io.github.fortunen.kete.unittests.providerfactory;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -100,5 +102,30 @@ class acceptAdminEventTests extends TestBase {
 		event.setOperationType(OperationType.CREATE);
 
 		return event;
+	}
+
+	@Test
+	void shouldSkipAndLogEventsWithoutResourceOrOperationType() {
+
+		// arrange
+
+		var route = createRoute("test-route", mock(Serializer.class));
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
+		var withoutResourceType = createAdminEvent("event-1");
+		withoutResourceType.setResourceType(null);
+		var withoutOperationType = createAdminEvent("event-2");
+		withoutOperationType.setOperationType(null);
+
+		// act
+
+		factory.accept(withoutResourceType, true);
+		factory.accept(withoutOperationType, true);
+
+		// assert
+
+		verify(route, never()).send(any());
+		assertThat(getLoggedMessages()).contains(
+			"AdminEvent has null resourceType or operationType, skipping: event-1",
+			"AdminEvent has null resourceType or operationType, skipping: event-2");
 	}
 }

@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.unittests.utils.fileutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -167,5 +168,17 @@ public class createTempFileTests {
 			assertThat(result).isSameAs(file);
 			verify(file).deleteOnExit();
 		}
+	}
+
+	@Test
+	public void shouldThrowWhenSuffixLeadsToAnotherFolder() {
+
+		// act
+
+		var thrown = catchThrowable(() -> FileUtils.createTempFile("/../outside.pem"));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
 	}
 }

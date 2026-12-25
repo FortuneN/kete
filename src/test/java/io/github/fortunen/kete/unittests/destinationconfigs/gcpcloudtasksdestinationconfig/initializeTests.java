@@ -1223,4 +1223,23 @@ public class initializeTests {
 			assertThat(assumedPort(config.getChannelBuilder())).isEqualTo(TLS_PORT);
 		}
 	}
+
+	@Test
+	public void shouldThrowWhenHttpMethodIsUnknown() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("http-method", "FETCH");
+		var config = new GcpCloudTasksDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("http-method must be a valid HTTP method (POST, GET, PUT, DELETE, PATCH, HEAD, OPTIONS)");
+	}
 }

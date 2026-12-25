@@ -235,4 +235,29 @@ public class initializeDestinationsTests extends TestBase {
 			// No-op for testing
 		}
 	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void shouldReportTheFirstFailureWhenDiscardingFailsToo() throws Exception {
+
+		// arrange
+
+		var destination = mock(Destination.class);
+		var pool = mock(GenericObjectPool.class);
+		when(pool.borrowObject()).thenReturn(destination);
+		doThrow(new IllegalStateException("pool is closed")).when(pool).returnObject(destination);
+		doThrow(new IllegalStateException("discard failed")).when(pool).invalidateObject(destination);
+		route = new Route();
+		route.setDestinationConfig(new TestDestinationConfig());
+		route.setDestinationPool(pool);
+
+		// act
+
+		var thrown = catchThrowable(() -> route.initializeDestinations());
+
+		// assert
+
+		assertThat(thrown).hasMessage("pool is closed");
+		verify(pool).invalidateObject(destination);
+	}
 }

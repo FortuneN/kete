@@ -1296,4 +1296,29 @@ public class initializeTests {
 			assertThat(config.getConnectOptions().isHttpsHostnameVerificationEnabled()).isEqualTo(verifyHostname);
 		}
 	}
+
+	@Test
+	public void shouldPrepareCustomHeadersAsUserProperties() {
+
+		// arrange
+
+		var config = new Mqtt5DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "mqtt-5",
+			"host", "localhost",
+			"topic", "events",
+			"headers.x-source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticUserProperties()).singleElement().satisfies(property -> {
+			assertThat(property.getKey()).isEqualTo("x-source");
+			assertThat(property.getValue()).isEqualTo("keycloak");
+		});
+	}
 }

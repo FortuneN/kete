@@ -854,4 +854,48 @@ public class initializeTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("oauth configuration is required when authentication-type is 'oauth'");
 	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnknown() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "events",
+			"authentication-type", "kerberos"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("authentication-type must be one of: token, basic, oauth");
+	}
+
+	@Test
+	public void shouldPassListenerNameToTheClient() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "events",
+			"listener-name", "external"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData().getListenerName()).isEqualTo("external");
+	}
 }

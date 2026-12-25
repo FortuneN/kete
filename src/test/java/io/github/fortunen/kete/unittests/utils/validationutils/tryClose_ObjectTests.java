@@ -3,6 +3,8 @@ package io.github.fortunen.kete.unittests.utils.validationutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import java.util.stream.Stream;
+
 import io.github.fortunen.kete.utils.ValidationUtils;
 import org.junit.jupiter.api.Test;
 
@@ -89,5 +91,17 @@ public class tryClose_ObjectTests {
 		assertThatCode(() -> {
 			ValidationUtils.tryClose(resource, "stringResource");
 		}).doesNotThrowAnyException();
+	}
+
+	@Test
+	public void shouldNotThrowWhenCloseMethodIsNotAccessible() {
+
+		// arrange
+
+		var resource = (Object) Stream.of("event");
+
+		// act & assert
+
+		assertThatCode(() -> ValidationUtils.tryClose(resource, "testResource")).doesNotThrowAnyException();
 	}
 }

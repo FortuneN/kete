@@ -89,4 +89,16 @@ public class generateCertificatesTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("issuer is required");
 	}
+
+	@Test
+	public void shouldRequireACommonName() {
+
+		// act
+
+		var thrown = catchThrowable(() -> CertificateUtils.generateCertificateAuthority(" "));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("commonName is required");
+	}
 }

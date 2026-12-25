@@ -15,7 +15,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.junit.jupiter.api.Test;
 import org.keycloak.models.KeycloakSessionFactory;
-import org.keycloak.models.KeycloakTransactionManager;
 
 import io.github.fortunen.kete.Configuration;
 import io.github.fortunen.kete.Constants;
@@ -181,15 +180,13 @@ class retryPendingRoutesTests extends TestBase {
 		var acceptedRealm = createRealm("master", "jboss-logging");
 		var otherRealm = createRealm("other-realm", "jboss-logging");
 		var session = createSession(acceptedRealm, otherRealm);
-		when(session.getTransactionManager()).thenReturn(mock(KeycloakTransactionManager.class));
 		var sessionFactory = mock(KeycloakSessionFactory.class);
-		when(sessionFactory.create()).thenReturn(session);
 		factory.postInit(sessionFactory);
 		factory.getPendingRoutes().add(createRoute("late-route", mock(Serializer.class)));
 
 		// act
 
-		factory.retryPendingRoutes();
+		runInKeycloak(sessionFactory, session, () -> factory.retryPendingRoutes());
 
 		// assert
 

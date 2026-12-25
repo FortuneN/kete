@@ -10,6 +10,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -220,5 +221,37 @@ public class sendTests {
 		verify(senderClient).sendMessage(captor.capture());
 		assertThat(captor.getValue().getSubject()).isEqualTo("keycloak.login");
 		assertThat(captor.getValue().getSessionId()).isEqualTo("session-my-realm");
+	}
+
+	@Test
+	public void shouldAddCustomHeadersAsApplicationProperties() {
+
+		// arrange
+
+		var senderClient = mock(ServiceBusSenderClient.class);
+		destination.setSenderClient(senderClient);
+		destination.setQueue("test-queue");
+		destination.setHasQueue(true);
+		destination.setHasTopic(false);
+		destination.setQueueTemplated(false);
+		destination.setTopicTemplated(false);
+		destination.setHasSubject(false);
+		destination.setHasSessionId(false);
+		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-source", "keycloak")));
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var sent = ArgumentCaptor.forClass(ServiceBusMessage.class);
+		verify(senderClient).sendMessage(sent.capture());
+		assertThat(sent.getValue().getApplicationProperties())
+			.containsEntry("x-source", "keycloak")
+			.containsEntry(Constants.MESSAGE_HEADER_EVENT_TYPE, "LOGIN");
 	}
 }

@@ -6,6 +6,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -123,5 +125,25 @@ public class initializeTests {
 		assertThat(methodDescriptor.getFullMethodName()).isEqualTo("events.EventService/Send");
 		assertThat(methodDescriptor.streamRequest(bytes).readAllBytes()).isEqualTo(bytes);
 		assertThat(methodDescriptor.parseResponse(new ByteArrayInputStream(bytes))).isEqualTo(bytes);
+	}
+
+	@Test
+	public void shouldReportAnAnswerThatCannotBeRead() throws Exception {
+
+		// arrange
+
+		answer(Status.OK);
+		destination.doInitialize();
+		var stream = mock(InputStream.class);
+		var failure = new IOException("connection lost");
+		when(stream.readAllBytes()).thenThrow(failure);
+
+		// act
+
+		var thrown = catchThrowable(() -> destination.getMethodDescriptor().parseResponse(stream));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(RuntimeException.class).hasCause(failure);
 	}
 }

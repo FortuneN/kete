@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -92,5 +93,28 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
+	}
+
+	@Test
+	public void shouldSendCustomHeaders() throws Exception {
+
+		// arrange
+
+		var jetStream = mock(JetStream.class);
+		destination.setJetStream(jetStream);
+		destination.setSubject("test-subject");
+		destination.setSubjectTemplated(false);
+		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-source", "keycloak")));
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		verify(jetStream).publish(argThat((NatsMessage published) -> "keycloak".equals(published.getHeaders().getFirst("x-source")) && "LOGIN".equals(published.getHeaders().getFirst(Constants.MESSAGE_HEADER_EVENT_TYPE))));
 	}
 }

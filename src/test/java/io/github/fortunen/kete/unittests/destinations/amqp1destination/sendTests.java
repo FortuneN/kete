@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 import jakarta.jms.BytesMessage;
+import jakarta.jms.JMSException;
 import jakarta.jms.MessageProducer;
 import jakarta.jms.Queue;
 import jakarta.jms.Session;
@@ -212,5 +213,33 @@ public class sendTests {
 		// assert
 
 		verify(bytesMessage).setStringProperty("tenant", "acme");
+	}
+
+	@Test
+	public void shouldThrowWhenTheTemplatedQueueCannotBeCreated() throws Exception {
+
+		// arrange
+
+		var session = mock(Session.class);
+		var refusal = new JMSException("not allowed");
+		when(session.createQueue("events-test-realm")).thenThrow(refusal);
+
+		var target = new Amqp1Destination();
+		target.setSession(session);
+		target.setQueueOrTopicName("events-${realmLowerCase}");
+		target.setDestinationIsQueue(true);
+		target.setQueueOrTopicNameTemplated(true);
+		target.setCustomHeadersEntrySet(Set.of());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		var thrown = catchThrowable(() -> target.doSend(message));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(RuntimeException.class).hasCause(refusal);
 	}
 }

@@ -285,4 +285,28 @@ public class sendTests extends TestBase {
 		assertThat(timer.count()).isEqualTo(1);
 		assertThat(timer.totalTime(TimeUnit.NANOSECONDS)).isPositive().isLessThan(Duration.ofMinutes(1).toNanos());
 	}
+
+	@Test
+	public void shouldReportTheSendFailureWhenDiscardingFailsToo() throws Exception {
+
+		// arrange
+
+		route = new Route();
+		var pool = mock(GenericObjectPool.class);
+		var destination = mock(Destination.class);
+		when(pool.borrowObject()).thenReturn(destination);
+		doThrow(new RuntimeException("send failed")).when(destination).send(any());
+		doThrow(new IllegalStateException("discard failed")).when(pool).invalidateObject(destination);
+		route.setDestinationPool(pool);
+		var message = mock(EventMessage.class);
+
+		// act
+
+		var thrown = catchThrowable(() -> route.send(message));
+
+		// assert
+
+		assertThat(thrown).hasMessage("send failed");
+		verify(pool).invalidateObject(destination);
+	}
 }

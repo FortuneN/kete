@@ -179,4 +179,28 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("STOMP receipt failed: ERROR");
 	}
+
+	@Test
+	public void shouldSendCustomHeaders() throws Exception {
+
+		// arrange
+
+		var connection = mock(StompConnection.class);
+		destination.setConnection(connection);
+		destination.setDestination("/queue/test");
+		destination.setDestinationTemplated(false);
+		destination.setReceiptEnabled(false);
+		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-source", "keycloak")));
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		verify(connection).sendFrame(argThat(frame -> frame.contains("x-source:keycloak\n") && frame.contains("content-type:application/json\n")), any());
+	}
 }

@@ -2,6 +2,14 @@ package io.github.fortunen.kete.unittests.utils.certificateutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+
+import java.util.Base64;
+import javax.crypto.Cipher;
+import javax.crypto.EncryptedPrivateKeyInfo;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.spec.PBEParameterSpec;
 
 import io.github.fortunen.kete.utils.CertificateUtils;
 import okhttp3.tls.HeldCertificate;
@@ -151,5 +159,26 @@ public class parsePemPrivateKeyTests {
 		// assert
 
 		assertThat(result).isEqualTo(heldCert.keyPair().getPrivate());
+	}
+
+	@Test
+	public void shouldExplainThatEncryptedPrivateKeysAreNotSupported() throws Exception {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder().commonName("test").build();
+		var password = SecretKeyFactory.getInstance("PBEWithSHA1AndDESede").generateSecret(new PBEKeySpec("secret".toCharArray()));
+		var cipher = Cipher.getInstance("PBEWithSHA1AndDESede");
+		cipher.init(Cipher.ENCRYPT_MODE, password, new PBEParameterSpec(new byte[8], 1000));
+		var encryptedKey = new EncryptedPrivateKeyInfo(cipher.getParameters(), cipher.doFinal(heldCert.keyPair().getPrivate().getEncoded()));
+		var pem = "-----BEGIN ENCRYPTED PRIVATE KEY-----\n" + Base64.getMimeEncoder().encodeToString(encryptedKey.getEncoded()) + "\n-----END ENCRYPTED PRIVATE KEY-----\n";
+
+		// act
+
+		var thrown = catchThrowable(() -> CertificateUtils.parsePemPrivateKey(pem));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("Encrypted private keys are not supported");
 	}
 }
