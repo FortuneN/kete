@@ -2,6 +2,13 @@ package io.github.fortunen.kete.unittests.destinationconfigs.azureeventhubsdesti
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +16,11 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.azure.core.amqp.AmqpRetryOptions;
+import com.azure.identity.ManagedIdentityCredential;
+import com.azure.messaging.eventhubs.EventHubClientBuilder;
 
 import io.github.fortunen.kete.destinations.azureeventhubs.AzureEventHubsDestinationConfig;
 
@@ -654,5 +666,253 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getConnectionString()).isEqualTo(VALID_CONNECTION_STRING_WITH_ENTITY);
+	}
+
+	// =========================================================================
+	// Settings Handed To The Event Hubs Client
+	// =========================================================================
+
+	@Test
+	public void shouldConnectToEntityOfConnectionString() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING_WITH_ENTITY);
+			verify(builder, never()).retryOptions(any());
+			verify(builder, never()).customEndpointAddress(any());
+		}
+	}
+
+	@Test
+	public void shouldConnectToConfiguredEventHub() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("connection-string", VALID_CONNECTION_STRING);
+			map.put("event-hub", "my-event-hub");
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING, "my-event-hub");
+		}
+	}
+
+	@Test
+	public void shouldApplyTimeoutAndCustomEndpoint() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("timeout-seconds", 5);
+			map.put("custom-endpoint-address", "https://emulator:5671");
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			var retryOptions = ArgumentCaptor.forClass(AmqpRetryOptions.class);
+			verify(builder).retryOptions(retryOptions.capture());
+			verify(builder).customEndpointAddress("https://emulator:5671");
+			assertThat(retryOptions.getValue().getTryTimeout()).isEqualTo(Duration.ofSeconds(5));
+		}
+	}
+
+	// =========================================================================
+	// Authentication Type
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithConnectionString() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("authentication-type", "connection-string");
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING_WITH_ENTITY);
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithConnectionStringForConfiguredEventHub() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("authentication-type", "connection-string");
+			map.put("connection-string", VALID_CONNECTION_STRING);
+			map.put("event-hub", "my-event-hub");
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING, "my-event-hub");
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithManagedIdentity() {
+
+		try (var builders = mockConstruction(EventHubClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.remove("connection-string");
+			map.put("authentication-type", "managed-identity");
+			map.put("fully-qualified-namespace", "my-namespace.servicebus.windows.net");
+			map.put("event-hub", "my-event-hub");
+
+			var config = new AzureEventHubsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).credential(eq("my-namespace.servicebus.windows.net"), eq("my-event-hub"), any(ManagedIdentityCredential.class));
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenConnectionStringIsSetForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureEventHubsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'connection-string' cannot be set when 'authentication-type' is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenNamespaceIsMissingForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "managed-identity");
+		map.put("event-hub", "my-event-hub");
+
+		var config = new AzureEventHubsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("fully-qualified-namespace is required when authentication-type is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenEventHubIsMissingForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "managed-identity");
+		map.put("fully-qualified-namespace", "my-namespace.servicebus.windows.net");
+
+		var config = new AzureEventHubsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'event-hub' is required when authentication-type is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnsupported() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "sas");
+
+		var config = new AzureEventHubsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: connection-string, managed-identity, default-azure-credential");
 	}
 }

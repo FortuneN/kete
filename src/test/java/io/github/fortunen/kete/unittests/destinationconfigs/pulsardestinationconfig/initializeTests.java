@@ -2,13 +2,22 @@ package io.github.fortunen.kete.unittests.destinationconfigs.pulsardestinationco
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
 
+import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.pulsar.client.impl.ClientBuilderImpl;
+import org.apache.pulsar.client.impl.auth.AuthenticationToken;
 import org.junit.jupiter.api.Test;
 
+import io.github.fortunen.kete.OAuthMaterial.OAuthMaterialBuilder;
+import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.destinations.pulsar.PulsarDestinationConfig;
 
 public class initializeTests {
@@ -690,5 +699,159 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getToken()).isEqualTo("eyJhbGciOiJIUzI1NiJ9.test");
+	}
+
+	// =========================================================================
+	// Client Builder
+	// =========================================================================
+
+	@Test
+	public void shouldPassConfiguredTimeoutsToTheClient() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "events",
+			"operation-timeout-seconds", "7",
+			"connection-timeout-seconds", "8",
+			"keep-alive-interval-seconds", "9"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var clientConfiguration = ((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData();
+		assertThat(clientConfiguration.getOperationTimeoutMs()).isEqualTo(7000);
+		assertThat(clientConfiguration.getConnectionTimeoutMs()).isEqualTo(8000);
+		assertThat(clientConfiguration.getKeepAliveIntervalSeconds()).isEqualTo(9);
+	}
+
+	@Test
+	public void shouldPassTrustStoreToTheClientWithoutKeyStore() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar+ssl://localhost:6651",
+			"topic", "events",
+			"tls.enabled", "true",
+			"tls.verify-hostname", "true",
+			"tls.trust-store.type", "PKCS12",
+			"tls.trust-store.password", "changeit"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var clientConfiguration = ((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData();
+		assertThat(clientConfiguration.isUseKeyStoreTls()).isTrue();
+		assertThat(clientConfiguration.isTlsHostnameVerificationEnable()).isTrue();
+		assertThat(clientConfiguration.getTlsTrustStoreType()).isEqualTo("PKCS12");
+		assertThat(clientConfiguration.getTlsTrustStorePath()).isEqualTo(config.getTls().getTrustStoreFilePath());
+		assertThat(clientConfiguration.getTlsTrustStorePassword()).isEqualTo("changeit");
+		assertThat(clientConfiguration.getTlsKeyStorePath()).isNull();
+	}
+
+	@Test
+	public void shouldPassKeyStoreToTheClientWhenConfigured() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar+ssl://localhost:6651",
+			"topic", "events",
+			"tls.enabled", "true",
+			"tls.key-store.type", "PKCS12",
+			"tls.key-store.password", "changeit"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var clientConfiguration = ((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData();
+		assertThat(clientConfiguration.isTlsHostnameVerificationEnable()).isFalse();
+		assertThat(clientConfiguration.getTlsKeyStoreType()).isEqualTo("PKCS12");
+		assertThat(clientConfiguration.getTlsKeyStorePath()).isEqualTo(config.getTls().getKeyStoreFilePath());
+		assertThat(clientConfiguration.getTlsKeyStorePassword()).isEqualTo("changeit");
+	}
+
+	// =========================================================================
+	// OAuth
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithTheOAuthToken() throws Exception {
+
+		// arrange
+
+		var oauth = mock(OAuthMaterial.class);
+		var oauthBuilder = mock(OAuthMaterialBuilder.class, RETURNS_SELF);
+		var config = new PulsarDestinationConfig();
+
+		when(oauth.isEnabled()).thenReturn(true);
+		when(oauthBuilder.build()).thenReturn(oauth);
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "events",
+			"authentication-type", "oauth"
+		)));
+
+		// act
+
+		try (var oauthMaterial = mockStatic(OAuthMaterial.class)) {
+			oauthMaterial.when(OAuthMaterial::builder).thenReturn(oauthBuilder);
+			config.initialize();
+		}
+
+		// assert
+
+		var authentication = ((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData().getAuthentication();
+		assertThat(authentication).isInstanceOf(AuthenticationToken.class);
+
+		for (var token : List.of("token-1", "token-2")) {
+			when(oauth.getAccessToken()).thenReturn(new BearerAccessToken(token));
+			assertThat(authentication.getAuthData().getCommandData()).isEqualTo(token);
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenOAuthIsNotConfigured() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "events",
+			"authentication-type", "oauth"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("oauth configuration is required when authentication-type is 'oauth'");
 	}
 }

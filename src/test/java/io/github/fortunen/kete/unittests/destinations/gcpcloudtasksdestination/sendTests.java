@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -17,12 +18,16 @@ import org.mockito.ArgumentCaptor;
 
 import com.google.cloud.tasks.v2.CloudTasksGrpc;
 import com.google.cloud.tasks.v2.CreateTaskRequest;
+import com.google.cloud.tasks.v2.Task;
 
 import io.github.fortunen.kete.Constants;
 import io.grpc.ClientInterceptor;
+import io.grpc.ManagedChannel;
+import io.grpc.Status;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.destinations.gcpcloudtasks.GcpCloudTasksDestination;
 import io.github.fortunen.kete.destinations.gcpcloudtasks.GcpCloudTasksDestinationConfig;
+import io.github.fortunen.kete.testutils.RecordingClientCall;
 import io.github.fortunen.kete.utils.ValidationUtils;
 
 public class sendTests {
@@ -85,5 +90,40 @@ public class sendTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	public void shouldCreateTaskInTemplatedQueue() {
+
+		// arrange
+
+		var channel = mock(ManagedChannel.class);
+		var call = new RecordingClientCall<CreateTaskRequest, Task>(Status.OK, Task.getDefaultInstance());
+		when(channel.newCall(any(), any())).thenAnswer(invocation -> call);
+
+		var destination = new GcpCloudTasksDestination();
+		destination.setConfig(mock(GcpCloudTasksDestinationConfig.class));
+		destination.setStub(CloudTasksGrpc.newBlockingStub(channel));
+		destination.setQueue("events-${realmLowerCase}");
+		destination.setQueueTemplated(true);
+		destination.setTargetUrl("https://example.com/handler");
+		destination.setHttpMethod("PUT");
+		destination.setParentPathPrefix("projects/my-project/locations/us-central1/queues/");
+		destination.setCustomHeadersEntrySet(Map.of("tenant", "acme").entrySet());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-002", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var httpRequest = call.getRequest().getTask().getHttpRequest();
+		assertThat(httpRequest.getBody().toByteArray()).isEqualTo(body);
+		assertThat(httpRequest.getHeadersMap()).containsEntry("tenant", "acme");
+		assertThat(call.getRequest().getParent()).isEqualTo("projects/my-project/locations/us-central1/queues/events-my-realm");
+		assertThat(call.header("x-goog-request-params")).isEqualTo("parent=projects/my-project/locations/us-central1/queues/events-my-realm");
 	}
 }

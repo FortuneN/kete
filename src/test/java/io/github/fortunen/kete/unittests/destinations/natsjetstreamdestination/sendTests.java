@@ -2,11 +2,12 @@ package io.github.fortunen.kete.unittests.destinations.natsjetstreamdestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -54,7 +55,7 @@ public class sendTests {
 
 		// assert
 
-		verify(jetStream).publish(any(NatsMessage.class));
+		verify(jetStream).publish(argThat((NatsMessage published) -> published.getSubject().equals("test-subject") && Arrays.equals(published.getData(), body)));
 	}
 
 	@Test
@@ -77,7 +78,7 @@ public class sendTests {
 
 		// assert
 
-		verify(jetStream).publish(any(NatsMessage.class));
+		verify(jetStream).publish(argThat((NatsMessage published) -> published.getSubject().equals("events.my-realm") && Arrays.equals(published.getData(), body)));
 	}
 
 	@Test

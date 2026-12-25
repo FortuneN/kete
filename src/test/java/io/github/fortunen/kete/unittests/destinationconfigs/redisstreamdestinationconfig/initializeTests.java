@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.redisstream.RedisStreamDestinationConfig;
 import io.lettuce.core.ClientOptions;
+import io.lettuce.core.codec.StringCodec;
+import io.lettuce.core.protocol.CommandArgs;
 
 public class initializeTests {
 
@@ -969,5 +971,33 @@ public class initializeTests {
 		assertThat(config.getCommandTimeoutSeconds()).isEqualTo(90);
 		assertThat(config.getMaxLen()).isEqualTo(5000);
 		assertThat(config.isApproximateTrimming()).isFalse();
+	}
+
+	@Test
+	public void shouldTrimApproximatelyOnlyWhenAsked() {
+
+		for (var approximate : new boolean[] { true, false }) {
+
+			// arrange
+
+			var config = new RedisStreamDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "redis-stream",
+				"host", "localhost",
+				"stream", "events",
+				"max-len", "1000",
+				"approximate-trimming", String.valueOf(approximate)
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var arguments = new CommandArgs<>(StringCodec.UTF8);
+			config.getStaticXAddArgs().build(arguments);
+			assertThat(arguments.toCommandString()).startsWith(approximate ? "MAXLEN ~ 1000" : "MAXLEN 1000");
+		}
 	}
 }

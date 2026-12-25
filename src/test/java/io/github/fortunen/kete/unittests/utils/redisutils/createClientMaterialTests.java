@@ -131,4 +131,63 @@ public class createClientMaterialTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("commandTimeoutSeconds must be non-negative");
 	}
+
+	@Test
+	public void shouldSelectTheDatabaseInSentinelMode() {
+
+		// arrange
+
+		var settings = new RedisUtils.Settings("", 6379, 2, true, "", "", "kete", 7, 3);
+
+		// act
+
+		var material = RedisUtils.createSentinel(settings, "mymaster", "s1.example", tlsDisabled());
+
+		// assert
+
+		assertThat(material.redisUri().getDatabase()).isEqualTo(2);
+	}
+
+	@Test
+	public void shouldLimitConnectingToAClusterToTheConnectionTimeout() {
+
+		// arrange
+
+		var withTimeout = new RedisUtils.Settings("", 7000, 0, false, "", "", "kete", 7, 3);
+		var withoutTimeout = new RedisUtils.Settings("", 7000, 0, false, "", "", "kete", 7, 0);
+
+		// act
+
+		var limited = RedisUtils.createCluster(withTimeout, "n1.example", tlsDisabled());
+		var standard = RedisUtils.createCluster(withoutTimeout, "n1.example", tlsDisabled());
+
+		// assert
+
+		assertThat(limited.clusterClientOptions().getSocketOptions().getConnectTimeout()).isEqualTo(Duration.ofSeconds(3));
+		assertThat(standard.clusterClientOptions().getSocketOptions().getConnectTimeout()).isEqualTo(Duration.ofSeconds(10));
+	}
+
+	@Test
+	public void shouldUseTheTlsMaterialInEveryMode() {
+
+		// arrange
+
+		var settings = settings("redis.example", 6379, "", "");
+		var tls = TlsMaterial.builder().withEnabled(true).build();
+
+		// act
+
+		var cluster = RedisUtils.createCluster(settings, "n1.example", tls);
+		var standalone = RedisUtils.createStandalone(settings, tls);
+		var sentinel = RedisUtils.createSentinel(settings, "mymaster", "s1.example", tls);
+
+		// assert
+
+		assertThat(standalone.redisUri().isSsl()).isTrue();
+		assertThat(sentinel.redisUri().isSsl()).isTrue();
+		assertThat(cluster.clusterNodeUris().get(0).isSsl()).isTrue();
+		assertThat(standalone.clientOptions().getSslOptions()).isNotSameAs(ClientOptions.DEFAULT_SSL_OPTIONS);
+		assertThat(sentinel.clientOptions().getSslOptions()).isNotSameAs(ClientOptions.DEFAULT_SSL_OPTIONS);
+		assertThat(cluster.clusterClientOptions().getSslOptions()).isNotSameAs(ClientOptions.DEFAULT_SSL_OPTIONS);
+	}
 }

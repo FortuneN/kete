@@ -11,6 +11,7 @@ import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.NatsAuthMaterial;
+import io.nats.client.NKey;
 import io.nats.client.Options;
 
 class applyToTests {
@@ -78,7 +79,8 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
+		assertThat(options.getUsernameChars()).isEqualTo("testuser".toCharArray());
+		assertThat(options.getPasswordChars()).isEqualTo("testpass".toCharArray());
 	}
 
 	@Test
@@ -102,11 +104,11 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
+		assertThat(options.getTokenChars()).isEqualTo("my-secret-token".toCharArray());
 	}
 
 	@Test
-	void shouldApplyNKey() {
+	void shouldApplyNKey() throws Exception {
 
 		// arrange
 
@@ -126,8 +128,10 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
-		assertThat(options.getAuthHandler()).isNotNull();
+		var nonce = "server nonce".getBytes(StandardCharsets.UTF_8);
+		var publicKey = options.getAuthHandler().getID();
+		assertThat(publicKey).isEqualTo(NKey.fromSeed("SUACSSL3UAHUDXKFSNVUZRF5UHPMWZ6BFDTJ7M6USDXIEDNPPQYYYCU3VY".toCharArray()).getPublicKey());
+		assertThat(NKey.fromPublicKey(publicKey).verify(nonce, options.getAuthHandler().sign(nonce))).isTrue();
 	}
 
 	@Test

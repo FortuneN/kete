@@ -786,4 +786,61 @@ public class initializeTests {
 
 		assertThat(config.getTls().isEnabled()).isTrue();
 	}
+
+	// =========================================================================
+	// Connect Headers
+	// =========================================================================
+
+	@Test
+	public void shouldBuildConnectHeaders() {
+
+		// arrange
+
+		var config = new StompDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "stomp",
+			"host", "localhost",
+			"destination", "/queue/events",
+			"username", "alice",
+			"password", "secret",
+			"virtual-host", "/production",
+			"heart-beat-outgoing-seconds", "10",
+			"heart-beat-incoming-seconds", "20"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectHeaders()).containsOnly(
+			Map.entry("login", "alice"),
+			Map.entry("passcode", "secret"),
+			Map.entry("host", "/production"),
+			Map.entry("accept-version", "1.1,1.2"),
+			Map.entry("heart-beat", "10000,20000"));
+	}
+
+	@Test
+	public void shouldLeaveBlankConnectHeadersOut() {
+
+		// arrange
+
+		var config = new StompDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "stomp",
+			"host", "localhost",
+			"destination", "/queue/events",
+			"virtual-host", " "
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectHeaders()).containsOnlyKeys("accept-version", "heart-beat");
+	}
 }

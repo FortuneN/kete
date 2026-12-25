@@ -2,8 +2,12 @@ package io.github.fortunen.kete.unittests.utils.certificateutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.utils.CertificateUtils;
+import java.security.cert.X509Certificate;
+import javax.security.auth.x500.X500Principal;
 import okhttp3.tls.HeldCertificate;
 import org.junit.jupiter.api.Test;
 
@@ -84,20 +88,18 @@ public class extractCommonNameTests {
 	@Test
 	public void shouldReturnNullWhenNoCnPresent() {
 
-		// arrange — certificate with organization unit only, no CN
+		// arrange
 
-		var cert = new HeldCertificate.Builder()
-			.addSubjectAlternativeName("dns:example.com")
-			.build();
+		var certificate = mock(X509Certificate.class);
+		when(certificate.getSubjectX500Principal()).thenReturn(new X500Principal("OU=Events, O=Example"));
 
 		// act
 
-		var result = CertificateUtils.extractCommonName(cert.certificate());
+		var result = CertificateUtils.extractCommonName(certificate);
 
-		// assert — HeldCertificate without commonName() sets CN to hostname or empty
-		// We just verify the method doesn't throw and returns a String or null
+		// assert
 
-		assertThat(result).isNotNull(); // HeldCertificate always sets a CN
+		assertThat(result).isNull();
 	}
 
 	@Test

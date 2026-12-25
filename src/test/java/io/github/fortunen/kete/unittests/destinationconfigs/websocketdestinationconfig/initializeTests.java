@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.net.ssl.SSLSocket;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.java_websocket.protocols.IProtocol;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.websocket.WebSocketDestinationConfig;
@@ -704,5 +706,88 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("port must be between 1 and 65535");
+	}
+
+	@Test
+	public void shouldTakeThePortFromTheUrl() {
+
+		// arrange
+
+		var ports = Map.of(
+			"ws://localhost/events", 80,
+			"ws://localhost:8080/events", 8080,
+			"wss://localhost/events", 443,
+			"wss://localhost:8443/events", 8443);
+
+		ports.forEach((url, port) -> {
+
+			var config = new WebSocketDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of("kind", "websocket", "url", url)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			assertThat(config.getPort()).as(url).isEqualTo(port);
+		});
+	}
+
+	@Test
+	public void shouldOfferTheConfiguredSubprotocols() {
+
+		// arrange
+
+		var config = new WebSocketDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of("kind", "websocket", "host", "localhost", "subprotocol", "kete.v2, ,kete.v1")));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getDraft().getKnownProtocols()).extracting(IProtocol::getProvidedProtocol).containsExactly("kete.v2", "kete.v1");
+	}
+
+	@Test
+	public void shouldNotCreateDraftWithoutSubprotocol() {
+
+		// arrange
+
+		var config = new WebSocketDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of("kind", "websocket", "host", "localhost")));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getDraft()).isNull();
+	}
+
+	@Test
+	public void shouldVerifyTheHostnameOfTlsSocketsOnlyWhenAsked() throws Exception {
+
+		// arrange
+
+		var verifying = new WebSocketDestinationConfig();
+		var trusting = new WebSocketDestinationConfig();
+		verifying.setConfiguration(new MapConfiguration(Map.of("kind", "websocket", "host", "localhost", "tls.enabled", "true", "tls.verify-hostname", "true")));
+		trusting.setConfiguration(new MapConfiguration(Map.of("kind", "websocket", "host", "localhost", "tls.enabled", "true", "tls.verify-hostname", "false")));
+
+		// act
+
+		verifying.initialize();
+		trusting.initialize();
+
+		// assert
+
+		try (var verifyingSocket = (SSLSocket) verifying.getSocketFactory().createSocket(); var trustingSocket = (SSLSocket) trusting.getSocketFactory().createSocket()) {
+			assertThat(verifyingSocket.getSSLParameters().getEndpointIdentificationAlgorithm()).isEqualTo("HTTPS");
+			assertThat(trustingSocket.getSSLParameters().getEndpointIdentificationAlgorithm()).isNull();
+		}
 	}
 }

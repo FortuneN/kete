@@ -136,4 +136,20 @@ public class parsePemPrivateKeyTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("pemContent is required");
 	}
+
+	@Test
+	public void shouldParsePkcs1PrivateKey() {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder().commonName("test").rsa2048().build();
+
+		// act
+
+		var result = CertificateUtils.parsePemPrivateKey(heldCert.privateKeyPkcs1Pem());
+
+		// assert
+
+		assertThat(result).isEqualTo(heldCert.keyPair().getPrivate());
+	}
 }

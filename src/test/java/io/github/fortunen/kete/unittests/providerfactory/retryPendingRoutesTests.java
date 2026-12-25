@@ -4,23 +4,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.junit.jupiter.api.Test;
+import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.KeycloakTransactionManager;
 
 import io.github.fortunen.kete.Configuration;
+import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Matcher;
 import io.github.fortunen.kete.ProviderFactory;
 import io.github.fortunen.kete.Route;
 import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.SerializerRoutes;
+import io.github.fortunen.kete.utils.MetricsUtils;
 
-class retryPendingRoutesTests {
+class retryPendingRoutesTests extends TestBase {
 
 	@Test
 	@SuppressWarnings("unchecked")
@@ -137,5 +143,58 @@ class retryPendingRoutesTests {
 		// cleanup
 
 		factory.close();
+	}
+
+	@Test
+	void shouldPublishMetricsOfRouteThatComesUp() {
+
+		// arrange
+
+		MetricsUtils.configure(true);
+		factory.getUnrecoverableRoutes().set(1);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(mock(Serializer.class), List.of(mock(Route.class))) });
+
+		var lateRoute = createRoute("late-route", mock(Serializer.class));
+		when(lateRoute.getDestinationPool().getNumIdle()).thenReturn(4);
+		when(lateRoute.getInFlight()).thenReturn(new AtomicInteger(6));
+		var downRoute = createRoute("down-route", mock(Serializer.class));
+		doThrow(new IllegalStateException("connection refused")).when(downRoute).initializeDestinations();
+		factory.getPendingRoutes().addAll(List.of(lateRoute, downRoute));
+
+		// act
+
+		factory.retryPendingRoutes();
+
+		// assert
+
+		assertThat(getGauge(".routes.active")).isEqualTo(2);
+		assertThat(getGauge(".routes.failed")).isEqualTo(2);
+		assertThat(getGauge(".pool.idle", "route", "late-route")).isEqualTo(4);
+		assertThat(getGauge(".events.inflight", "route", "late-route")).isEqualTo(6);
+	}
+
+	@Test
+	void shouldRegisterRealmsOfRouteThatComesUp() {
+
+		// arrange
+
+		var acceptedRealm = createRealm("master", "jboss-logging");
+		var otherRealm = createRealm("other-realm", "jboss-logging");
+		var session = createSession(acceptedRealm, otherRealm);
+		when(session.getTransactionManager()).thenReturn(mock(KeycloakTransactionManager.class));
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		when(sessionFactory.create()).thenReturn(session);
+		factory.postInit(sessionFactory);
+		factory.getPendingRoutes().add(createRoute("late-route", mock(Serializer.class)));
+
+		// act
+
+		factory.retryPendingRoutes();
+
+		// assert
+
+		verify(acceptedRealm).setEventsEnabled(true);
+		verify(acceptedRealm).setEventsListeners(Set.of("jboss-logging", Constants.ID));
+		verify(otherRealm, never()).setEventsEnabled(true);
 	}
 }

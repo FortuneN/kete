@@ -7,11 +7,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -115,7 +117,7 @@ public class sendTests {
 
 		// assert
 
-		assertThat(thrown).isNotNull();
+		assertThat(thrown).isInstanceOf(IOException.class).hasMessage("HTTP 500 : Internal Server Error");
 	}
 
 	@Test
@@ -128,5 +130,80 @@ public class sendTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
+	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void shouldAcceptOnly2xxStatuses() throws Exception {
+
+		// arrange
+
+		var httpClient = mock(HttpClient.class);
+		var httpResponse = mock(HttpResponse.class);
+		when(httpResponse.body()).thenReturn("answer");
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
+
+		destination.setConfig(mock(SoapDestinationConfig.class));
+		destination.setHttpClient(httpClient);
+		destination.setUrl("http://localhost:8080/ws");
+		destination.setUrlTemplated(false);
+		destination.setTimeout(Duration.ofSeconds(5));
+		destination.setOauthEnabled(false);
+		destination.setAuthHeaderName(null);
+		destination.setSoapAction(null);
+		destination.setSoapContentType("text/xml");
+		destination.setCustomHeaders(Set.of());
+
+		var message = new EventMessage("test-realm", "evt-001", new byte[] { 1 }, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		Map.of(200, true, 204, true, 299, true, 300, false, 404, false).forEach((status, accepted) -> {
+
+			when(httpResponse.statusCode()).thenReturn(status);
+
+			// act
+
+			var thrown = catchThrowable(() -> destination.doSend(message));
+
+			// assert
+
+			if (accepted) {
+				assertThat(thrown).as("status " + status).isNull();
+			} else {
+				assertThat(thrown).isInstanceOf(IOException.class).hasMessage("HTTP " + status + " : answer");
+			}
+		});
+	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void shouldSendToTheTemplatedUrl() throws Exception {
+
+		// arrange
+
+		var httpClient = mock(HttpClient.class);
+		var httpResponse = mock(HttpResponse.class);
+		when(httpResponse.statusCode()).thenReturn(200);
+		when(httpClient.send(any(HttpRequest.class), any(HttpResponse.BodyHandler.class))).thenReturn(httpResponse);
+
+		destination.setConfig(mock(SoapDestinationConfig.class));
+		destination.setHttpClient(httpClient);
+		destination.setUrl("http://localhost:8080/${realmLowerCase}/ws");
+		destination.setUrlTemplated(true);
+		destination.setTimeout(Duration.ofSeconds(5));
+		destination.setOauthEnabled(false);
+		destination.setAuthHeaderName(null);
+		destination.setSoapAction(null);
+		destination.setSoapContentType("text/xml");
+		destination.setCustomHeaders(Set.of());
+
+		// act
+
+		destination.doSend(new EventMessage("my-realm", "evt-001", new byte[] { 1 }, "LOGIN", "application/json", null, Constants.EVENT, null, null));
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(HttpRequest.class);
+		verify(httpClient).send(captor.capture(), any(HttpResponse.BodyHandler.class));
+		assertThat(captor.getValue().uri().toString()).isEqualTo("http://localhost:8080/my-realm/ws");
 	}
 }

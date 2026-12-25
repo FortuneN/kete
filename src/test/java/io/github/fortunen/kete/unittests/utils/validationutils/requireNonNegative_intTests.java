@@ -193,4 +193,18 @@ public class requireNonNegative_intTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("Must be non-negative");
 	}
+
+	@Test
+	public void shouldReturnValueFromZeroUpwardsWithSupplier() {
+
+		// act
+
+		var zero = ValidationUtils.requireNonNegative(0, () -> new IllegalStateException("Custom error"));
+		var positive = ValidationUtils.requireNonNegative(42, () -> new IllegalStateException("Custom error"));
+
+		// assert
+
+		assertThat(zero).isEqualTo(0);
+		assertThat(positive).isEqualTo(42);
+	}
 }

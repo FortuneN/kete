@@ -99,4 +99,30 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 	}
+
+	@Test
+	public void shouldPutRecordWithTemplatedPartitionKey() {
+
+		// arrange
+
+		var kinesisClient = mock(KinesisClient.class);
+		destination.setKinesisClient(kinesisClient);
+		destination.setStream("my-stream");
+		destination.setPartitionKey("${realmLowerCase}-${eventTypeLowerCase}");
+		destination.setStreamTemplated(false);
+		destination.setPartitionKeyTemplated(true);
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGOUT", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(PutRecordRequest.class);
+		verify(kinesisClient).putRecord(captor.capture());
+		assertThat(captor.getValue().partitionKey()).isEqualTo("my-realm-logout");
+	}
 }

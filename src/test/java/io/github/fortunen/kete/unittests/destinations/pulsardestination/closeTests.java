@@ -1,5 +1,6 @@
 package io.github.fortunen.kete.unittests.destinations.pulsardestination;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -58,5 +59,26 @@ public class closeTests {
 		// act & assert — should not throw
 
 		destination.close();
+	}
+
+	@Test
+	public void shouldCloseTheProducersOfTemplatedTopics() throws Exception {
+
+		// arrange
+
+		var first = mock(Producer.class);
+		var second = mock(Producer.class);
+		destination.getProducerCache().put("events-one", first);
+		destination.getProducerCache().put("events-two", second);
+
+		// act
+
+		destination.close();
+
+		// assert
+
+		verify(first).close();
+		verify(second).close();
+		assertThat(destination.getProducerCache()).isEmpty();
 	}
 }

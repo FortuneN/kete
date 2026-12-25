@@ -84,4 +84,16 @@ public class toElementNameTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("name is required");
 	}
+
+	@Test
+	public void shouldKeepTheFirstAndLastLetterAndDigit() {
+
+		// act
+
+		var result = XmlUtils.toElementName("AZaz09");
+
+		// assert
+
+		assertThat(result).isEqualTo("AZaz09");
+	}
 }

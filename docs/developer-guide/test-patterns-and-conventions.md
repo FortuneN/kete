@@ -1278,7 +1278,7 @@ public void shouldSerializeAndDeserializeEventWithAllFields() {
 
 1. Create the real `Destination` instance (e.g., `new NatsDestination()`)
 2. Inject a **mock transport client** via the Lombok-generated setter (e.g., `destination.setConnection(mock(Connection.class))`)
-3. Set fields directly to skip `doInitialize()` (which would attempt real IO)
+3. Set fields directly to skip `doInitialize()` (which would attempt real IO); only `initializeTests` calls it, with the client library, its builder or its socket mocked
 4. Mock the config to return `null` for content encoding/transfer encoding (unless testing those)
 5. Call `send(message)` and verify the mock client received the correct API calls
 
@@ -1288,8 +1288,8 @@ public void shouldSerializeAndDeserializeEventWithAllFields() {
 unittests/destinations/<destination>/
     sendTests.java       ← tests send() → doSend() (message building, headers, template substitution, payload encoding)
     closeTests.java      ← tests close() (verifies client cleanup on mocks)
-    isHealthyTests.java  ← tests isHealthy() for destinations with a connection-state probe
-    initializeTests.java ← tests the start-up check with a mocked client (AWS EventBridge and Pulsar)
+    isHealthyTests.java  ← tests isHealthy()
+    initializeTests.java ← tests doInitialize() with the client library mocked: how the client is built, the start-up check and its failures
 ```
 
 **NEVER in these tests:**

@@ -123,4 +123,25 @@ public class shutdown_TimeoutTests {
 
 		assertThat(executor.isTerminated()).isTrue();
 	}
+
+	@Test
+	public void shouldForceShutdownAndStayInterruptedWhenInterruptedWhileWaiting() {
+
+		// arrange
+
+		ExecutorService executor = ExecutorUtils.createService();
+
+		executor.submit(() -> new CountDownLatch(1).await(5, TimeUnit.SECONDS));
+
+		// act
+
+		Thread.currentThread().interrupt();
+		ExecutorUtils.shutdown(executor, 5, "interrupted executor");
+		var interrupted = Thread.interrupted();
+
+		// assert
+
+		assertThat(interrupted).isTrue();
+		assertThat(executor.isShutdown()).isTrue();
+	}
 }

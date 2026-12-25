@@ -2,14 +2,30 @@ package io.github.fortunen.kete.unittests.destinationconfigs.signalrdestinationc
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.microsoft.signalr.Action1;
+import com.microsoft.signalr.HttpHubConnectionBuilder;
+import com.microsoft.signalr.HubConnectionBuilder;
+import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
 import java.util.HashMap;
 import java.util.Map;
 
+import okhttp3.OkHttpClient;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
+import io.github.fortunen.kete.OAuthMaterial.OAuthMaterialBuilder;
+import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.destinations.signalr.SignalRDestinationConfig;
+import io.reactivex.rxjava3.core.Single;
 
 public class initializeTests {
 
@@ -508,5 +524,136 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getDestinationKind()).isEqualTo("websocket");
+	}
+
+	// =========================================================================
+	// Hub Connection Builder
+	// =========================================================================
+
+	@Test
+	public void shouldPassTokenHeadersAndTimeoutToTheHubConnection() {
+
+		// arrange
+
+		var builder = mock(HttpHubConnectionBuilder.class, RETURNS_SELF);
+		var config = new SignalRDestinationConfig();
+		config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of(
+			"kind", "signalr",
+			"url", "http://localhost/hub",
+			"timeout-seconds", "7",
+			"access-token", "token-1",
+			"headers.x-source", "keycloak"
+		))));
+
+		// act
+
+		initialize(config, builder);
+
+		// assert
+
+		verify(builder).withHeader("x-source", "keycloak");
+		verify(builder).withHandshakeResponseTimeout(7000);
+		verify(builder, never()).setHttpClientBuilderCallback(any());
+		assertThat(captureTokens(builder).blockingGet()).isEqualTo("token-1");
+	}
+
+	@Test
+	public void shouldNotSendAnAccessTokenWhenNoneIsConfigured() {
+
+		// arrange
+
+		var builder = mock(HttpHubConnectionBuilder.class, RETURNS_SELF);
+		var config = new SignalRDestinationConfig();
+		config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of("kind", "signalr", "url", "http://localhost/hub"))));
+
+		// act
+
+		initialize(config, builder);
+
+		// assert
+
+		verify(builder, never()).withAccessTokenProvider(any());
+	}
+
+	@Test
+	public void shouldAskOAuthForATokenOnEveryConnection() {
+
+		// arrange
+
+		var oauth = mock(OAuthMaterial.class);
+		var oauthBuilder = mock(OAuthMaterialBuilder.class, RETURNS_SELF);
+		var builder = mock(HttpHubConnectionBuilder.class, RETURNS_SELF);
+		var config = new SignalRDestinationConfig();
+
+		when(oauth.isEnabled()).thenReturn(true);
+		when(oauth.getAccessToken()).thenReturn(new BearerAccessToken("token-1"), new BearerAccessToken("token-2"));
+		when(oauthBuilder.build()).thenReturn(oauth);
+		config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of("kind", "signalr", "url", "http://localhost/hub", "access-token", "ignored"))));
+
+		// act
+
+		try (var oauthMaterial = mockStatic(OAuthMaterial.class)) {
+			oauthMaterial.when(OAuthMaterial::builder).thenReturn(oauthBuilder);
+			initialize(config, builder);
+		}
+
+		// assert
+
+		var tokens = captureTokens(builder);
+		assertThat(tokens.blockingGet()).isEqualTo("token-1");
+		assertThat(tokens.blockingGet()).isEqualTo("token-2");
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	public void shouldUseTheTlsMaterialAndSkipHostnameVerificationUnlessAsked() {
+
+		for (var verifyHostname : new boolean[] { true, false }) {
+
+			// arrange
+
+			var builder = mock(HttpHubConnectionBuilder.class, RETURNS_SELF);
+			var config = new SignalRDestinationConfig();
+			config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of(
+				"kind", "signalr",
+				"url", "https://localhost/hub",
+				"tls.enabled", "true",
+				"tls.verify-hostname", String.valueOf(verifyHostname)
+			))));
+
+			// act
+
+			initialize(config, builder);
+
+			// assert
+
+			var callbacks = ArgumentCaptor.forClass(Action1.class);
+			var httpClientBuilder = new OkHttpClient.Builder();
+			verify(builder).setHttpClientBuilderCallback(callbacks.capture());
+			callbacks.getValue().invoke(httpClientBuilder);
+
+			var httpClient = httpClientBuilder.build();
+			assertThat(httpClient.x509TrustManager()).isSameAs(config.getTls().getTrustManagerFactory().getTrustManagers()[0]);
+			assertThat(httpClient.hostnameVerifier() == new OkHttpClient().hostnameVerifier()).isEqualTo(verifyHostname);
+			assertThat(verifyHostname || httpClient.hostnameVerifier().verify("any.example", null)).isTrue();
+		}
+	}
+
+	private static void initialize(SignalRDestinationConfig config, HttpHubConnectionBuilder builder) {
+
+		try (var hubConnectionBuilder = mockStatic(HubConnectionBuilder.class)) {
+			hubConnectionBuilder.when(() -> HubConnectionBuilder.create(config.getConfiguration().getString("url"))).thenReturn(builder);
+			config.initialize();
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Single<String> captureTokens(HttpHubConnectionBuilder builder) {
+
+		var tokens = ArgumentCaptor.forClass(Single.class);
+
+		verify(builder).withAccessTokenProvider(tokens.capture());
+
+		return tokens.getValue();
 	}
 }

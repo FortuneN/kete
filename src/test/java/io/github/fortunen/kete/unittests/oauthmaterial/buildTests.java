@@ -1,6 +1,8 @@
 package io.github.fortunen.kete.unittests.oauthmaterial;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.OAuthMaterial.OAuthMode;
@@ -8,6 +10,10 @@ import java.net.URI;
 import java.util.HashMap;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.keycloak.models.ClientModel;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.RealmModel;
+import org.keycloak.models.RealmProvider;
 
 class buildTests {
 
@@ -161,5 +167,39 @@ class buildTests {
 		assertThat(oauth.requiresClientRegistration())
 			.as("Should still require registration")
 			.isTrue();
+	}
+
+	@Test
+	void shouldRegisterClientWhenKeycloakSessionIsProvided() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", "true");
+		map.put("mode", "internal");
+		map.put("realm", "test-realm");
+		var config = new MapConfiguration(map);
+
+		var session = mock(KeycloakSession.class);
+		var realmProvider = mock(RealmProvider.class);
+		var realmModel = mock(RealmModel.class);
+		var existingClient = mock(ClientModel.class);
+
+		when(session.realms()).thenReturn(realmProvider);
+		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
+		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(existingClient);
+		when(existingClient.getSecret()).thenReturn("stored-secret");
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(config)
+			.withKeycloakSession(session)
+			.build();
+
+		// assert
+
+		assertThat(oauth.isClientRegistered()).isTrue();
+		assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
 	}
 }

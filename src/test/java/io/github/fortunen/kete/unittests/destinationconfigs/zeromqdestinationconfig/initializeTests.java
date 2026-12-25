@@ -3,11 +3,16 @@ package io.github.fortunen.kete.unittests.destinationconfigs.zeromqdestinationco
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.zeromq.SocketType;
 
 import io.github.fortunen.kete.destinations.zeromq.ZeroMQDestinationConfig;
@@ -595,5 +600,285 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getEndpoint()).isEqualTo("tcp://localhost:5555");
+	}
+
+	// =========================================================================
+	// Send High Water Mark
+	// =========================================================================
+
+	@Test
+	public void shouldNotFlagSendHighWaterMarkWhenNotConfigured() {
+
+		// arrange
+
+		var config = new ZeroMQDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "zeromq",
+			"endpoint", "tcp://localhost:5555"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.isHasSendHighWaterMark()).isFalse();
+	}
+
+	@Test
+	public void shouldAcceptUnlimitedSendHighWaterMark() {
+
+		// arrange
+
+		var config = new ZeroMQDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "zeromq",
+			"endpoint", "tcp://localhost:5555",
+			"send-high-water-mark", 0
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.isHasSendHighWaterMark()).isTrue();
+		assertThat(config.getSendHighWaterMark()).isZero();
+	}
+
+	// =========================================================================
+	// Envelope
+	// =========================================================================
+
+	@Test
+	public void shouldThrowWhenEnvelopeIsSetForPushSocket() {
+
+		// arrange
+
+		var config = new ZeroMQDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "zeromq",
+			"endpoint", "tcp://localhost:5555",
+			"socket-type", "PUSH",
+			"envelope", "keycloak"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("envelope is only valid for socket-type: PUBLISH");
+	}
+
+	// =========================================================================
+	// CURVE (keys are the published test keys of libzmq's zmq_curve manual page)
+	// =========================================================================
+
+	private static final String SERVER_KEY_Z85 = "Yne@$w-vo<fVvi]a<NY6T1ed:M$fCG*[IaLV{hID";
+	private static final String PUBLIC_KEY_Z85 = "rq:rM>}U?@Lns47E1%kR.o@n%FcmmsL/@{H8]yf7";
+	private static final String SECRET_KEY_Z85 = "JTKVSB%%)wK0E.X)V>+}o?pNmC{O&4W4b!Ni{Lh6";
+
+	private static final byte[] SERVER_KEY = HexFormat.of().parseHex("BB88471D65E2659B30C55A5321CEBB5AAB2B70A398645C26DCA2B2FCB43FC518");
+	private static final byte[] PUBLIC_KEY = HexFormat.of().parseHex("54FCBA24E93249969316FB617C872BB0C1D1FF14800427C594CBFACF1BC2D652");
+	private static final byte[] SECRET_KEY = HexFormat.of().parseHex("8E0BDD697628B91D8F245587EE95C5B04D48963F79259877B49CD9063AEAD3B7");
+
+	@TempDir
+	Path directory;
+
+	private static ZeroMQDestinationConfig curveConfig(String loaderKind, Object serverKey, Object publicKey, Object secretKey) {
+
+		var configMap = new HashMap<String, Object>();
+		configMap.put("kind", "zeromq");
+		configMap.put("endpoint", "tcp://localhost:5555");
+		configMap.put("authentication-type", "curve");
+		configMap.put("curve.loader.kind", loaderKind);
+		configMap.put("curve.server-key", serverKey.toString());
+		configMap.put("curve.public-key", publicKey.toString());
+		configMap.put("curve.secret-key", secretKey.toString());
+
+		var config = new ZeroMQDestinationConfig();
+		config.setConfiguration(new MapConfiguration(configMap));
+
+		return config;
+	}
+
+	private static void assertPublishedKeys(ZeroMQDestinationConfig config) {
+		assertThat(config.isCurveEnabled()).isTrue();
+		assertThat(config.getCurveServerKey()).isEqualTo(SERVER_KEY);
+		assertThat(config.getCurvePublicKey()).isEqualTo(PUBLIC_KEY);
+		assertThat(config.getCurveSecretKey()).isEqualTo(SECRET_KEY);
+	}
+
+	@Test
+	public void shouldDecodeInlineCurveKeys() {
+
+		// arrange
+
+		var config = curveConfig("z85-inline", SERVER_KEY_Z85, PUBLIC_KEY_Z85, SECRET_KEY_Z85);
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertPublishedKeys(config);
+	}
+
+	@Test
+	public void shouldDecodeCurveKeysFromZ85Files() throws Exception {
+
+		// arrange
+
+		var serverKeyPath = Files.writeString(directory.resolve("server.key"), SERVER_KEY_Z85 + "\n");
+		var publicKeyPath = Files.writeString(directory.resolve("client.key"), PUBLIC_KEY_Z85 + "\r\n");
+		var secretKeyPath = Files.writeString(directory.resolve("client.key_secret"), SECRET_KEY_Z85);
+		var config = curveConfig("z85-file-path", serverKeyPath, publicKeyPath, secretKeyPath);
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertPublishedKeys(config);
+	}
+
+	@Test
+	public void shouldReadCurveKeysFromBinaryFiles() throws Exception {
+
+		// arrange
+
+		var serverKeyPath = Files.write(directory.resolve("server.key"), SERVER_KEY);
+		var publicKeyPath = Files.write(directory.resolve("client.key"), PUBLIC_KEY);
+		var secretKeyPath = Files.write(directory.resolve("client.key_secret"), SECRET_KEY);
+		var config = curveConfig("binary-file-path", serverKeyPath, publicKeyPath, secretKeyPath);
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertPublishedKeys(config);
+	}
+
+	@Test
+	public void shouldThrowWhenBinaryCurveKeyIsNot32Bytes() throws Exception {
+
+		var goodPath = Files.write(directory.resolve("good.key"), PUBLIC_KEY);
+		var shortPath = Files.write(directory.resolve("short.key"), new byte[31]);
+
+		for (var name : List.of("server-key", "public-key", "secret-key")) {
+
+			// arrange
+
+			var config = curveConfig("binary-file-path", goodPath, goodPath, goodPath);
+			config.getConfiguration().setProperty("curve." + name, shortPath.toString());
+
+			// act
+
+			var thrown = catchThrowable(() -> config.initialize());
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("curve." + name + " must be 32 bytes");
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenZ85KeyIsNot40Characters() {
+
+		for (var key : List.of(PUBLIC_KEY_Z85.substring(5), PUBLIC_KEY_Z85 + "00000")) {
+
+			// arrange
+
+			var config = curveConfig("z85-inline", SERVER_KEY_Z85, key, SECRET_KEY_Z85);
+
+			// act
+
+			var thrown = catchThrowable(() -> config.initialize());
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("Z85-encoded key must be exactly 40 characters, got " + key.length());
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenZ85KeyHasInvalidCharacter() {
+
+		// arrange
+
+		var config = curveConfig("z85-inline", SERVER_KEY_Z85, PUBLIC_KEY_Z85, SECRET_KEY_Z85.replace('!', '~'));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("Invalid Z85 character: ~");
+	}
+
+	@Test
+	public void shouldThrowWhenCurveKeyIsMissing() {
+
+		for (var loaderKind : List.of("z85-inline", "z85-file-path", "binary-file-path")) {
+			for (var name : List.of("server-key", "public-key", "secret-key")) {
+
+				// arrange
+
+				var config = curveConfig(loaderKind, SERVER_KEY_Z85, PUBLIC_KEY_Z85, SECRET_KEY_Z85);
+				config.getConfiguration().clearProperty("curve." + name);
+
+				// act
+
+				var thrown = catchThrowable(() -> config.initialize());
+
+				// assert
+
+				assertThat(thrown).as(loaderKind).isInstanceOf(IllegalStateException.class).hasMessage("curve." + name + " is required");
+			}
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenCurveLoaderKindIsUnknown() {
+
+		// arrange
+
+		var config = curveConfig("z85", SERVER_KEY_Z85, PUBLIC_KEY_Z85, SECRET_KEY_Z85);
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("curve.loader.kind must be one of: z85-inline, z85-file-path, binary-file-path");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnknown() {
+
+		// arrange
+
+		var config = curveConfig("z85-inline", SERVER_KEY_Z85, PUBLIC_KEY_Z85, SECRET_KEY_Z85);
+		config.getConfiguration().setProperty("authentication-type", "plain");
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("authentication-type must be one of: curve");
 	}
 }

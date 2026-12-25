@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import javax.net.ssl.SSLSocketFactory;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
@@ -1237,5 +1238,62 @@ public class initializeTests {
 		assertThat(config.getUrl()).isEqualTo("ssl://mqtt5.example.com:8885");
 		assertThat(config.getScheme()).isEqualTo("ssl://");
 		assertThat(config.getConnectOptions()).isNotNull();
+	}
+
+	// =========================================================================
+	// Connect Options
+	// =========================================================================
+
+	@Test
+	public void shouldApplySessionSettingsToConnectOptions() {
+
+		// arrange
+
+		var config = new Mqtt5DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "mqtt-5",
+			"host", "localhost",
+			"topic", "events",
+			"max-inflight", "50",
+			"clean-session", "false",
+			"keep-alive-interval-seconds", "15"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectOptions().getReceiveMaximum()).isEqualTo(50);
+		assertThat(config.getConnectOptions().isCleanStart()).isFalse();
+		assertThat(config.getConnectOptions().getKeepAliveInterval()).isEqualTo(15);
+	}
+
+	@Test
+	public void shouldApplyTlsToConnectOptions() {
+
+		for (var verifyHostname : new boolean[] { true, false }) {
+
+			// arrange
+
+			var config = new Mqtt5DestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "mqtt-5",
+				"host", "localhost",
+				"topic", "events",
+				"tls.enabled", "true",
+				"tls.verify-hostname", String.valueOf(verifyHostname)
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			assertThat(config.getConnectOptions().getSocketFactory()).isInstanceOf(SSLSocketFactory.class);
+			assertThat(config.getConnectOptions().isHttpsHostnameVerificationEnabled()).isEqualTo(verifyHostname);
+		}
 	}
 }

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
@@ -649,5 +651,40 @@ public class validateAuthenticationTypeCrossContaminationTests {
 		// assert
 
 		assertThat(thrown).isNull();
+	}
+
+	// =========================================================================
+	// Every authentication-type names the setting that does not belong to it
+	// =========================================================================
+
+	@Test
+	public void shouldNameEverySettingThatDoesNotBelongToTheAuthenticationType() {
+
+		// arrange
+
+		var keysAndFiles = List.of("access-key-id", "secret-access-key", "credentials-file-path", "credentials-file-text", "credentials-file-base64");
+		var foreignSettings = Map.of(
+			"access-key", List.of("credentials-file-path", "credentials-file-text", "credentials-file-base64"),
+			"environment-variables", keysAndFiles,
+			"instance-metadata", keysAndFiles,
+			"container-credentials", keysAndFiles,
+			"default-credentials-chain", keysAndFiles,
+			"web-identity-token", keysAndFiles,
+			"credentials-file-path", List.of("access-key-id", "secret-access-key", "credentials-file-text", "credentials-file-base64"),
+			"credentials-file-text", List.of("access-key-id", "secret-access-key", "credentials-file-path", "credentials-file-base64"),
+			"credentials-file-base64", List.of("access-key-id", "secret-access-key", "credentials-file-path", "credentials-file-text"));
+
+		foreignSettings.forEach((authenticationType, settings) -> settings.forEach(setting -> {
+
+			// act
+
+			var thrown = catchThrowable(() -> AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, new MapConfiguration(new HashMap<>(Map.of(setting, "value")))));
+
+			// assert
+
+			assertThat(thrown)
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessage("'" + setting + "' cannot be set when authentication-type is '" + authenticationType + "'");
+		}));
 	}
 }

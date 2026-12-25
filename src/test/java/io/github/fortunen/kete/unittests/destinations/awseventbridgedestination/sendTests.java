@@ -149,4 +149,69 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 	}
+
+	@Test
+	public void shouldPutEventsWithTemplatedSourceAndDetailType() {
+
+		// arrange
+
+		var eventBridgeClient = mock(EventBridgeClient.class);
+		when(eventBridgeClient.putEvents(any(PutEventsRequest.class))).thenReturn(PutEventsResponse.builder().failedEntryCount(0).build());
+		destination.setConfig(mock(AwsEventBridgeDestinationConfig.class));
+		destination.setEventBridgeClient(eventBridgeClient);
+		destination.setEventBus("my-bus");
+		destination.setSource("keycloak.${realmLowerCase}");
+		destination.setDetailType("keycloak-${eventTypeLowerCase}");
+		destination.setEventBusTemplated(false);
+		destination.setSourceTemplated(true);
+		destination.setDetailTypeTemplated(true);
+
+		var body = "{}".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGOUT", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(PutEventsRequest.class);
+		verify(eventBridgeClient).putEvents(captor.capture());
+		var entry = captor.getValue().entries().get(0);
+		assertThat(entry.source()).isEqualTo("keycloak.my-realm");
+		assertThat(entry.detailType()).isEqualTo("keycloak-logout");
+	}
+
+	@Test
+	public void shouldReportTheFailedEntryAndNotAnAcceptedOne() {
+
+		// arrange
+
+		var eventBridgeClient = mock(EventBridgeClient.class);
+		when(eventBridgeClient.putEvents(any(PutEventsRequest.class))).thenReturn(PutEventsResponse.builder()
+			.failedEntryCount(1)
+			.entries(
+				PutEventsResultEntry.builder().eventId("accepted").build(),
+				PutEventsResultEntry.builder().errorCode("InternalFailure").errorMessage("Try again").build())
+			.build());
+		destination.setConfig(mock(AwsEventBridgeDestinationConfig.class));
+		destination.setEventBridgeClient(eventBridgeClient);
+		destination.setEventBus("my-bus");
+		destination.setSource("kete");
+		destination.setDetailType("keycloak-event");
+		destination.setEventBusTemplated(false);
+		destination.setSourceTemplated(false);
+		destination.setDetailTypeTemplated(false);
+
+		var body = "{}".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-004", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		var thrown = catchThrowable(() -> destination.doSend(message));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IOException.class).hasMessage("EventBridge rejected the event : InternalFailure : Try again");
+	}
 }

@@ -194,4 +194,18 @@ public class requireNonNegative_longTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("Timestamp must be non-negative");
 	}
+
+	@Test
+	public void shouldReturnValueFromZeroUpwardsWithSupplier() {
+
+		// act
+
+		var zero = ValidationUtils.requireNonNegative(0L, () -> new IllegalStateException("Custom error"));
+		var positive = ValidationUtils.requireNonNegative(42L, () -> new IllegalStateException("Custom error"));
+
+		// assert
+
+		assertThat(zero).isEqualTo(0L);
+		assertThat(positive).isEqualTo(42L);
+	}
 }
