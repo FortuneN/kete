@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.security.interfaces.RSAKey;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,9 @@ public class generateCertificatesTests {
 		assertThatCode(() -> ca.certificate().verify(ca.keyPair().getPublic())).doesNotThrowAnyException();
 		assertThat(ca.certificatePem()).startsWith("-----BEGIN CERTIFICATE-----");
 		assertThat(ca.privateKeyPkcs8Pem()).startsWith("-----BEGIN PRIVATE KEY-----");
+		assertThat(((RSAKey) ca.certificate().getPublicKey()).getModulus().bitLength()).isEqualTo(2048);
+		assertThat(ca.certificate().getKeyUsage()).containsExactly(false, false, false, false, false, true, true, false, false);
+		assertThat(ca.certificate().getExtendedKeyUsage()).isNull();
 	}
 
 	@Test
@@ -44,6 +48,8 @@ public class generateCertificatesTests {
 		assertThat(server.certificate().getIssuerX500Principal()).isEqualTo(ca.certificate().getSubjectX500Principal());
 		assertThatCode(() -> server.certificate().verify(ca.keyPair().getPublic())).doesNotThrowAnyException();
 		assertThat(server.certificate().getBasicConstraints()).isEqualTo(-1);
+		assertThat(server.certificate().getKeyUsage()).containsExactly(true, false, true, false, false, false, false, false, false);
+		assertThat(server.certificate().getExtendedKeyUsage()).containsExactlyInAnyOrder("1.3.6.1.5.5.7.3.1", "1.3.6.1.5.5.7.3.2");
 
 		var names = server.certificate().getSubjectAlternativeNames().stream().map(entry -> entry.get(1).toString()).toList();
 		assertThat(names).containsExactlyInAnyOrder("localhost", "127.0.0.1", "broker.example");
@@ -82,5 +88,17 @@ public class generateCertificatesTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("issuer is required");
+	}
+
+	@Test
+	public void shouldRequireACommonName() {
+
+		// act
+
+		var thrown = catchThrowable(() -> CertificateUtils.generateCertificateAuthority(" "));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("commonName is required");
 	}
 }

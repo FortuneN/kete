@@ -197,4 +197,12 @@ public class tryParseDurationTests {
 
 		assertThat(ValidationUtils.tryParseDuration("pt1h")).hasValue(Duration.ofHours(1));
 	}
+
+	@Test
+	public void shouldReturnEmptyForUnknownUnit() {
+
+		// act & assert
+
+		assertThat(ValidationUtils.tryParseDuration("10x")).isEmpty();
+	}
 }

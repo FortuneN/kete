@@ -2,6 +2,12 @@ package io.github.fortunen.kete.unittests.destinationconfigs.azureeventgriddesti
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +15,11 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+
+import com.azure.core.credential.AzureKeyCredential;
+import com.azure.core.credential.TokenCredential;
+import com.azure.identity.ManagedIdentityCredential;
+import com.azure.messaging.eventgrid.EventGridPublisherClientBuilder;
 
 import io.github.fortunen.kete.destinations.azureeventgrid.AzureEventGridDestinationConfig;
 
@@ -919,5 +930,123 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
+	}
+
+	// =========================================================================
+	// Authentication Type
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithAccessKey() {
+
+		try (var builders = mockConstruction(EventGridPublisherClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("authentication-type", "access-key");
+
+			var config = new AzureEventGridDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).endpoint(VALID_ENDPOINT);
+			verify(builder).credential(any(AzureKeyCredential.class));
+			verify(builder, never()).credential(any(TokenCredential.class));
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithManagedIdentity() {
+
+		try (var builders = mockConstruction(EventGridPublisherClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.remove("access-key");
+			map.put("authentication-type", "managed-identity");
+
+			var config = new AzureEventGridDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).credential(any(ManagedIdentityCredential.class));
+			verify(builder, never()).credential(any(AzureKeyCredential.class));
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenAccessKeyIsSetForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureEventGridDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'access-key' cannot be set when 'authentication-type' is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenAccessKeyIsMissingForAccessKeyAuthentication() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("access-key");
+		map.put("authentication-type", "access-key");
+
+		var config = new AzureEventGridDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("access-key is required when authentication-type is 'access-key'");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnsupported() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("access-key");
+		map.put("authentication-type", "sas");
+
+		var config = new AzureEventGridDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: access-key, managed-identity, default-azure-credential");
 	}
 }

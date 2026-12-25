@@ -14,6 +14,7 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -124,5 +125,35 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
+	}
+
+	@Test
+	public void shouldAddCustomHeadersAsFields() {
+
+		// arrange
+
+		var commands = mock(RedisCommands.class);
+		destination.setCommands(commands);
+		destination.setStream("test-stream");
+		destination.setStreamTemplated(false);
+		destination.setClusterMode(false);
+		destination.setStaticXAddArgs(new XAddArgs());
+		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-source", "keycloak")));
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var fields = ArgumentCaptor.forClass(Map.class);
+		verify(commands).xadd(eq("test-stream"), any(XAddArgs.class), fields.capture());
+		assertThat(fields.getValue())
+			.containsEntry("x-source", "keycloak")
+			.containsEntry("body", "test-body")
+			.containsEntry(Constants.MESSAGE_HEADER_EVENT_TYPE, "LOGIN");
 	}
 }

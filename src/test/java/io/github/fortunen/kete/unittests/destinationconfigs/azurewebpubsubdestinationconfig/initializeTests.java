@@ -2,6 +2,12 @@ package io.github.fortunen.kete.unittests.destinationconfigs.azurewebpubsubdesti
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +15,10 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+
+import com.azure.core.credential.TokenCredential;
+import com.azure.identity.ManagedIdentityCredential;
+import com.azure.messaging.webpubsub.WebPubSubServiceClientBuilder;
 
 import io.github.fortunen.kete.destinations.azurewebpubsub.AzureWebPubSubDestinationConfig;
 
@@ -592,5 +602,168 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
+	}
+
+	// =========================================================================
+	// Pre-computed Fields — Service Endpoint
+	// =========================================================================
+
+	@Test
+	public void shouldFindServiceEndpointAnywhereInConnectionString() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("connection-string", "AccessKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;Version=1.0;Endpoint=https://mywebpubsub.webpubsub.azure.com");
+
+		var config = new AzureWebPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getServiceEndpoint()).isEqualTo("https://mywebpubsub.webpubsub.azure.com");
+	}
+
+	// =========================================================================
+	// Authentication Type
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithConnectionString() {
+
+		try (var builders = mockConstruction(WebPubSubServiceClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("authentication-type", "connection-string");
+
+			var config = new AzureWebPubSubDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING);
+			verify(builder, never()).credential(any(TokenCredential.class));
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithManagedIdentity() {
+
+		try (var builders = mockConstruction(WebPubSubServiceClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.remove("connection-string");
+			map.put("authentication-type", "managed-identity");
+			map.put("endpoint", "https://mywebpubsub.webpubsub.azure.com");
+
+			var config = new AzureWebPubSubDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).endpoint("https://mywebpubsub.webpubsub.azure.com");
+			verify(builder).credential(any(ManagedIdentityCredential.class));
+			assertThat(config.getServiceEndpoint()).isEqualTo("https://mywebpubsub.webpubsub.azure.com");
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenConnectionStringIsSetForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureWebPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'connection-string' cannot be set when 'authentication-type' is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenEndpointIsMissingForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureWebPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("endpoint is required when authentication-type is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnsupported() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "sas");
+
+		var config = new AzureWebPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: connection-string, managed-identity, default-azure-credential");
+	}
+
+	@Test
+	public void shouldThrowWhenConnectionStringHasNoEndpoint() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("connection-string", "AccessKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;Version=1.0;");
+
+		var config = new AzureWebPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("connection-string does not contain an Endpoint");
 	}
 }

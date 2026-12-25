@@ -3,6 +3,7 @@ package io.github.fortunen.kete.unittests.oauthmaterial;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -17,6 +18,7 @@ import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.RealmProvider;
+import org.keycloak.services.managers.ClientManager;
 import org.junit.jupiter.api.Test;
 
 class registerInternalClientTests {
@@ -295,5 +297,53 @@ class registerInternalClientTests {
 		assertThat(result)
 			.as("Should return false when client creation throws")
 			.isFalse();
+	}
+
+	@Test
+	void shouldCreateClientThatCanOnlyRequestTokensForItself() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", "true");
+		map.put("mode", "internal");
+		map.put("realm", "test-realm");
+		var config = new MapConfiguration(map);
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(config)
+			.build();
+
+		var session = mock(KeycloakSession.class);
+		var realmProvider = mock(RealmProvider.class);
+		var realmModel = mock(RealmModel.class);
+		var client = mock(ClientModel.class);
+
+		when(session.realms()).thenReturn(realmProvider);
+		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
+		when(realmModel.addClient("kete-oauth-client")).thenReturn(client);
+
+		try (var clientManagers = mockConstruction(ClientManager.class)) {
+
+			// act
+
+			var result = oauth.registerInternalClient(session);
+
+			// assert
+
+			assertThat(result).isTrue();
+			verify(clientManagers.constructed().get(0)).enableServiceAccount(client);
+		}
+
+		assertThat(oauth.requiresClientRegistration()).isFalse();
+		verify(client).setClientId("kete-oauth-client");
+		verify(client).setSecret(oauth.getClientSecret().getValue());
+		verify(client).setEnabled(true);
+		verify(client).setProtocol("openid-connect");
+		verify(client).setClientAuthenticatorType("client-secret");
+		verify(client).setServiceAccountsEnabled(true);
+		verify(client).setPublicClient(false);
+		verify(client).setStandardFlowEnabled(false);
+		verify(client).setDirectAccessGrantsEnabled(false);
 	}
 }

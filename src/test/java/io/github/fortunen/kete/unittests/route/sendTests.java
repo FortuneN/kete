@@ -11,7 +11,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
+import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.Route;
@@ -259,5 +261,52 @@ public class sendTests extends TestBase {
 		verify(destination, times(3)).send(message);
 		verify(pool, times(3)).invalidateObject(destination);
 		verify(pool, never()).returnObject(destination);
+	}
+
+	@Test
+	public void shouldMeasureHowLongEventWaitedForDestination() throws Exception {
+
+		// arrange
+
+		enableMetrics();
+		route = new Route();
+		route.setName("test-route");
+		var pool = mock(GenericObjectPool.class);
+		when(pool.borrowObject()).thenReturn(mock(Destination.class));
+		route.setDestinationPool(pool);
+
+		// act
+
+		route.send(mock(EventMessage.class));
+
+		// assert
+
+		var timer = meterRegistry.get(Constants.ID + ".pool.wait.seconds").tag("route", "test-route").timer();
+		assertThat(timer.count()).isEqualTo(1);
+		assertThat(timer.totalTime(TimeUnit.NANOSECONDS)).isPositive().isLessThan(Duration.ofMinutes(1).toNanos());
+	}
+
+	@Test
+	public void shouldReportTheSendFailureWhenDiscardingFailsToo() throws Exception {
+
+		// arrange
+
+		route = new Route();
+		var pool = mock(GenericObjectPool.class);
+		var destination = mock(Destination.class);
+		when(pool.borrowObject()).thenReturn(destination);
+		doThrow(new RuntimeException("send failed")).when(destination).send(any());
+		doThrow(new IllegalStateException("discard failed")).when(pool).invalidateObject(destination);
+		route.setDestinationPool(pool);
+		var message = mock(EventMessage.class);
+
+		// act
+
+		var thrown = catchThrowable(() -> route.send(message));
+
+		// assert
+
+		assertThat(thrown).hasMessage("send failed");
+		verify(pool).invalidateObject(destination);
 	}
 }

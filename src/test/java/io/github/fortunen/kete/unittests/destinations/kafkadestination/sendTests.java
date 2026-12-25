@@ -18,6 +18,7 @@ import org.apache.kafka.clients.producer.RecordMetadata;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -131,5 +132,42 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
+	}
+
+	@Test
+	public void shouldSendRecordToTemplatedTopicWithKeyAndHeaders() throws Exception {
+
+		// arrange
+
+		var future = mock(Future.class);
+		var producer = mock(KafkaProducer.class);
+		when(producer.send(any(ProducerRecord.class))).thenReturn(future);
+
+		var destination = new KafkaDestination();
+		destination.setProducer(producer);
+		destination.setTopic("events-${realmLowerCase}");
+		destination.setTopicTemplated(true);
+		destination.setCustomHeadersBytesEntrySet(Map.of("tenant", "acme".getBytes(StandardCharsets.UTF_8)).entrySet());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-004", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(ProducerRecord.class);
+		verify(future).get();
+		verify(producer).send(captor.capture());
+		var producerRecord = captor.getValue();
+		assertThat(producerRecord.topic()).isEqualTo("events-my-realm");
+		assertThat(producerRecord.key()).isEqualTo("LOGIN");
+		assertThat(producerRecord.value()).isEqualTo(body);
+		assertThat(producerRecord.headers().lastHeader("tenant").value()).asString().isEqualTo("acme");
+		assertThat(producerRecord.headers().lastHeader(Constants.MESSAGE_HEADER_EVENT_TYPE).value()).asString().isEqualTo("LOGIN");
+		assertThat(producerRecord.headers().lastHeader(Constants.MESSAGE_HEADER_EVENT_KIND).value()).asString().isEqualTo(Constants.EVENT);
+		assertThat(producerRecord.headers().lastHeader(Constants.MESSAGE_HEADER_CONTENT_TYPE).value()).asString().isEqualTo("application/json");
 	}
 }

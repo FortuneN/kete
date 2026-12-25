@@ -227,4 +227,28 @@ public class requireGreaterThan_intTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("Must be greater");
 	}
+
+	@Test
+	public void shouldReturnValueAboveMinWithSupplier() {
+
+		// act
+
+		var result = ValidationUtils.requireGreaterThan(6, 5, () -> new IllegalStateException("Custom error"));
+
+		// assert
+
+		assertThat(result).isEqualTo(6);
+	}
+
+	@Test
+	public void shouldThrowWhenValueEqualsMinWithSupplier() {
+
+		// act
+
+		var thrown = catchThrowable(() -> ValidationUtils.requireGreaterThan(5, 5, () -> new IllegalStateException("Custom error")));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("Custom error");
+	}
 }

@@ -220,4 +220,28 @@ public class requireGreaterThan_longTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("Timestamp must be after past");
 	}
+
+	@Test
+	public void shouldReturnValueAboveMinWithSupplier() {
+
+		// act
+
+		var result = ValidationUtils.requireGreaterThan(6L, 5L, () -> new IllegalStateException("Custom error"));
+
+		// assert
+
+		assertThat(result).isEqualTo(6L);
+	}
+
+	@Test
+	public void shouldThrowWhenValueEqualsMinWithSupplier() {
+
+		// act
+
+		var thrown = catchThrowable(() -> ValidationUtils.requireGreaterThan(5L, 5L, () -> new IllegalStateException("Custom error")));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("Custom error");
+	}
 }

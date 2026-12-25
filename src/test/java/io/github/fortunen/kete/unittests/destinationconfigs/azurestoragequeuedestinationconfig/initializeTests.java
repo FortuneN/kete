@@ -2,6 +2,12 @@ package io.github.fortunen.kete.unittests.destinationconfigs.azurestoragequeuede
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +15,10 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+
+import com.azure.core.credential.TokenCredential;
+import com.azure.identity.ManagedIdentityCredential;
+import com.azure.storage.queue.QueueClientBuilder;
 
 import io.github.fortunen.kete.destinations.azurestoragequeue.AzureStorageQueueDestinationConfig;
 
@@ -711,5 +721,141 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
+	}
+
+	@Test
+	public void shouldDeriveQueueServiceEndpointFromAnyOrderOfConnectionString() {
+
+		// arrange
+
+		var connectionString = "AccountName=myaccount;AccountKey=" + VALID_ACCOUNT_KEY + ";EndpointSuffix=core.windows.net;DefaultEndpointsProtocol=http";
+		var config = new AzureStorageQueueDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of("kind", "azure-storage-queue", "connection-string", connectionString, "queue", "test-queue")));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getQueueServiceEndpoint()).isEqualTo("http://myaccount.queue.core.windows.net");
+	}
+
+	// =========================================================================
+	// Authentication Type
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithConnectionString() {
+
+		try (var builders = mockConstruction(QueueClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = new HashMap<String, Object>(Map.of("kind", "azure-storage-queue", "queue", "test-queue"));
+			map.put("authentication-type", "connection-string");
+			map.put("connection-string", SHARED_KEY_CONNECTION_STRING);
+
+			var config = new AzureStorageQueueDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(SHARED_KEY_CONNECTION_STRING);
+			verify(builder, never()).credential(any(TokenCredential.class));
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithManagedIdentity() {
+
+		try (var builders = mockConstruction(QueueClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = new HashMap<String, Object>(Map.of("kind", "azure-storage-queue", "queue", "test-queue"));
+			map.put("authentication-type", "managed-identity");
+			map.put("endpoint", "https://myaccount.queue.core.windows.net");
+
+			var config = new AzureStorageQueueDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).endpoint("https://myaccount.queue.core.windows.net");
+			verify(builder).credential(any(ManagedIdentityCredential.class));
+			assertThat(config.getQueueServiceEndpoint()).isEqualTo("https://myaccount.queue.core.windows.net");
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenConnectionStringIsSetForManagedIdentity() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>(Map.of("kind", "azure-storage-queue", "queue", "test-queue"));
+		map.put("authentication-type", "managed-identity");
+		map.put("connection-string", SHARED_KEY_CONNECTION_STRING);
+
+		var config = new AzureStorageQueueDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'connection-string' cannot be set when 'authentication-type' is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenEndpointIsMissingForManagedIdentity() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>(Map.of("kind", "azure-storage-queue", "queue", "test-queue"));
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureStorageQueueDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("endpoint is required when authentication-type is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnsupported() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>(Map.of("kind", "azure-storage-queue", "queue", "test-queue"));
+		map.put("authentication-type", "sas");
+
+		var config = new AzureStorageQueueDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: connection-string, managed-identity, default-azure-credential");
 	}
 }

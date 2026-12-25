@@ -113,4 +113,40 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 	}
+
+	@Test
+	public void shouldPublishWithSubjectAndFifoProperties() {
+
+		// arrange
+
+		var snsClient = mock(SnsClient.class);
+		destination.setConfig(mock(AwsSnsDestinationConfig.class));
+		destination.setSnsClient(snsClient);
+		destination.setTopic("events.fifo");
+		destination.setTopicArn("arn:aws:sns:us-east-1:123456789:events.fifo");
+		destination.setTopicTemplated(false);
+		destination.setHasSubject(true);
+		destination.setSubject("Keycloak ${eventTypeLowerCase}");
+		destination.setHasFifoGroupId(true);
+		destination.setMessageGroupId("group-${realmLowerCase}");
+		destination.setHasFifoDeduplicationId(true);
+		destination.setMessageDeduplicationId("${realmLowerCase}-${eventTypeLowerCase}");
+		destination.setStaticAttributes(new HashMap<>());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGOUT", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(PublishRequest.class);
+		verify(snsClient).publish(captor.capture());
+		var request = captor.getValue();
+		assertThat(request.subject()).isEqualTo("Keycloak logout");
+		assertThat(request.messageGroupId()).isEqualTo("group-my-realm");
+		assertThat(request.messageDeduplicationId()).isEqualTo("my-realm-logout");
+	}
 }

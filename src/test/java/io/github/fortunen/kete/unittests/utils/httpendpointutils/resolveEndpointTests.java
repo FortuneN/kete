@@ -118,4 +118,18 @@ public class resolveEndpointTests {
 
 		assertThat(filtered).containsExactly(Map.entry("X-Custom", "keep"));
 	}
+
+	@Test
+	public void shouldUseTheDefaultPortWhenTheUrlHasNoUsablePort() {
+
+		// act
+
+		var withoutPort = HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events")), TlsMaterial.builder().build());
+		var withPortZero = HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example:0/events")), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(withoutPort.port()).isEqualTo(80);
+		assertThat(withPortZero.port()).isEqualTo(80);
+	}
 }

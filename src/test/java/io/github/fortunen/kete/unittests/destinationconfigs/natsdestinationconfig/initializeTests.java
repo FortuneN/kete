@@ -491,4 +491,27 @@ public class initializeTests {
 		assertThat(config.getNatsOptions()).isNotNull();
 		assertThat(config.getNatsOptions().getConnectionName()).isEqualTo(Constants.ID);
 	}
+
+	@Test
+	public void shouldAuthenticateWithTheConfiguredToken() {
+
+		// arrange
+
+		var config = new NatsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats",
+			"servers", "nats://localhost:4222",
+			"subject", "events",
+			"authentication-method", "token",
+			"token", "s3cret"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getNatsOptions().getTokenChars()).containsExactly("s3cret".toCharArray());
+	}
 }

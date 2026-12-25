@@ -169,4 +169,29 @@ public class sendTests {
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
 	}
+
+	@Test
+	public void shouldNotSendBodyWhenEnvelopeFails() {
+
+		// arrange
+
+		var socket = mock(ZMQ.Socket.class);
+		when(socket.send(any(byte[].class), eq(ZMQ.SNDMORE))).thenReturn(false);
+		destination.setSocket(socket);
+		destination.setHasEnvelope(true);
+		destination.setEnvelope("keycloak");
+		destination.setEnvelopeTemplated(false);
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		var thrown = catchThrowable(() -> destination.doSend(message));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("failed to send envelope");
+		verify(socket, never()).send(any(byte[].class));
+	}
 }

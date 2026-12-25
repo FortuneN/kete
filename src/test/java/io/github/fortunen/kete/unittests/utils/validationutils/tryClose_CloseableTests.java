@@ -1,5 +1,6 @@
 package io.github.fortunen.kete.unittests.utils.validationutils;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -23,7 +24,7 @@ public class tryClose_CloseableTests {
 
 		// assert
 
-		assertThatCode(() -> {}).doesNotThrowAnyException();
+		assertThat(closed[0]).isTrue();
 	}
 
 	@Test

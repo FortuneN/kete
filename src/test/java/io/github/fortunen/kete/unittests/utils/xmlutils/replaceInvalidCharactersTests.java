@@ -71,4 +71,20 @@ public class replaceInvalidCharactersTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("text is required");
 	}
+
+	@Test
+	public void shouldKeepTheFirstAndLastCharacterOfEachValidRange() {
+
+		// arrange
+
+		var text = "\u0020\uD7FF\uE000\uFFFD" + Character.toString(0x10000) + Character.toString(0x10FFFF);
+
+		// act
+
+		var result = XmlUtils.replaceInvalidCharacters(text);
+
+		// assert
+
+		assertThat(result).isSameAs(text);
+	}
 }

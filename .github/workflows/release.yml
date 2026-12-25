@@ -105,17 +105,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pwsh -File ./run-on-release-push.ps1
 
-      - name: Add coverage badge data to the site
+      - name: Add coverage and mutation badge data to the site
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           DEVELOP_RUN_ID: ${{ needs.verify.outputs.develop-run-id }}
         run: |
           if [ -n "$DEVELOP_RUN_ID" ]; then
-            gh run download "$DEVELOP_RUN_ID" --name coverage-badge --dir site \
-              || echo "::warning::coverage-badge artifact not found on Develop run $DEVELOP_RUN_ID; publishing the committed coverage-badge.json"
+            for badge in coverage-badge mutation-badge; do
+              gh run download "$DEVELOP_RUN_ID" --name "$badge" --dir site \
+                || echo "::warning::$badge artifact not found on Develop run $DEVELOP_RUN_ID; publishing the committed $badge.json"
+            done
           fi
-          [ -f site/coverage-badge.json ] || cp coverage-badge.json site/coverage-badge.json
+          for badge in coverage-badge mutation-badge; do
+            [ -f "site/$badge.json" ] || cp "$badge.json" "site/$badge.json"
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

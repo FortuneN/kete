@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.route;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -180,5 +181,32 @@ public class initializeTests extends TestBase {
 		// assert
 
 		verify(destinationConfig).initialize();
+	}
+
+	@Test
+	public void shouldConnectOnceDestinationIsConfigured() throws Exception {
+
+		// arrange
+
+		route = new Route();
+		route.setSerializer(mock(Serializer.class));
+		var destinationConfig = mock(DestinationConfig.class);
+		route.setDestinationConfig(destinationConfig);
+
+		var pool = mock(GenericObjectPool.class);
+		var destination = mock(Destination.class);
+		when(pool.borrowObject()).thenReturn(destination);
+		route.setDestinationPool(pool);
+
+		// act
+
+		route.initialize(mock(KeycloakSession.class));
+
+		// assert
+
+		var steps = inOrder(destinationConfig, pool);
+		steps.verify(destinationConfig).initialize();
+		steps.verify(pool).borrowObject();
+		steps.verify(pool).returnObject(destination);
 	}
 }

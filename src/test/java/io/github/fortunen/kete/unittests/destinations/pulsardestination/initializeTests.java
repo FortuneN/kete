@@ -2,7 +2,9 @@ package io.github.fortunen.kete.unittests.destinations.pulsardestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.RETURNS_SELF;
@@ -14,6 +16,7 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.pulsar.client.api.ClientBuilder;
 import org.apache.pulsar.client.api.Producer;
@@ -185,5 +188,52 @@ public class initializeTests {
 		assertThat(destination.getDefaultProducer()).isSameAs(producer);
 		verify(producerBuilder).producerName("keycloak");
 		verify(producerBuilder).producerName(startsWith("keycloak-"));
+	}
+
+	@Test
+	public void shouldLeaveTheNameToTheBrokerWhenNoneIsConfigured() throws Exception {
+
+		// arrange
+
+		useTopic("events", false);
+		answerLookup(null);
+		when(producerBuilder.create()).thenReturn(producer);
+
+		// act
+
+		destination.doInitialize();
+
+		// assert
+
+		assertThat(destination.getDefaultProducer()).isSameAs(producer);
+		verify(producerBuilder).topic("events");
+		verify(producerBuilder, never()).producerName(any());
+	}
+
+	@Test
+	public void shouldOverrideProducerLimitsOnlyWhenConfigured() throws Exception {
+
+		// arrange
+
+		useTopic("events", false);
+		answerLookup(null);
+		when(config.getSendTimeoutSeconds()).thenReturn(7);
+		when(config.getBatchingMaxMessages()).thenReturn(50);
+
+		// act & assert
+
+		destination.doInitialize();
+
+		verify(producerBuilder, never()).sendTimeout(anyInt(), any());
+		verify(producerBuilder, never()).batchingMaxMessages(anyInt());
+
+		// act & assert
+
+		when(config.isHasSendTimeout()).thenReturn(true);
+		when(config.isHasBatchingMaxMessages()).thenReturn(true);
+		destination.doInitialize();
+
+		verify(producerBuilder).sendTimeout(7, TimeUnit.SECONDS);
+		verify(producerBuilder).batchingMaxMessages(50);
 	}
 }

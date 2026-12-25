@@ -262,6 +262,25 @@ public class serializeTests {
 	}
 
 	@Test
+	public void shouldSerializeAdminEventWithError() {
+
+		// arrange
+
+		var serializer = createSerializer("${operationType} failed: ${error}");
+		var adminEvent = new AdminEvent();
+		adminEvent.setOperationType(OperationType.CREATE);
+		adminEvent.setError("user_exists");
+
+		// act
+
+		var result = new String(serializer.serialize(adminEvent), StandardCharsets.UTF_8);
+
+		// assert
+
+		assertThat(result).isEqualTo("CREATE failed: user_exists");
+	}
+
+	@Test
 	public void shouldHandleAdminEventWithNullAuthDetails() {
 
 		// arrange

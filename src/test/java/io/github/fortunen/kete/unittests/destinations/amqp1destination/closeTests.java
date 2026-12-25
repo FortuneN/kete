@@ -2,9 +2,11 @@ package io.github.fortunen.kete.unittests.destinations.amqp1destination;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import jakarta.jms.Connection;
 import jakarta.jms.MessageProducer;
+import jakarta.jms.Queue;
 import jakarta.jms.Session;
 
 import org.junit.jupiter.api.AfterAll;
@@ -63,5 +65,21 @@ public class closeTests {
 		// act & assert — should not throw
 
 		destination.close();
+	}
+
+	@Test
+	public void shouldForgetDestinationsOfClosedSession() {
+
+		// arrange
+
+		destination.getDestinationCache().put("events-my-realm", mock(Queue.class));
+
+		// act
+
+		destination.close();
+
+		// assert
+
+		assertThat(destination.getDestinationCache()).isEmpty();
 	}
 }

@@ -3,9 +3,15 @@ package io.github.fortunen.kete.unittests.destinationconfigs.kafkadestinationcon
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.TrustManagerFactory;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -918,5 +924,142 @@ public class initializeTests {
 		assertThat(config.getProducerConfiguration().getProperty("sasl.jaas.config"))
 			.startsWith("com.sun.security.auth.module.Krb5LoginModule")
 			.doesNotContain("kete.");
+	}
+
+	// =========================================================================
+	// TLS Settings Handed To The Kafka Client
+	// =========================================================================
+
+	private static Map<String, Object> tlsConfig(String securityProtocol) {
+		var map = new HashMap<String, Object>();
+		map.put("kind", "kafka");
+		map.put("topic", "test-topic");
+		map.put("bootstrap.servers", "localhost:9092");
+		map.put("tls.enabled", true);
+		map.put("security.protocol", securityProtocol);
+		return map;
+	}
+
+	private static KeyStore openStore(Properties properties, String name) throws Exception {
+		var location = new File(properties.getProperty(name + ".location"));
+		var password = properties.getProperty(name + ".password").toCharArray();
+		return KeyStore.getInstance(location, password);
+	}
+
+	@Test
+	public void shouldHandOverTrustStore() throws Exception {
+
+		// arrange
+
+		var map = tlsConfig("SSL");
+		map.put("tls.version", "TLSv1.3");
+		map.put("tls.trust-store.type", "PKCS12");
+		map.put("tls.trust-store.password", "trust-secret");
+		map.put("tls.trust-store.trust-manager-algorithm", TrustManagerFactory.getDefaultAlgorithm());
+
+		var config = new KafkaDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var properties = config.getProducerConfiguration();
+		assertThat(properties)
+			.containsEntry("ssl.protocol", "TLSv1.3")
+			.containsEntry("ssl.truststore.type", "PKCS12")
+			.containsEntry("ssl.truststore.password", "trust-secret")
+			.containsEntry("ssl.trustmanager.algorithm", TrustManagerFactory.getDefaultAlgorithm());
+		assertThat(openStore(properties, "ssl.truststore").getType()).isEqualTo("PKCS12");
+	}
+
+	@Test
+	public void shouldHandOverKeyStoreWhenConfigured() throws Exception {
+
+		// arrange
+
+		var map = tlsConfig("SASL_SSL");
+		map.put("tls.key-store.type", "PKCS12");
+		map.put("tls.key-store.password", "store-secret");
+		map.put("tls.key-store.key-password", "key-secret");
+		map.put("tls.key-store.key-manager-algorithm", KeyManagerFactory.getDefaultAlgorithm());
+
+		var config = new KafkaDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		var properties = config.getProducerConfiguration();
+		assertThat(properties)
+			.containsEntry("ssl.keystore.type", "PKCS12")
+			.containsEntry("ssl.key.password", "key-secret")
+			.containsEntry("ssl.keystore.password", "store-secret")
+			.containsEntry("ssl.keymanager.algorithm", KeyManagerFactory.getDefaultAlgorithm());
+		assertThat(openStore(properties, "ssl.keystore").getType()).isEqualTo("PKCS12");
+	}
+
+	@Test
+	public void shouldLeaveOutWhatIsNotConfiguredForTls() {
+
+		// arrange
+
+		var config = new KafkaDestinationConfig();
+		config.setConfiguration(new MapConfiguration(tlsConfig("SSL")));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getProducerConfiguration())
+			.containsKey("ssl.truststore.location")
+			.doesNotContainKeys("ssl.endpoint.identification.algorithm", "ssl.truststore.password", "ssl.keystore.location", "ssl.keystore.password", "ssl.key.password");
+	}
+
+	@Test
+	public void shouldVerifyHostnameWhenConfigured() {
+
+		// arrange
+
+		var map = tlsConfig("SSL");
+		map.put("tls.verify-hostname", true);
+
+		var config = new KafkaDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getProducerConfiguration()).containsEntry("ssl.endpoint.identification.algorithm", "https");
+	}
+
+	@Test
+	public void shouldThrowWhenSecurityProtocolDoesNotFitTls() {
+
+		for (var securityProtocol : List.of("PLAINTEXT", "SASL_PLAINTEXT")) {
+
+			// arrange
+
+			var config = new KafkaDestinationConfig();
+			config.setConfiguration(new MapConfiguration(tlsConfig(securityProtocol)));
+
+			// act
+
+			var thrown = catchThrowable(() -> config.initialize());
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage(".destination.security.protocol must be 'SSL' or 'SASL_SSL' when TLS is enabled");
+		}
 	}
 }

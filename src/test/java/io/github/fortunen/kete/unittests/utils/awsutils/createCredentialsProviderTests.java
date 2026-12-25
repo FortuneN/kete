@@ -415,4 +415,25 @@ public class createCredentialsProviderTests {
 
 		assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown authentication-type").hasMessageContaining("oauth2");
 	}
+
+	@Test
+	public void shouldReturnProfileProviderFromTextWithCustomProfile() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("credentials-file-text", CREDENTIALS_CONTENT + "[custom]\naws_access_key_id=CUSTOMKEY\naws_secret_access_key=CUSTOMSECRET\n");
+		map.put("credentials-profile", "custom");
+		var config = new MapConfiguration(map);
+
+		// act
+
+		var result = AwsUtils.createCredentialsProvider("credentials-file-text", config);
+
+		// assert
+
+		var credentials = (AwsBasicCredentials) result.resolveCredentials();
+		assertThat(credentials.accessKeyId()).isEqualTo("CUSTOMKEY");
+		assertThat(credentials.secretAccessKey()).isEqualTo("CUSTOMSECRET");
+	}
 }

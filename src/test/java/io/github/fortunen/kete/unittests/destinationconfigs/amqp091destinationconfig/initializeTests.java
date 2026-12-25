@@ -2,12 +2,20 @@ package io.github.fortunen.kete.unittests.destinationconfigs.amqp091destinationc
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import java.util.HashMap;
 import java.util.Map;
+import javax.net.SocketFactory;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.rabbitmq.client.ConnectionFactory;
+import com.rabbitmq.client.SslContextFactory;
 
 import io.github.fortunen.kete.destinations.amqp091.Amqp091DestinationConfig;
 
@@ -1114,5 +1122,189 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("confirm-timeout-seconds must be positive");
+	}
+
+	// =========================================================================
+	// Settings Handed To The RabbitMQ Client
+	// =========================================================================
+
+	@Test
+	public void shouldApplyTimeoutsToConnectionFactoryInMilliseconds() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"requested-heartbeat-seconds", 11,
+			"connection-timeout-seconds", 12,
+			"channel-rpc-timeout-seconds", 13,
+			"handshake-timeout-seconds", 14
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectionFactory().getRequestedHeartbeat()).isEqualTo(11);
+		assertThat(config.getConnectionFactory().getConnectionTimeout()).isEqualTo(12_000);
+		assertThat(config.getConnectionFactory().getChannelRpcTimeout()).isEqualTo(13_000);
+		assertThat(config.getConnectionFactory().getHandshakeTimeout()).isEqualTo(14_000);
+	}
+
+	@Test
+	public void shouldApplyRecoverySettingsToConnectionFactory() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"automatic-recovery-enabled", false,
+			"topology-recovery-enabled", false,
+			"network-recovery-interval-seconds", 9
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectionFactory().isAutomaticRecoveryEnabled()).isFalse();
+		assertThat(config.getConnectionFactory().isTopologyRecoveryEnabled()).isFalse();
+		assertThat(config.getConnectionFactory().getNetworkRecoveryInterval()).isEqualTo(9_000);
+	}
+
+	@Test
+	public void shouldExpressTimeToLiveAsExpirationInMilliseconds() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"time-to-live-seconds", 60
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getTimeToLiveExpiration()).isEqualTo("60000");
+	}
+
+	@Test
+	public void shouldNotExpireMessagesWhenTimeToLiveIsZero() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"time-to-live-seconds", 0
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getTimeToLiveExpiration()).isNull();
+	}
+
+	private static Amqp091DestinationConfig tlsConfig(boolean verifyHostname) {
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"tls.enabled", true,
+			"tls.verify-hostname", verifyHostname
+		)));
+
+		return config;
+	}
+
+	@Test
+	public void shouldConnectWithConfiguredTls() throws Exception {
+
+		try (var connectionFactories = mockConstruction(ConnectionFactory.class)) {
+
+			// arrange
+
+			var config = tlsConfig(false);
+			var socketFactory = ArgumentCaptor.forClass(SocketFactory.class);
+			var sslContextFactory = ArgumentCaptor.forClass(SslContextFactory.class);
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var sslContext = config.getTls().getKeyStoreAndTrustStoreSSLContext();
+			var connectionFactory = connectionFactories.constructed().get(0);
+			verify(connectionFactory).setSocketFactory(socketFactory.capture());
+			verify(connectionFactory).setSslContextFactory(sslContextFactory.capture());
+			assertThat(socketFactory.getValue()).isInstanceOf(sslContext.getSocketFactory().getClass());
+			assertThat(sslContextFactory.getValue().create("connection")).isSameAs(sslContext);
+			verify(connectionFactory, never()).enableHostnameVerification();
+		}
+	}
+
+	@Test
+	public void shouldVerifyHostnameWhenConfigured() {
+
+		try (var connectionFactories = mockConstruction(ConnectionFactory.class)) {
+
+			// arrange
+
+			var config = tlsConfig(true);
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			verify(connectionFactories.constructed().get(0)).enableHostnameVerification();
+		}
+	}
+
+	@Test
+	public void shouldPrepareCustomHeaders() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "events",
+			"headers.x-source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticHeaders()).containsExactly(Map.entry("x-source", "keycloak"));
 	}
 }

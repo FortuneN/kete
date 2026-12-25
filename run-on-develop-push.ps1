@@ -152,7 +152,7 @@ $script:Results["Tests"] = $testsPassed
 
 if ($testsPassed) {
     Write-Task "Generating coverage badge..."
-    & .\run-coverage-badge.ps1 -ExecFiles "target/jacoco.exec"
+    & .\run-coverage-badge.ps1 -Enforce
     $script:Results["Coverage badge"] = $LASTEXITCODE -eq 0
 }
 

@@ -27,6 +27,9 @@
   <a href="https://fortunen.github.io/kete/developer-guide/overview">
     <img src="https://img.shields.io/endpoint?url=https://fortunen.github.io/kete/coverage-badge.json" alt="Code Coverage" />
   </a>
+  <a href="https://fortunen.github.io/kete/developer-guide/testing/#mutation-tests">
+    <img src="https://img.shields.io/endpoint?url=https://fortunen.github.io/kete/mutation-badge.json" alt="Mutation Coverage of the unit tests" />
+  </a>
 </p>
 
 <p align="center">

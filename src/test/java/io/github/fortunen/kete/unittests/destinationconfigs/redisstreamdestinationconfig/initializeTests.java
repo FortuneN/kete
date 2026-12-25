@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.destinationconfigs.redisstreamdestinat
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -12,6 +13,9 @@ import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.redisstream.RedisStreamDestinationConfig;
 import io.lettuce.core.ClientOptions;
+import io.lettuce.core.RedisURI;
+import io.lettuce.core.codec.StringCodec;
+import io.lettuce.core.protocol.CommandArgs;
 
 public class initializeTests {
 
@@ -969,5 +973,145 @@ public class initializeTests {
 		assertThat(config.getCommandTimeoutSeconds()).isEqualTo(90);
 		assertThat(config.getMaxLen()).isEqualTo(5000);
 		assertThat(config.isApproximateTrimming()).isFalse();
+	}
+
+	@Test
+	public void shouldTrimApproximatelyOnlyWhenAsked() {
+
+		for (var approximate : new boolean[] { true, false }) {
+
+			// arrange
+
+			var config = new RedisStreamDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "redis-stream",
+				"host", "localhost",
+				"stream", "events",
+				"max-len", "1000",
+				"approximate-trimming", String.valueOf(approximate)
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var arguments = new CommandArgs<>(StringCodec.UTF8);
+			config.getStaticXAddArgs().build(arguments);
+			assertThat(arguments.toCommandString()).startsWith(approximate ? "MAXLEN ~ 1000" : "MAXLEN 1000");
+		}
+	}
+
+	@Test
+	public void shouldConnectThroughSentinels() {
+
+		// arrange
+
+		var config = new RedisStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-stream",
+			"stream", "events",
+			"mode", "sentinel",
+			"sentinel-master-id", "main",
+			"sentinel-nodes", "sentinel-1:26379,sentinel-2:26380"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getRedisUri().getSentinelMasterId()).isEqualTo("main");
+		assertThat(config.getRedisUri().getSentinels()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("sentinel-1", 26379), tuple("sentinel-2", 26380));
+	}
+
+	@Test
+	public void shouldConnectToClusterNodes() {
+
+		// arrange
+
+		var config = new RedisStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-stream",
+			"stream", "events",
+			"mode", "cluster",
+			"cluster-nodes", "node-1:7000,node-2:7001"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getClusterNodeUris()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("node-1", 7000), tuple("node-2", 7001));
+		assertThat(config.getClusterClientOptions()).isNotNull();
+	}
+
+	@Test
+	public void shouldThrowWhenSentinelMasterIdIsMissing() {
+
+		// arrange
+
+		var config = new RedisStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-stream",
+			"stream", "events",
+			"mode", "sentinel",
+			"sentinel-nodes", "sentinel-1:26379"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinel-master-id is required for sentinel mode");
+	}
+
+	@Test
+	public void shouldThrowWhenSentinelNodesAreMissing() {
+
+		// arrange
+
+		var config = new RedisStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-stream",
+			"stream", "events",
+			"mode", "sentinel",
+			"sentinel-master-id", "main"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinel-nodes is required for sentinel mode");
+	}
+
+	@Test
+	public void shouldThrowWhenClusterNodesAreMissing() {
+
+		// arrange
+
+		var config = new RedisStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-stream",
+			"stream", "events",
+			"mode", "cluster"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("cluster-nodes is required for cluster mode");
 	}
 }

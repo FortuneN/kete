@@ -30,6 +30,7 @@ updates:
           - "com.squareup.okhttp3:*"
           - "org.apache.maven*"
           - "org.jacoco:*"
+          - "org.pitest:*"
           - "org.xolstice.maven.plugins:*"
           - "kr.motd.maven:*"
         update-types: [minor, patch]

@@ -9,6 +9,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import io.github.fortunen.kete.Constants;
@@ -17,11 +19,13 @@ import io.github.fortunen.kete.Route;
 import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.SerializerRoutes;
 import org.junit.jupiter.api.Test;
+import org.keycloak.Config.Scope;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.RealmModel;
+import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.provider.ProviderEvent;
 
-class onEventTests {
+class onEventTests extends TestBase {
 
 	@Test
 	void shouldThrowWhenProviderEventIsNull() {
@@ -139,5 +143,28 @@ class onEventTests {
 		// assert
 
 		assertThat(thrown).isNull();
+	}
+
+	@Test
+	void shouldStartUpOnceMigrationHasFinished() {
+
+		// arrange
+
+		var realm = createRealm("master", "jboss-logging", Constants.ID);
+		var session = createSession(realm);
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+
+		factory.init(mock(Scope.class));
+		factory.setEnvironment(Map.of("kete.support-the-project-message", "false"));
+		factory.postInit(sessionFactory);
+
+		// act
+
+		runInKeycloak(sessionFactory, session, () -> factory.onEvent(mock(PostMigrationEvent.class)));
+
+		// assert
+
+		assertThat(factory.getConfiguration()).isNotNull();
+		verify(realm).setEventsListeners(Set.of("jboss-logging"));
 	}
 }
