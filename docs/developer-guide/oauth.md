@@ -37,7 +37,7 @@ kete.routes.<name>.destination.oauth.enabled=true
 | `oauth.token-url` | Yes | - | Token endpoint URL |
 | `oauth.client-id` | Yes | - | Client ID |
 | `oauth.client-secret` | Yes | - | Client secret |
-| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../user-guide/routes.md#delivery-semantics)) |
+| `oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `oauth.scope` | No | `""` | Requested scopes (space-separated) |
 
 ```bash
@@ -61,7 +61,7 @@ Uses the current Keycloak instance as the authorization server. When no `oauth.c
 | `oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Override when Keycloak is not reachable on `localhost:8080` from inside the Keycloak process |
 | `oauth.client-id` | No | `kete-oauth-client` | Client ID to register/reuse |
 | `oauth.client-secret` | No | Auto-generated (UUID) | Secret of an existing client; when omitted, KETE generates one and registers the client |
-| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../user-guide/routes.md#delivery-semantics)) |
+| `oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `oauth.scope` | No | `""` | Requested scopes |
 
 ```bash
@@ -175,7 +175,7 @@ Keycloak token URLs have the form `https://{keycloak-host}/realms/{realm}/protoc
 | `oauth configuration is required when authentication-type is 'oauth'` (Pulsar) | `oauth.enabled` must be `true` when `authentication-type=oauth`. |
 | `realm is required for INTERNAL mode` | Set `oauth.realm` in internal mode. |
 | Requests fail once the first token expires | Check the authorization server's `expires_in`; tokens are refreshed 30 seconds before expiry, so synchronise clocks (NTP). |
-| Token request hangs | The token request has no timeout unless `oauth.timeout-seconds` is set (`destination.timeout-seconds` does not apply to it). Set it, and check network connectivity and firewall rules to `oauth.token-url`. |
+| Token request hangs | The token server does not answer. The request is given up after `oauth.timeout-seconds` (30 by default; `0` means no limit; `destination.timeout-seconds` does not apply to it), or after twice that when the server cannot be reached or does not complete the TLS handshake. Check network connectivity and firewall rules to `oauth.token-url`. |
 
 Internal-mode problems are logged at `WARN` by `io.github.fortunen.kete.OAuthMaterial` (realm not found, client registration failed). Raise that category's log level to `DEBUG` in Keycloak (`--log-level=INFO,io.github.fortunen.kete:DEBUG`) for more detail.
 
