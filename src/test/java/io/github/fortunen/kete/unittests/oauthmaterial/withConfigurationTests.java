@@ -464,4 +464,109 @@ class withConfigurationTests {
 
 		assertThat(token).isNull();
 	}
+
+	@Test
+	void shouldLimitTokenRequestsTo30SecondsByDefaultInExternalMode() {
+
+		// arrange
+
+		var map = externalMode();
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(new MapConfiguration(map))
+			.build();
+
+		// assert
+
+		assertThat(oauth.getTimeoutSeconds()).isEqualTo(30);
+	}
+
+	@Test
+	void shouldLimitTokenRequestsTo30SecondsByDefaultInInternalMode() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", "true");
+		map.put("mode", "internal");
+		map.put("realm", "my-realm");
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(new MapConfiguration(map))
+			.build();
+
+		// assert
+
+		assertThat(oauth.getTimeoutSeconds()).isEqualTo(30);
+	}
+
+	@Test
+	void shouldUseConfiguredTimeout() {
+
+		// arrange
+
+		var map = externalMode();
+		map.put("timeout-seconds", "90");
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(new MapConfiguration(map))
+			.build();
+
+		// assert
+
+		assertThat(oauth.getTimeoutSeconds()).isEqualTo(90);
+	}
+
+	@Test
+	void shouldNotLimitTokenRequestsWhenTimeoutIsZero() {
+
+		// arrange
+
+		var map = externalMode();
+		map.put("timeout-seconds", "0");
+
+		// act
+
+		var oauth = OAuthMaterial.builder()
+			.withConfiguration(new MapConfiguration(map))
+			.build();
+
+		// assert
+
+		assertThat(oauth.getTimeoutSeconds())
+			.as("0 must keep meaning no limit")
+			.isZero();
+	}
+
+	@Test
+	void shouldThrowWhenTimeoutIsNegative() {
+
+		// arrange
+
+		var map = externalMode();
+		map.put("timeout-seconds", "-1");
+
+		// act & assert
+
+		assertThatThrownBy(() -> OAuthMaterial.builder().withConfiguration(new MapConfiguration(map)))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("timeout-seconds must be non-negative");
+	}
+
+	private static HashMap<String, Object> externalMode() {
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", "true");
+		map.put("token-url", "http://localhost/token");
+		map.put("client-id", "my-client");
+		map.put("client-secret", "my-secret");
+
+		return map;
+	}
 }

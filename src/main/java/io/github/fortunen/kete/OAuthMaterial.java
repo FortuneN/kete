@@ -46,8 +46,7 @@ public class OAuthMaterial {
 	public static final String CLIENT_SECRET = "client-secret";
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
 
-
-
+	public static final int DEFAULT_TIMEOUT_SECONDS = 30;
 	public static final String DEFAULT_INTERNAL_CLIENT_ID = Constants.ID + "-oauth-client";
 	public static final String DEFAULT_INTERNAL_TOKEN_URL_TEMPLATE = "http://localhost:8080/realms/${realm}/protocol/openid-connect/token";
 
@@ -260,9 +259,9 @@ public class OAuthMaterial {
 
 			material.mode = ValidationUtils.tryParseEnum(OAuthMode.class, modeStr, true).orElse(OAuthMode.EXTERNAL);
 
-			// timeout (applied to the token request only when set)
+			// timeout (0 means no limit)
 
-			material.timeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(TIMEOUT_SECONDS, 0), TIMEOUT_SECONDS + " must be non-negative");
+			material.timeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be non-negative");
 
 			// scope
 
