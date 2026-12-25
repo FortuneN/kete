@@ -41,7 +41,7 @@ Some faults change nothing that a test could see, for example a removed call to 
 
 - The `Mutation tests (unit tests only)` job of the Pull Request and Develop workflows runs it with `-Enforce` and keeps the report as the `mutation-report` artifact for 7 days.
 - The Develop workflow uploads `mutation-badge.json` as the `mutation-badge` artifact, which the release publishes with the documentation site.
-- The local pipeline scripts do not call it, because it keeps every processor busy for several minutes.
+- The local pipeline scripts do not call it, because it keeps every processor busy for several minutes (about 9 on the four processors of a GitHub runner).
 
 ## Exit Code
 
