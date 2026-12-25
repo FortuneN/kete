@@ -31,8 +31,15 @@ $ExecFiles = @($ExecFiles | ForEach-Object { $_ -split "," } | ForEach-Object { 
 
 $existing = @($ExecFiles | Where-Object { Test-Path $_ })
 
-foreach ($missing in ($ExecFiles | Where-Object { $_ -notin $existing })) {
-    Write-Host "  ! Not found, so not counted: $missing" -ForegroundColor Yellow
+$missing = @($ExecFiles | Where-Object { $_ -notin $existing })
+
+foreach ($file in $missing) {
+    Write-Host "  ! Not found, so not counted: $file" -ForegroundColor Yellow
+}
+
+if ($Enforce -and $missing.Count -gt 0) {
+    Write-Host "  ✗ The coverage is incomplete" -ForegroundColor Red
+    exit 1
 }
 
 if ($existing.Count -eq 0) {

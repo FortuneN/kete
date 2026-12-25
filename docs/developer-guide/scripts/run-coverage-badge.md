@@ -15,7 +15,7 @@ Merges one or more JaCoCo execution files, writes the coverage report to `target
 ## What It Does
 
 1. Downloads the JaCoCo command-line tool once (`org.jacoco:org.jacoco.cli:nodeps` into `target/`) and compiles the sources if `target/classes` is missing.
-2. Names every given file that does not exist, because its coverage is missing from the result.
+2. Names every given file that does not exist, because its coverage is missing from the result; with `-Enforce` it stops there.
 3. Prints the line coverage of each execution file by itself.
 4. Merges the execution files (`jacoco merge`) when more than one is given — this is how the CI shards (unit, integration, end-to-end) are combined into one number.
 5. Generates the CSV, HTML and XML report (`jacoco report`).
@@ -46,7 +46,7 @@ The classes that `protoc` generates from `schemas/protobuf` are not compiled int
 ## Exit Code
 
 - `0` — badge written, and with `-Enforce` the minimum was reached
-- `1` — no execution file found, the JaCoCo CLI, compile, merge or report step failed, or with `-Enforce` the coverage is below `coverage.minimum`
+- `1` — no execution file found (with `-Enforce`: one is missing), the JaCoCo CLI, compile, merge or report step failed, or with `-Enforce` the coverage is below `coverage.minimum`
 
 ## Prerequisites
 
