@@ -95,6 +95,8 @@ jobs:
           retention-days: 7
 
   mutation:
+    # after the unit tests: they fill the download cache, and mutations mean nothing while a unit test fails
+    needs: unit
     name: Mutation tests (unit tests only)
     runs-on: ubuntu-latest
     timeout-minutes: 30
