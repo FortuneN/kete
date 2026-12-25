@@ -90,9 +90,42 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jacoco-e2e
-          path: target/jacoco.exec
+          path: target/jacoco*.exec
           if-no-files-found: ignore
           retention-days: 7
+
+  mutation:
+    name: Mutation tests (unit tests only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Mutation tests
+        run: pwsh -File ./run-mutation-tests.ps1 -Enforce
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: target/pit-reports
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish mutation badge data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-badge
+          path: mutation-badge.json
 
   validate:
     name: Package, image and docs
@@ -131,7 +164,7 @@ jobs:
 
   build:
     name: Build & Test
-    needs: [unit, integration, e2e, validate]
+    needs: [unit, integration, e2e, mutation, validate]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -152,7 +185,7 @@ jobs:
           path: coverage
 
       - name: Merge coverage and write the badge
-        run: pwsh -File ./run-coverage-badge.ps1 -ExecFiles coverage/jacoco-unit/jacoco.exec,coverage/jacoco-integration/jacoco.exec,coverage/jacoco-e2e/jacoco.exec
+        run: pwsh -File ./run-coverage-badge.ps1 -ExecFiles coverage/jacoco-unit/jacoco.exec,coverage/jacoco-integration/jacoco.exec,coverage/jacoco-e2e/jacoco.exec,coverage/jacoco-e2e/jacoco-keycloak.exec -Enforce
 
       - name: Publish coverage badge data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

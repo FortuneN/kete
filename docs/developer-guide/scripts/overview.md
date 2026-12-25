@@ -16,6 +16,7 @@ PowerShell automation scripts in the repository root for testing, CI/CD, and dev
 | `run-on-release-push.ps1` | Release pipeline | [Guide →](run-on-release-push.md) |
 | `run-jar-check.ps1` | Verify every class in the shaded JAR is relocated | [Guide →](run-jar-check.md) |
 | `run-coverage-badge.ps1` | Merge JaCoCo data and write the coverage badge | [Guide →](run-coverage-badge.md) |
+| `run-mutation-tests.ps1` | Measure how many injected faults the unit tests notice | [Guide →](run-mutation-tests.md) |
 | `run-push.ps1` | Squash commits and push | [Guide →](run-push.md) |
 | `run-docs-preview.ps1` | Preview documentation site locally | [Guide →](run-docs-preview.md) |
 
@@ -31,6 +32,7 @@ Scripts that execute Maven test suites against the codebase.
 | `run-integration-tests.ps1` | Integration tests only | `io.github.fortunen.kete.integrationtests.**` |
 | `run-end-to-end-tests.ps1` | End-to-end tests only | `io.github.fortunen.kete.endtoendtests.**` |
 | `run-all-tests.ps1` | All three suites | Runs each sequentially, aborts on failure |
+| `run-mutation-tests.ps1` | Mutation coverage of the unit tests | pitest runs `io.github.fortunen.kete.unittests.*` against changed classes |
 | `run-quick-starts.ps1` | Quick-start stacks | Docker Compose up → login → verify metrics → verify reception → down |
 
 ### CI/CD Pipeline

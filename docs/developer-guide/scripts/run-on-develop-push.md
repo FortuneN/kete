@@ -1,6 +1,6 @@
 # run-on-develop-push.ps1
 
-Develop branch pipeline: runs all tests with coverage, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`develop.yml`) runs the same work as four parallel jobs (unit, integration, end-to-end, validate) and merges their coverage in a final `Build & Test` job; this script is the sequential local equivalent.
+Develop branch pipeline: runs all tests with coverage, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`develop.yml`) runs the same work as parallel jobs (unit, integration, end-to-end, validate), adds [mutation tests](run-mutation-tests.md) and merges the coverage in a final `Build & Test` job; this script is the sequential local equivalent without the mutation tests.
 
 ## Usage
 
@@ -12,7 +12,7 @@ Develop branch pipeline: runs all tests with coverage, packages and checks the j
 
 | Step | Name | Description |
 |------|------|-------------|
-| 1 | Run All Tests (with Coverage) | Calls `run-all-tests.ps1`, then [`run-coverage-badge.ps1`](run-coverage-badge.md) writes the badge |
+| 1 | Run All Tests (with Coverage) | Calls `run-all-tests.ps1`, then [`run-coverage-badge.ps1`](run-coverage-badge.md) writes the badge and fails below `coverage.minimum` |
 | 2 | Build Docker Images | Packages `target/kete.jar`, runs [`run-jar-check.ps1`](run-jar-check.md), then builds `ghcr.io/fortunen/kete/quick-start-keycloak:develop` from that jar (validation only, no push) |
 | 3 | Build Documentation | Runs `python -m mkdocs build --strict` (validation only, deploy is release-only) |
 
@@ -27,7 +27,7 @@ After tests pass, [`run-coverage-badge.ps1`](run-coverage-badge.md) reads the Ja
 | ≥ 40% | yellow |
 | < 40% | red |
 
-The Develop workflow (`develop.yml`) produces the same file from the merged shard data and uploads it as the `coverage-badge` workflow artifact; the release pipeline publishes it with the documentation site (see [Release Push](run-on-release-push.md#coverage-badge)). CI never commits the file.
+The Develop workflow (`develop.yml`) produces the same file from the merged shard data and uploads it as the `coverage-badge` workflow artifact, next to `mutation-badge`; the release pipeline publishes both with the documentation site (see [Release Push](run-on-release-push.md#coverage-badge)). CI never commits the files.
 
 ## Output
 

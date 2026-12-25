@@ -33,9 +33,9 @@ The script executes 6 steps sequentially. Step 1 is disabled in the script and r
 | 5 | Create Git Tag and GitHub Release | Creates an annotated Git tag, pushes it to origin, then creates a GitHub Release via `gh release create --generate-notes` with the JAR attached |
 | 6 | Move `:latest` Image Tags | Pushes the `:latest` tag of every image — only after the Git tag and GitHub Release exist, so `:latest` never points at an unreleased build |
 
-## Coverage Badge
+## Coverage Badges
 
-The script does not produce the badge. The Develop workflow runs `run-coverage-badge.ps1` and uploads `coverage-badge.json` as the `coverage-badge` artifact; `release.yml` downloads that artifact from the Develop run that tested the released tree and publishes it with the documentation site at `https://fortunen.github.io/kete/coverage-badge.json`, which the README badge reads. If the artifact is unavailable, the committed `coverage-badge.json` is published instead.
+The script does not produce the badges. The Develop workflow runs `run-coverage-badge.ps1` and `run-mutation-tests.ps1` and uploads `coverage-badge.json` and `mutation-badge.json` as artifacts; `release.yml` downloads them from the Develop run that tested the released tree and publishes them with the documentation site at `https://fortunen.github.io/kete/coverage-badge.json` and `https://fortunen.github.io/kete/mutation-badge.json`, which the README badges read. If an artifact is unavailable, the committed file is published instead.
 
 ## Docker Image Discovery
 

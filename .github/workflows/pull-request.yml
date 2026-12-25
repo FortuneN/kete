@@ -90,7 +90,34 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: jacoco-e2e
-          path: target/jacoco.exec
+          path: target/jacoco*.exec
+          if-no-files-found: ignore
+          retention-days: 7
+
+  mutation:
+    name: Mutation tests (unit tests only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Mutation tests
+        run: pwsh -File ./run-mutation-tests.ps1 -Enforce
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-report
+          path: target/pit-reports
           if-no-files-found: ignore
           retention-days: 7
 
@@ -132,10 +159,10 @@ jobs:
   # the required status check: it must run (and fail) when a job it needs fails, because GitHub treats a skipped required check as passed
   build:
     name: Build & Test
-    needs: [unit, integration, e2e, validate]
+    needs: [unit, integration, e2e, mutation, validate]
     if: always()
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: All checks passed
         env:
@@ -143,8 +170,27 @@ jobs:
         run: |
           for result in $RESULTS; do
             if [ "$result" != "success" ]; then
-              echo "::error::unit, integration, end-to-end, package, image and docs jobs did not all succeed: $RESULTS"
+              echo "::error::unit, integration, end-to-end, mutation, package, image and docs jobs did not all succeed: $RESULTS"
               exit 1
             fi
           done
-          echo "unit, integration, end-to-end, package, image and docs jobs succeeded"
+          echo "unit, integration, end-to-end, mutation, package, image and docs jobs succeeded"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Download coverage data
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: jacoco-*
+          path: coverage
+
+      - name: Merge coverage and check the minimum
+        run: pwsh -File ./run-coverage-badge.ps1 -ExecFiles coverage/jacoco-unit/jacoco.exec,coverage/jacoco-integration/jacoco.exec,coverage/jacoco-e2e/jacoco.exec,coverage/jacoco-e2e/jacoco-keycloak.exec -Enforce

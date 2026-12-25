@@ -247,6 +247,7 @@ kete/
 ├── run-*.ps1                                     # Build/test/release scripts (see Scripts)
 ├── mkdocs.yml                                    # Documentation site config
 ├── coverage-badge.json                           # Coverage badge fallback (CI publishes the live value with the docs site)
+├── mutation-badge.json                           # Mutation coverage badge fallback (same)
 ├── pom.xml                                       # Maven config
 └── README.md                                     # Main documentation
 ```
@@ -486,7 +487,7 @@ open target/site/jacoco/index.html  # macOS/Linux
 start target/site/jacoco/index.html # Windows
 ```
 
-**Current Coverage**: see the badge in the README — the Develop workflow generates `coverage-badge.json` and each release publishes it at `https://fortunen.github.io/kete/coverage-badge.json`
+**Current Coverage**: see the badges in the README — the Develop workflow generates `coverage-badge.json` and `mutation-badge.json`, and each release publishes them with the documentation site. The mutation coverage of the unit tests comes from [`run-mutation-tests.ps1`](scripts/run-mutation-tests.md)
 
 
 
@@ -740,8 +741,9 @@ mvn clean test
 
 7. **Run coverage check**:
 ```bash
-mvn clean test jacoco:report
-# Aim for >80% coverage
+mvn clean test
+pwsh ./run-coverage-badge.ps1 -Enforce                     # all tests together, minimum in pom.xml (coverage.minimum)
+pwsh ./run-mutation-tests.ps1 -Classes YourClass           # do the unit tests notice mistakes in it?
 ```
 
 8. **Commit with descriptive message**:
