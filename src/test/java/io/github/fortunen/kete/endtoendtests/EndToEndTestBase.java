@@ -33,6 +33,7 @@ import org.testcontainers.containers.output.Slf4jLogConsumer;
 import org.testcontainers.kafka.KafkaContainer;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
+import io.github.fortunen.kete.testutils.MeasuredKeycloakContainer;
 import com.rabbitmq.client.ConnectionFactory;
 import jakarta.ws.rs.core.Response;
 
@@ -203,7 +204,7 @@ public abstract class EndToEndTestBase {
 	protected KeycloakContainer createKeycloakContainer(Map<String, String> envVars) {
 
 		@SuppressWarnings("resource")
-		var keycloak = new KeycloakContainer(KEYCLOAK_IMAGE)
+		var keycloak = new MeasuredKeycloakContainer(KEYCLOAK_IMAGE)
 			.withNetwork(createNetwork())
 			.withNetworkAliases("keycloak")
 			.withAdminUsername("admin")
@@ -222,7 +223,7 @@ public abstract class EndToEndTestBase {
 	protected KeycloakContainer createKeycloakContainerWithMetrics(Map<String, String> envVars) {
 
 		@SuppressWarnings("resource")
-		var keycloak = new KeycloakContainer(KEYCLOAK_IMAGE)
+		var keycloak = new MeasuredKeycloakContainer(KEYCLOAK_IMAGE)
 			.withNetwork(createNetwork())
 			.withNetworkAliases("keycloak")
 			.withAdminUsername("admin")
