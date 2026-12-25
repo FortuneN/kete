@@ -13,6 +13,7 @@ import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.MqttUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -54,9 +55,11 @@ public class Mqtt5Destination extends Destination<Mqtt5DestinationConfig> {
 		staticUserProperties = config.getStaticUserProperties();
 		client = new MqttClient(config.getUrl(), clientId, new MemoryPersistence());
 
-		// verify connection
+		// verify connection: without a limit Paho waits forever for a broker that accepts the connection but never answers
 
+		client.setTimeToWait(MqttUtils.connectTimeToWaitMillis(config.getConnectionTimeoutSeconds()));
 		client.connect(config.getConnectOptions());
+		client.setTimeToWait(MqttUtils.NO_TIME_LIMIT);
 	}
 
 	@Override
@@ -110,10 +113,10 @@ public class Mqtt5Destination extends Destination<Mqtt5DestinationConfig> {
 			return;
 		}
 
+		// an unfinished connection attempt has to be dropped as well, or close() refuses with CONNECT_IN_PROGRESS and the connection stays open
+
 		try {
-			if (client.isConnected()) {
-				client.disconnectForcibly(0, DISCONNECT_TIMEOUT_MILLIS, true);
-			}
+			client.disconnectForcibly(0, DISCONNECT_TIMEOUT_MILLIS, client.isConnected());
 		} catch (Exception e) {
 			log.warn("Failed to disconnect MQTT5 client: {}", e.getMessage());
 		}

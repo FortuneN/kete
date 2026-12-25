@@ -1,9 +1,6 @@
 package io.github.fortunen.kete.unittests.destinations.mqtt3destination;
 
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -49,7 +46,7 @@ public class closeTests {
 	}
 
 	@Test
-	public void shouldSkipDisconnectWhenNotConnected() throws Exception {
+	public void shouldDropConnectionAttemptWithoutDisconnectPacketWhenNotConnected() throws Exception {
 
 		// arrange
 
@@ -63,7 +60,7 @@ public class closeTests {
 
 		// assert
 
-		verify(client, never()).disconnectForcibly(anyLong(), anyLong(), anyBoolean());
+		verify(client).disconnectForcibly(0, 1000, false);
 		verify(client).close(true);
 	}
 

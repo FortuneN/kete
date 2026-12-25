@@ -133,7 +133,7 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `retained` | `false` | Retain message on broker | `true` |
 | `client-id-prefix` | `kete-<UUID>` | Client ID prefix; each pooled connection uses `<prefix>-<n>` as its client ID | `keycloak` |
 | `clean-session` | `true` | Start with clean session | `false` |
-| `connection-timeout-seconds` | `10` | Connection timeout in seconds | `60` |
+| `connection-timeout-seconds` | `10` | Timeout in seconds for each step of connecting: opening the connection, the TLS handshake and the broker's answer. A broker that never answers is given up after three times this value; `0` waits without a limit | `60` |
 | `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds | `120` |
 | `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2) | `4096` |
 | `username` | `""` | MQTT username | `admin` |

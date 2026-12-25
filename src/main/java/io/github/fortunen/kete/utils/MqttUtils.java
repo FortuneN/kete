@@ -1,5 +1,7 @@
 package io.github.fortunen.kete.utils;
 
+import java.time.Duration;
+
 import org.apache.commons.configuration2.MapConfiguration;
 
 import io.github.fortunen.kete.TlsMaterial;
@@ -30,12 +32,20 @@ public final class MqttUtils {
 	public static final String TRANSPORT_TYPE = "transport-type";
 	public static final int DEFAULT_CONNECTION_TIMEOUT_SECONDS = 10;
 	public static final String CLIENT_ID_PREFIX = "client-id-prefix";
+	public static final long NO_TIME_LIMIT = -1;
+	public static final int CONNECT_STEPS = 3;
 	public static final int DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS = 60;
 	public static final String CONNECTION_TIMEOUT_SECONDS = "connection-timeout-seconds";
 	public static final String KEEP_ALIVE_INTERVAL_SECONDS = "keep-alive-interval-seconds";
 
 	public record Settings(String host, String transportType, String scheme, int port, String url, String topic, int qos, boolean retained, String clientIdPrefix,
 		boolean cleanSession, boolean hasCleanSession, int connectionTimeoutSeconds, int keepAliveIntervalSeconds, boolean hasKeepAliveInterval, int maxInflight, String username, String password) {}
+
+	// the connection timeout counts per step: TCP connect, TLS handshake, broker answer (0 means no limit, as in Paho)
+
+	public static long connectTimeToWaitMillis(int connectionTimeoutSeconds) {
+		return Duration.ofSeconds(connectionTimeoutSeconds).toMillis() * CONNECT_STEPS;
+	}
 
 	public static Settings parseSettings(MapConfiguration configuration, TlsMaterial tls) {
 
