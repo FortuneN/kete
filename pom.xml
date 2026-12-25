@@ -38,7 +38,7 @@
 		<grpc.version>1.86.0</grpc.version>
 		<protobuf.version>4.37.1</protobuf.version>
 		<testcontainers.version>1.21.4</testcontainers.version>
-		<activemq.version>6.4.0</activemq.version>
+		<activemq.version>6.4.1</activemq.version>
 		<lombok.version>1.18.48</lombok.version>
 		<mockito.version>5.25.0</mockito.version>
 		<bytebuddy.version>1.18.17</bytebuddy.version>
@@ -358,7 +358,7 @@
 		<dependency>
 			<groupId>org.java-websocket</groupId>
 			<artifactId>Java-WebSocket</artifactId>
-			<version>1.6.0</version>
+			<version>1.6.1</version>
 		</dependency>
 		<dependency>
 			<groupId>org.messaginghub</groupId>
