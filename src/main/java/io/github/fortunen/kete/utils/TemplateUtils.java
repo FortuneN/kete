@@ -1,6 +1,8 @@
 package io.github.fortunen.kete.utils;
 
 import java.util.HashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.commons.text.StringSubstitutor;
 
@@ -15,6 +17,8 @@ public final class TemplateUtils {
 	private TemplateUtils() {}
 
 	public static final int TEMPLATE_CACHE_MAX_SIZE = 10000;
+
+	private static final Pattern PLACEHOLDER = Pattern.compile("\\$\\{[^}]*}");
 
 	private static Cache<String, String> cache = CacheBuilder.newBuilder().maximumSize(TEMPLATE_CACHE_MAX_SIZE).build();
 
@@ -99,6 +103,10 @@ public final class TemplateUtils {
 
 	public static String maskTemplates(String value) {
 		return ValidationUtils.isNull(value) ? null : value.replaceAll("\\$\\{[^}]*\\}", "template");
+	}
+
+	public static String replacePlaceholders(String template, String value) {
+		return ValidationUtils.isBlank(template) ? template : PLACEHOLDER.matcher(template).replaceAll(Matcher.quoteReplacement(value));
 	}
 
 	public static boolean containsTemplate(String value) {

@@ -40,7 +40,9 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 
 		// verify connection
 
-		hubConnection.start().blockingAwait(timeoutSeconds, TimeUnit.SECONDS);
+		var connected = hubConnection.start().blockingAwait(timeoutSeconds, TimeUnit.SECONDS);
+
+		ValidationUtils.requireTrue(connected, "failed to connect to SignalR hub within " + timeoutSeconds + " seconds");
 	}
 
 	@Override

@@ -37,7 +37,7 @@ kete.routes.<name>.destination.oauth.enabled=true
 | `oauth.token-url` | Yes | - | Token endpoint URL |
 | `oauth.client-id` | Yes | - | Client ID |
 | `oauth.client-secret` | Yes | - | Client secret |
-| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
+| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../user-guide/routes.md#delivery-semantics)) |
 | `oauth.scope` | No | `""` | Requested scopes (space-separated) |
 
 ```bash
@@ -61,7 +61,7 @@ Uses the current Keycloak instance as the authorization server. When no `oauth.c
 | `oauth.token-url` | No | `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | Override when Keycloak is not reachable on `localhost:8080` from inside the Keycloak process |
 | `oauth.client-id` | No | `kete-oauth-client` | Client ID to register/reuse |
 | `oauth.client-secret` | No | Auto-generated (UUID) | Secret of an existing client; when omitted, KETE generates one and registers the client |
-| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set |
+| `oauth.timeout-seconds` | No | _(none)_ | Connect and read timeout in seconds for the token request; applied only when set. Without it, a token server that never answers blocks the route, and for some destinations also the start of Keycloak ([details](../user-guide/routes.md#delivery-semantics)) |
 | `oauth.scope` | No | `""` | Requested scopes |
 
 ```bash

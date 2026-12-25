@@ -2,12 +2,19 @@ package io.github.fortunen.kete.destinations.pulsar;
 
 import java.util.Set;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.pulsar.client.api.CompressionType;
 import org.apache.pulsar.client.api.Producer;
+import org.apache.pulsar.client.api.ProducerBuilder;
 import org.apache.pulsar.client.api.PulsarClient;
+import org.apache.pulsar.client.api.PulsarClientException.AuthorizationException;
+import org.apache.pulsar.client.api.PulsarClientException.NotFoundException;
+import org.apache.pulsar.client.api.PulsarClientException.ProducerBusyException;
+import org.apache.pulsar.client.api.PulsarClientException.TopicDoesNotExistException;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Constants;
@@ -76,7 +83,27 @@ public class PulsarDestination extends Destination<PulsarDestinationConfig> {
 
 		// verify connection
 
-		client.getPartitionsForTopic(config.getTopic(), true).get(config.getOperationTimeoutSeconds(), TimeUnit.SECONDS);
+		verifyConnection();
+	}
+
+	@SneakyThrows
+	private void verifyConnection() {
+
+		// a templated topic is only known per event: ask about a stand-in name, any answer about it proves the connection
+
+		var verifiedTopic = isTopicTemplated ? TemplateUtils.replacePlaceholders(topic, Constants.ID) : topic;
+
+		try {
+			client.getPartitionsForTopic(verifiedTopic, true).get(config.getOperationTimeoutSeconds(), TimeUnit.SECONDS);
+		} catch (ExecutionException exception) {
+			if (!isTopicTemplated || !isAnswerAboutTopic(exception.getCause())) {
+				throw exception;
+			}
+		}
+	}
+
+	private static boolean isAnswerAboutTopic(Throwable cause) {
+		return cause instanceof TopicDoesNotExistException || cause instanceof NotFoundException || cause instanceof AuthorizationException;
 	}
 
 	@Override
@@ -128,6 +155,21 @@ public class PulsarDestination extends Destination<PulsarDestinationConfig> {
 	@SneakyThrows
 	private Producer<byte[]> createProducer(String topicName) {
 
+		if (!hasProducerName) {
+			return createProducerBuilder(topicName).create();
+		}
+
+		// Pulsar accepts a name once per topic: when another connection of this route, or another Keycloak node, holds it, add a unique ending
+
+		try {
+			return createProducerBuilder(topicName).producerName(producerName).create();
+		} catch (ProducerBusyException exception) {
+			return createProducerBuilder(topicName).producerName(producerName + "-" + UUID.randomUUID()).create();
+		}
+	}
+
+	private ProducerBuilder<byte[]> createProducerBuilder(String topicName) {
+
 		var producerBuilder = client.newProducer()
 			.topic(topicName)
 			.compressionType(compressionType)
@@ -144,11 +186,7 @@ public class PulsarDestination extends Destination<PulsarDestinationConfig> {
 			producerBuilder.batchingMaxMessages(batchingMaxMessages);
 		}
 
-		if (hasProducerName) {
-			producerBuilder.producerName(producerName);
-		}
-
-		return producerBuilder.create();
+		return producerBuilder;
 	}
 
 	@Override
