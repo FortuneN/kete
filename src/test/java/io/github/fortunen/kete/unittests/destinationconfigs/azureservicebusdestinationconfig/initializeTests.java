@@ -2,6 +2,13 @@ package io.github.fortunen.kete.unittests.destinationconfigs.azureservicebusdest
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.withSettings;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +16,11 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import com.azure.core.amqp.AmqpRetryOptions;
+import com.azure.identity.ManagedIdentityCredential;
+import com.azure.messaging.servicebus.ServiceBusClientBuilder;
 
 import io.github.fortunen.kete.destinations.azureservicebus.AzureServiceBusDestinationConfig;
 
@@ -1002,5 +1014,200 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getConnectionString()).isEqualTo(VALID_CONNECTION_STRING);
+	}
+
+	// =========================================================================
+	// Settings Handed To The Service Bus Client
+	// =========================================================================
+
+	@Test
+	public void shouldConnectWithClientDefaults() {
+
+		try (var builders = mockConstruction(ServiceBusClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalQueueConfig();
+
+			var config = new AzureServiceBusDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING);
+			verify(builder, never()).retryOptions(any());
+			verify(builder, never()).customEndpointAddress(any());
+		}
+	}
+
+	@Test
+	public void shouldApplyTimeoutAndCustomEndpoint() {
+
+		try (var builders = mockConstruction(ServiceBusClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalQueueConfig();
+			map.put("timeout-seconds", 5);
+			map.put("custom-endpoint-address", "https://emulator:5671");
+
+			var config = new AzureServiceBusDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			var retryOptions = ArgumentCaptor.forClass(AmqpRetryOptions.class);
+			verify(builder).retryOptions(retryOptions.capture());
+			verify(builder).customEndpointAddress("https://emulator:5671");
+			assertThat(retryOptions.getValue().getTryTimeout()).isEqualTo(Duration.ofSeconds(5));
+		}
+	}
+
+	@Test
+	public void shouldFindEndpointAnywhereInConnectionString() {
+
+		// arrange
+
+		var map = minimalQueueConfig();
+		map.put("connection-string", "SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=;Endpoint=sb://my-namespace.servicebus.windows.net/");
+
+		var config = new AzureServiceBusDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getServiceEndpointHost()).isEqualTo("my-namespace.servicebus.windows.net");
+	}
+
+	// =========================================================================
+	// Authentication Type
+	// =========================================================================
+
+	@Test
+	public void shouldAuthenticateWithConnectionString() {
+
+		try (var builders = mockConstruction(ServiceBusClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalQueueConfig();
+			map.put("authentication-type", "connection-string");
+
+			var config = new AzureServiceBusDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).connectionString(VALID_CONNECTION_STRING);
+		}
+	}
+
+	@Test
+	public void shouldAuthenticateWithManagedIdentity() {
+
+		try (var builders = mockConstruction(ServiceBusClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// arrange
+
+			var map = minimalQueueConfig();
+			map.remove("connection-string");
+			map.put("authentication-type", "managed-identity");
+			map.put("fully-qualified-namespace", "my-namespace.servicebus.windows.net");
+
+			var config = new AzureServiceBusDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var builder = builders.constructed().get(0);
+			verify(builder).credential(eq("my-namespace.servicebus.windows.net"), any(ManagedIdentityCredential.class));
+			assertThat(config.getServiceEndpointHost()).isEqualTo("my-namespace.servicebus.windows.net");
+			assertThat(config.getServiceEndpointPort()).isEqualTo(5671);
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenConnectionStringIsSetForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalQueueConfig();
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureServiceBusDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("'connection-string' cannot be set when 'authentication-type' is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenNamespaceIsMissingForManagedIdentity() {
+
+		// arrange
+
+		var map = minimalQueueConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "managed-identity");
+
+		var config = new AzureServiceBusDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("fully-qualified-namespace is required when authentication-type is 'managed-identity'");
+	}
+
+	@Test
+	public void shouldThrowWhenAuthenticationTypeIsUnsupported() {
+
+		// arrange
+
+		var map = minimalQueueConfig();
+		map.remove("connection-string");
+		map.put("authentication-type", "sas");
+
+		var config = new AzureServiceBusDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: connection-string, managed-identity, default-azure-credential");
 	}
 }

@@ -1,5 +1,7 @@
 package io.github.fortunen.kete.unittests.destinations.mqtt5destination;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -74,5 +76,37 @@ public class closeTests {
 		// act & assert — should not throw
 
 		destination.close();
+	}
+
+	@Test
+	public void shouldCloseClientWhenDisconnectingFails() throws Exception {
+
+		// arrange
+
+		var client = mock(MqttClient.class);
+		doThrow(new IllegalStateException("not connected")).when(client).disconnectForcibly(0, 1000, false);
+		destination.setClient(client);
+
+		// act
+
+		destination.close();
+
+		// assert
+
+		verify(client).close(true);
+	}
+
+	@Test
+	public void shouldNotThrowWhenClosingFails() throws Exception {
+
+		// arrange
+
+		var client = mock(MqttClient.class);
+		doThrow(new IllegalStateException("still connecting")).when(client).close(true);
+		destination.setClient(client);
+
+		// act & assert
+
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

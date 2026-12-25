@@ -39,6 +39,7 @@ public class serializeTests {
 		event.setUserId("user-123");
 		event.setSessionId("session-456");
 		event.setIpAddress("192.168.1.1");
+		event.setError("invalid_user_credentials");
 		event.setTime(1707500000000L);
 		event.setDetails(Map.of("auth_method", "password"));
 
@@ -56,6 +57,7 @@ public class serializeTests {
 		assertThat(result).contains(part("userId", "user-123"));
 		assertThat(result).contains(part("sessionId", "session-456"));
 		assertThat(result).contains(part("ipAddress", "192.168.1.1"));
+		assertThat(result).contains(part("error", "invalid_user_credentials"));
 		assertThat(result).contains(part("time", "1707500000000"));
 		assertThat(result).contains(part("details[auth_method]", "password"));
 		assertThat(result).endsWith("--" + BOUNDARY + "--" + CRLF);
@@ -76,6 +78,7 @@ public class serializeTests {
 		adminEvent.setRealmName("Test Realm");
 		adminEvent.setResourcePath("users/abc-123");
 		adminEvent.setRepresentation("{\"username\":\"john\"}");
+		adminEvent.setError("user_exists");
 		adminEvent.setTime(1707500000000L);
 
 		var authDetails = new AuthDetails();
@@ -96,7 +99,13 @@ public class serializeTests {
 		assertThat(result).contains(part("operationType", "CREATE"));
 		assertThat(result).contains(part("resourceType", "USER"));
 		assertThat(result).contains(part("realmId", "test-realm"));
+		assertThat(result).contains(part("realmName", "Test Realm"));
+		assertThat(result).contains(part("resourcePath", "users/abc-123"));
+		assertThat(result).contains(part("representation", "{\"username\":\"john\"}"));
+		assertThat(result).contains(part("error", "user_exists"));
+		assertThat(result).contains(part("time", "1707500000000"));
 		assertThat(result).contains(part("authDetails[realmId]", "auth-realm"));
+		assertThat(result).contains(part("authDetails[realmName]", "Auth Realm"));
 		assertThat(result).contains(part("authDetails[clientId]", "admin-cli"));
 		assertThat(result).contains(part("authDetails[userId]", "admin-uuid"));
 		assertThat(result).contains(part("authDetails[ipAddress]", "10.0.0.1"));

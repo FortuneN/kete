@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -21,6 +22,7 @@ import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.destinations.grpc.GrpcDestination;
 import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
+import io.github.fortunen.kete.testutils.RecordingClientCall;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.CallOptions;
 import io.grpc.ClientCall;
@@ -28,6 +30,7 @@ import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import io.grpc.Status;
+import io.grpc.StatusRuntimeException;
 
 public class sendTests {
 
@@ -122,5 +125,63 @@ public class sendTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	public void shouldSendPayloadWithMetadata() {
+
+		// arrange
+
+		var channel = mock(ManagedChannel.class);
+		var call = new RecordingClientCall<byte[], byte[]>(Status.OK, new byte[0]);
+		when(channel.newCall(any(), any())).thenAnswer(invocation -> call);
+
+		var destination = new GrpcDestination();
+		destination.setChannel(channel);
+		destination.setTimeout(Duration.ofSeconds(5));
+		destination.setConfig(mock(GrpcDestinationConfig.class));
+		destination.setCustomHeadersEntrySet(Map.of("tenant", "acme").entrySet());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-002", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		assertThat(call.getRequest()).isEqualTo(body);
+		assertThat(call.header("tenant")).isEqualTo("acme");
+		assertThat(call.header(Constants.MESSAGE_HEADER_EVENT_TYPE)).isEqualTo("LOGIN");
+		assertThat(call.header(Constants.MESSAGE_HEADER_EVENT_KIND)).isEqualTo(Constants.EVENT);
+		assertThat(call.header(Constants.MESSAGE_HEADER_CONTENT_TYPE)).isEqualTo("application/json");
+	}
+
+	@Test
+	public void shouldThrowWhenServiceRefusesEvent() {
+
+		// arrange
+
+		var channel = mock(ManagedChannel.class);
+		var call = new RecordingClientCall<byte[], byte[]>(Status.PERMISSION_DENIED, null);
+		when(channel.newCall(any(), any())).thenAnswer(invocation -> call);
+
+		var destination = new GrpcDestination();
+		destination.setChannel(channel);
+		destination.setTimeout(Duration.ofSeconds(5));
+		destination.setConfig(mock(GrpcDestinationConfig.class));
+		destination.setCustomHeadersEntrySet(Set.of());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		var thrown = catchThrowable(() -> destination.doSend(message));
+
+		// assert
+
+		assertThat(thrown).isInstanceOfSatisfying(StatusRuntimeException.class, exception -> assertThat(exception.getStatus().getCode()).isEqualTo(Status.Code.PERMISSION_DENIED));
 	}
 }

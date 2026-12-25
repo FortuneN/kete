@@ -16,6 +16,7 @@ import io.github.fortunen.kete.utils.SerializerUtils;
 import java.util.HashMap;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.keycloak.events.Event;
 
 class createSerializerTests {
 
@@ -262,6 +263,27 @@ class createSerializerTests {
 
 		assertThat(result).isNotNull();
 		assertThat(result).isInstanceOf(TemplateSerializer.class);
+	}
+
+	@Test
+	void shouldReturnSerializerThatIsReadyToUse() {
+
+		// arrange
+
+		var event = new Event();
+		event.setUserId("user-1");
+		var map = new HashMap<String, Object>();
+		map.put("kind", "template");
+		map.put("template-file-text", "Hello ${userId}");
+		var config = new MapConfiguration(map);
+
+		// act
+
+		var result = SerializerUtils.createSerializer(config);
+
+		// assert
+
+		assertThat(result.serialize(event)).asString().isEqualTo("Hello user-1");
 	}
 
 	@Test

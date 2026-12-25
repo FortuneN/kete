@@ -2,9 +2,18 @@ package io.github.fortunen.kete.unittests.tlsmaterial;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
+import io.github.fortunen.kete.CertificateLoader;
 import io.github.fortunen.kete.TlsMaterial;
+import io.github.fortunen.kete.utils.CertificateUtils;
+import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
@@ -334,5 +343,94 @@ class withConfigurationTests {
 		assertThat(tls.getKeyManagerAlgorithm())
 			.as("Should use configured key manager algorithm")
 			.isEqualTo("SunX509");
+	}
+
+	@Test
+	void shouldOpenTrustStoreWithConfiguredPassword() throws Exception {
+
+		// arrange
+
+		var trusted = new HeldCertificate.Builder().commonName("trusted").build();
+		var store = KeyStore.getInstance("PKCS12");
+		store.load(null, null);
+		store.setCertificateEntry("trusted", trusted.certificate());
+
+		var content = new ByteArrayOutputStream();
+		store.store(content, "trust-secret".toCharArray());
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", true);
+		map.put("trust-store.type", "PKCS12");
+		map.put("trust-store.password", "trust-secret");
+		map.put("trust-store.loader.kind", "pkcs12-file-base64");
+		map.put("trust-store.loader.base64", Base64.getEncoder().encodeToString(content.toByteArray()));
+
+		// act
+
+		var tls = TlsMaterial.builder()
+			.withConfiguration(new MapConfiguration(map))
+			.build();
+
+		// assert
+
+		assertThat(tls.getTrustStore().getCertificate("trusted")).isEqualTo(trusted.certificate());
+		assertThat(tls.getTrustStorePassword()).isEqualTo("trust-secret");
+	}
+
+	@Test
+	void shouldReportWhyConfiguredTrustStorePasswordFailed() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", true);
+		map.put("trust-store.password", "trust-secret");
+		map.put("trust-store.loader.kind", "pkcs12-file-path");
+
+		// act
+
+		var thrown = catchLoadFailure(new MapConfiguration(map));
+
+		// assert
+
+		assertThat(thrown)
+			.isInstanceOf(IOException.class)
+			.hasMessage("cannot open store with password trust-secret");
+	}
+
+	@Test
+	void shouldReportWhyConfiguredKeyStorePasswordFailed() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", true);
+		map.put("key-store.password", "key-secret");
+		map.put("key-store.loader.kind", "pkcs12-file-path");
+
+		// act
+
+		var thrown = catchLoadFailure(new MapConfiguration(map));
+
+		// assert
+
+		assertThat(thrown)
+			.isInstanceOf(IOException.class)
+			.hasMessage("cannot open store with password key-secret");
+	}
+
+	private static Throwable catchLoadFailure(MapConfiguration configuration) {
+
+		var loader = mock(CertificateLoader.class);
+
+		doAnswer(invocation -> {
+			var password = invocation.<char[]>getArgument(1);
+			throw new IOException("cannot open store with password " + (password == null ? null : new String(password)));
+		}).when(loader).loadKeyStore(any(), any());
+
+		try (var certificateUtils = mockStatic(CertificateUtils.class)) {
+			certificateUtils.when(() -> CertificateUtils.createCertificateLoader(any())).thenReturn(loader);
+			return catchThrowable(() -> TlsMaterial.builder().withConfiguration(configuration));
+		}
 	}
 }

@@ -12,6 +12,7 @@ import java.util.HashMap;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -72,5 +73,70 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
+	}
+
+	@Test
+	public void shouldSendToTemplatedQueue() {
+
+		// arrange
+
+		var sqsClient = mock(SqsClient.class);
+		destination.setConfig(mock(AwsSqsDestinationConfig.class));
+		destination.setSqsClient(sqsClient);
+		destination.setQueue("events-${realmLowerCase}");
+		destination.setQueueUrl("https://sqs.us-east-1.amazonaws.com/123456789012/events-${realmLowerCase}");
+		destination.setQueueUrlBase("https://sqs.us-east-1.amazonaws.com/123456789012/");
+		destination.setQueueTemplated(true);
+		destination.setHasFifoGroupId(false);
+		destination.setHasFifoDeduplicationId(false);
+		destination.setStaticAttributes(new HashMap<>());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-002", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(SendMessageRequest.class);
+		verify(sqsClient).sendMessage(captor.capture());
+		var request = captor.getValue();
+		assertThat(request.messageBody()).isEqualTo("test-body");
+		assertThat(request.queueUrl()).isEqualTo("https://sqs.us-east-1.amazonaws.com/123456789012/events-my-realm");
+		assertThat(request.messageAttributes().get(Constants.MESSAGE_HEADER_EVENT_TYPE).stringValue()).isEqualTo("LOGIN");
+	}
+
+	@Test
+	public void shouldSendWithFifoProperties() {
+
+		// arrange
+
+		var sqsClient = mock(SqsClient.class);
+		destination.setConfig(mock(AwsSqsDestinationConfig.class));
+		destination.setSqsClient(sqsClient);
+		destination.setQueue("events.fifo");
+		destination.setQueueUrl("https://sqs.us-east-1.amazonaws.com/123456789012/events.fifo");
+		destination.setQueueTemplated(false);
+		destination.setHasFifoGroupId(true);
+		destination.setMessageGroupId("group-${realmLowerCase}");
+		destination.setHasFifoDeduplicationId(true);
+		destination.setMessageDeduplicationId("${realmLowerCase}-${eventTypeLowerCase}");
+		destination.setStaticAttributes(new HashMap<>());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGOUT", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(SendMessageRequest.class);
+		verify(sqsClient).sendMessage(captor.capture());
+		assertThat(captor.getValue().messageGroupId()).isEqualTo("group-my-realm");
+		assertThat(captor.getValue().messageDeduplicationId()).isEqualTo("my-realm-logout");
 	}
 }

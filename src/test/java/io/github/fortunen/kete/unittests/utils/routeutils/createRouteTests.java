@@ -464,4 +464,24 @@ class createRouteTests {
 		assertThat(result.acceptRealm("dev")).isFalse();
 		assertThat(result.acceptRealm("master")).isTrue();
 	}
+
+	@Test
+	void shouldKeepTheSerializerKind() {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("serializer.kind", "xml");
+		map.put("destination.kind", "http");
+		map.put("destination.url", "http://localhost:8080");
+		var config = new MapConfiguration(map);
+
+		// act
+
+		var result = RouteUtils.createRoute("test-route", config);
+
+		// assert
+
+		assertThat(result.getSerializerKind()).isEqualTo("xml");
+	}
 }

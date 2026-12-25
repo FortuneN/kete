@@ -2,13 +2,20 @@ package io.github.fortunen.kete.unittests.destinationconfigs.gcpcloudtasksdestin
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+
+import io.grpc.NameResolver;
+import io.grpc.okhttp.OkHttpChannelBuilder;
 
 import io.github.fortunen.kete.destinations.gcpcloudtasks.GcpCloudTasksDestinationConfig;
 
@@ -1141,5 +1148,98 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
+	}
+
+	// =========================================================================
+	// Channel Security
+	// =========================================================================
+
+	private static final int PLAINTEXT_PORT = 80;
+	private static final int TLS_PORT = 443;
+
+	// the port gRPC assumes for an address without one tells whether the channel encrypts
+
+	@SuppressWarnings("deprecation")
+	private static int assumedPort(OkHttpChannelBuilder channelBuilder) {
+
+		var port = new AtomicInteger();
+		var nameResolver = mock(NameResolver.class);
+		when(nameResolver.getServiceAuthority()).thenReturn("localhost");
+
+		channelBuilder.nameResolverFactory(new NameResolver.Factory() {
+
+			@Override
+			public NameResolver newNameResolver(URI target, NameResolver.Args arguments) {
+				port.set(arguments.getDefaultPort());
+				return nameResolver;
+			}
+
+			@Override
+			public String getDefaultScheme() {
+				return "dns";
+			}
+		}).build().shutdownNow();
+
+		return port.get();
+	}
+
+	@Test
+	public void shouldNotEncryptWhenPlaintextIsConfigured() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("use-plaintext", true);
+		var config = new GcpCloudTasksDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(assumedPort(config.getChannelBuilder())).isEqualTo(PLAINTEXT_PORT);
+	}
+
+	@Test
+	public void shouldEncryptUnlessPlaintextIsConfigured() {
+
+		for (var isTlsConfigured : new boolean[] { false, true }) {
+
+			// arrange
+
+			var map = minimalConfig();
+			map.put("tls.enabled", isTlsConfigured);
+			var config = new GcpCloudTasksDestinationConfig();
+			config.setConfiguration(new MapConfiguration(map));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			assertThat(assumedPort(config.getChannelBuilder())).isEqualTo(TLS_PORT);
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenHttpMethodIsUnknown() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("http-method", "FETCH");
+		var config = new GcpCloudTasksDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("http-method must be a valid HTTP method (POST, GET, PUT, DELETE, PATCH, HEAD, OPTIONS)");
 	}
 }

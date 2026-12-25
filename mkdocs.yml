@@ -204,5 +204,6 @@ nav:
       - run-on-release-push: developer-guide/scripts/run-on-release-push.md
       - run-jar-check: developer-guide/scripts/run-jar-check.md
       - run-coverage-badge: developer-guide/scripts/run-coverage-badge.md
+      - run-mutation-tests: developer-guide/scripts/run-mutation-tests.md
       - run-push: developer-guide/scripts/run-push.md
       - run-docs-preview: developer-guide/scripts/run-docs-preview.md

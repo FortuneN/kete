@@ -45,6 +45,10 @@
 		<slf4j.version>2.0.20</slf4j.version>
 		<!-- also read by run-coverage-badge.ps1 for the JaCoCo command-line tool -->
 		<jacoco.version>0.8.16</jacoco.version>
+		<pitest.version>1.31.1</pitest.version>
+		<!-- percent; builds fail below these (run-coverage-badge.ps1 and run-mutation-tests.ps1 with -Enforce), raise them when the coverage has risen -->
+		<coverage.minimum>98</coverage.minimum>
+		<mutation.minimum>97</mutation.minimum>
 	</properties>
 
 	<dependencyManagement>
@@ -736,6 +740,10 @@
 				<configuration>
 					<release>21</release>
 					<showWarnings>true</showWarnings>
+					<!-- protoc always writes java classes next to the descriptor set; only the descriptor set is used -->
+					<excludes>
+						<exclude>io/github/fortunen/kete/events/**</exclude>
+					</excludes>
 					<annotationProcessorPaths>
 						<path>
 							<groupId>org.projectlombok</groupId>
@@ -786,6 +794,47 @@
 				<version>3.7.0</version>
 				<configuration>
 					<argLine>@{argLine} -XX:+EnableDynamicAgentLoading -Dnet.bytebuddy.experimental=true -Djava.net.preferIPv4Stack=true</argLine>
+				</configuration>
+			</plugin>
+			<!-- mutation coverage of the unit tests: run-mutation-tests.ps1 -->
+			<plugin>
+				<groupId>org.pitest</groupId>
+				<artifactId>pitest-maven</artifactId>
+				<version>${pitest.version}</version>
+				<dependencies>
+					<dependency>
+						<groupId>org.pitest</groupId>
+						<artifactId>pitest-junit5-plugin</artifactId>
+						<version>1.2.3</version>
+					</dependency>
+				</dependencies>
+				<configuration>
+					<targetClasses>
+						<param>io.github.fortunen.kete.*</param>
+					</targetClasses>
+					<targetTests>
+						<param>io.github.fortunen.kete.unittests.*</param>
+					</targetTests>
+					<excludedClasses>
+						<param>io.github.fortunen.kete.unittests.*</param>
+						<param>io.github.fortunen.kete.integrationtests.*</param>
+						<param>io.github.fortunen.kete.endtoendtests.*</param>
+						<param>io.github.fortunen.kete.testutils.*</param>
+					</excludedClasses>
+					<outputFormats>
+						<param>XML</param>
+						<param>CSV</param>
+						<param>HTML</param>
+					</outputFormats>
+					<timestampedReports>false</timestampedReports>
+					<!-- the surefire line starts with the jacoco agent, which pitest cannot use -->
+					<parseSurefireArgLine>false</parseSurefireArgLine>
+					<jvmArgs>
+						<param>-Xmx1g</param>
+						<param>-XX:+EnableDynamicAgentLoading</param>
+						<param>-Dnet.bytebuddy.experimental=true</param>
+						<param>-Djava.net.preferIPv4Stack=true</param>
+					</jvmArgs>
 				</configuration>
 			</plugin>
 			<plugin>

@@ -124,4 +124,23 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 	}
+
+	@Test
+	public void shouldEmitTheTemplatedEventName() {
+
+		// arrange
+
+		var socket = mockConnectedSocket();
+		destination.setSocket(socket);
+		destination.setEventName("events-${realmLowerCase}");
+		destination.setEventNameTemplated(true);
+
+		// act
+
+		destination.doSend(new EventMessage("my-realm", "evt-001", "plain text".getBytes(StandardCharsets.UTF_8), "LOGIN", "text/plain", null, Constants.EVENT, null, null));
+
+		// assert
+
+		verify(socket).emit("events-my-realm", "plain text");
+	}
 }

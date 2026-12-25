@@ -14,6 +14,7 @@ import org.eclipse.paho.client.mqttv3.MqttMessage;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -93,5 +94,33 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 		assertThat(thrown.getMessage()).isEqualTo("message is required");
+	}
+
+	@Test
+	public void shouldPublishTheBodyWithTheConfiguredDelivery() throws Exception {
+
+		// arrange
+
+		var client = mock(MqttClient.class);
+		destination.setClient(client);
+		destination.setTopic("test/topic");
+		destination.setTopicTemplated(false);
+		destination.setQos(2);
+		destination.setRetained(true);
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var published = ArgumentCaptor.forClass(MqttMessage.class);
+		verify(client).publish(eq("test/topic"), published.capture());
+		assertThat(published.getValue().getQos()).isEqualTo(2);
+		assertThat(published.getValue().isRetained()).isTrue();
+		assertThat(published.getValue().getPayload()).isEqualTo(body);
 	}
 }

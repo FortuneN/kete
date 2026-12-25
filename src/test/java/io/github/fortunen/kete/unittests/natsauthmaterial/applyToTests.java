@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.natsauthmaterial;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -11,6 +12,7 @@ import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.NatsAuthMaterial;
+import io.nats.client.NKey;
 import io.nats.client.Options;
 
 class applyToTests {
@@ -78,7 +80,8 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
+		assertThat(options.getUsernameChars()).isEqualTo("testuser".toCharArray());
+		assertThat(options.getPasswordChars()).isEqualTo("testpass".toCharArray());
 	}
 
 	@Test
@@ -102,11 +105,11 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
+		assertThat(options.getTokenChars()).isEqualTo("my-secret-token".toCharArray());
 	}
 
 	@Test
-	void shouldApplyNKey() {
+	void shouldApplyNKey() throws Exception {
 
 		// arrange
 
@@ -126,8 +129,10 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
-		assertThat(options.getAuthHandler()).isNotNull();
+		var nonce = "server nonce".getBytes(StandardCharsets.UTF_8);
+		var publicKey = options.getAuthHandler().getID();
+		assertThat(publicKey).isEqualTo(NKey.fromSeed("SUACSSL3UAHUDXKFSNVUZRF5UHPMWZ6BFDTJ7M6USDXIEDNPPQYYYCU3VY".toCharArray()).getPublicKey());
+		assertThat(NKey.fromPublicKey(publicKey).verify(nonce, options.getAuthHandler().sign(nonce))).isTrue();
 	}
 
 	@Test
@@ -181,5 +186,32 @@ class applyToTests {
 		var options = builder.build();
 		assertThat(options).isNotNull();
 		assertThat(options.getAuthHandler()).isNotNull();
+	}
+
+	@Test
+	void shouldExplainThatTheNKeySeedCannotBeUsed() {
+
+		// arrange
+
+		var authMaterial = new NatsAuthMaterial();
+		var map = new HashMap<String, Object>();
+		map.put("authentication-method", "nkey");
+		map.put("nkey-seed", "not-a-seed");
+		authMaterial.initialize(new MapConfiguration(map));
+
+		var builder = new Options.Builder();
+		authMaterial.applyTo(builder);
+		var authHandler = builder.build().getAuthHandler();
+
+		// act
+
+		var idFailure = catchThrowable(() -> authHandler.getID());
+		var signFailure = catchThrowable(() -> authHandler.sign(new byte[] { 1 }));
+
+		// assert
+
+		assertThat(idFailure).isInstanceOf(RuntimeException.class).hasMessage("Failed to get NKey public key").hasCauseInstanceOf(Exception.class);
+		assertThat(signFailure).isInstanceOf(RuntimeException.class).hasMessage("Failed to sign nonce with NKey").hasCauseInstanceOf(Exception.class);
+		assertThat(authHandler.getJWT()).isNull();
 	}
 }

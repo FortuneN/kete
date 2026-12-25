@@ -2,6 +2,10 @@ package io.github.fortunen.kete.unittests.utils.executorutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.utils.ExecutorUtils;
 import java.util.concurrent.CountDownLatch;
@@ -122,5 +126,59 @@ public class shutdown_TimeoutTests {
 		// assert
 
 		assertThat(executor.isTerminated()).isTrue();
+	}
+
+	@Test
+	public void shouldForceShutdownAndStayInterruptedWhenInterruptedWhileWaiting() {
+
+		// arrange
+
+		ExecutorService executor = ExecutorUtils.createService();
+
+		executor.submit(() -> new CountDownLatch(1).await(5, TimeUnit.SECONDS));
+
+		// act
+
+		Thread.currentThread().interrupt();
+		ExecutorUtils.shutdown(executor, 5, "interrupted executor");
+		var interrupted = Thread.interrupted();
+
+		// assert
+
+		assertThat(interrupted).isTrue();
+		assertThat(executor.isShutdown()).isTrue();
+	}
+
+	@Test
+	public void shouldStayInterruptedWhenForcingTheShutdownFails() throws Exception {
+
+		// arrange
+
+		var executor = mock(ExecutorService.class);
+		when(executor.awaitTermination(5, TimeUnit.SECONDS)).thenThrow(new InterruptedException());
+		when(executor.shutdownNow()).thenThrow(new IllegalStateException("not allowed"));
+
+		// act
+
+		ExecutorUtils.shutdown(executor, 5, "test");
+		var interrupted = Thread.interrupted();
+
+		// assert
+
+		assertThat(interrupted).isTrue();
+		verify(executor).shutdownNow();
+	}
+
+	@Test
+	public void shouldNotThrowWhenTheShutdownIsRefused() {
+
+		// arrange
+
+		var executor = mock(ExecutorService.class);
+		doThrow(new SecurityException("not allowed")).when(executor).shutdown();
+
+		// act & assert
+
+		assertThatCode(() -> ExecutorUtils.shutdown(executor, 5, "test")).doesNotThrowAnyException();
 	}
 }

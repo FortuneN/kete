@@ -9,6 +9,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.java_websocket.client.WebSocketClient;
 import org.junit.jupiter.api.AfterAll;
@@ -93,5 +96,29 @@ public class sendTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	public void shouldSendToTheClientOfTheTemplatedUrl() {
+
+		// arrange
+
+		var first = mock(WebSocketClient.class);
+		var second = mock(WebSocketClient.class);
+		var templatedDestination = new WebSocketDestination();
+		templatedDestination.setUrl("ws://localhost:8080/${realmLowerCase}");
+		templatedDestination.setUrlTemplated(true);
+		templatedDestination.setClientCache(new ConcurrentHashMap<>(Map.of("ws://localhost:8080/one", first, "ws://localhost:8080/two", second)));
+
+		// act
+
+		for (var realm : List.of("one", "two")) {
+			templatedDestination.doSend(new EventMessage(realm, "evt-001", realm.getBytes(StandardCharsets.UTF_8), "LOGIN", "application/json", null, Constants.EVENT, null, null));
+		}
+
+		// assert
+
+		verify(first).send("one");
+		verify(second).send("two");
 	}
 }

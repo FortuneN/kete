@@ -2,8 +2,11 @@ package io.github.fortunen.kete.unittests.utils.natsutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+import javax.net.ssl.SSLContext;
 
 import org.junit.jupiter.api.Test;
 
@@ -104,5 +107,32 @@ public class createOptionsBuilderTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("connectionName is required");
+	}
+
+	@Test
+	public void shouldVerifyTheHostnameOnlyWhenAsked() throws Exception {
+
+		// arrange
+
+		var trusting = mock(TlsMaterial.class);
+		var trustingContext = SSLContext.getInstance("TLS");
+		when(trusting.isEnabled()).thenReturn(true);
+		when(trusting.getKeyStoreAndTrustStoreSSLContext()).thenReturn(trustingContext);
+
+		var verifying = mock(TlsMaterial.class);
+		var hostnameVerifyingContext = SSLContext.getInstance("TLS");
+		when(verifying.isEnabled()).thenReturn(true);
+		when(verifying.isVerifyHostname()).thenReturn(true);
+		when(verifying.getHostnameVerifyingSSLContext()).thenReturn(hostnameVerifyingContext);
+
+		// act
+
+		var withoutVerification = NatsUtils.createOptionsBuilder(new String[] { "tls://a:4222" }, 5, 30, "kete", trusting).build();
+		var withVerification = NatsUtils.createOptionsBuilder(new String[] { "tls://a:4222" }, 5, 30, "kete", verifying).build();
+
+		// assert
+
+		assertThat(withoutVerification.getSslContext()).isSameAs(trustingContext);
+		assertThat(withVerification.getSslContext()).isSameAs(hostnameVerifyingContext);
 	}
 }

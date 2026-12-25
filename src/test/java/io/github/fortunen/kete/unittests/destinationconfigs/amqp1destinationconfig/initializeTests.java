@@ -2,11 +2,14 @@ package io.github.fortunen.kete.unittests.destinationconfigs.amqp1destinationcon
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.verify;
 
 import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.apache.qpid.jms.JmsConnectionFactory;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.amqp1.Amqp1DestinationConfig;
@@ -1395,5 +1398,106 @@ public class initializeTests {
 		assertThat(config.getUrl()).isEqualTo("amqp://my-broker.example.com:5673");
 		assertThat(config.getScheme()).isEqualTo("amqp");
 		assertThat(config.getConnectionFactory()).isNotNull();
+	}
+
+	// =========================================================================
+	// Settings Handed To The JMS Client
+	// =========================================================================
+
+	@Test
+	public void shouldApplyCredentialsToConnectionFactory() {
+
+		// arrange
+
+		var config = new Amqp1DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-1",
+			"host", "localhost",
+			"destination-name", "test-queue",
+			"username", "keycloak",
+			"password", "s3cret"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectionFactory().getUsername()).isEqualTo("keycloak");
+		assertThat(config.getConnectionFactory().getPassword()).isEqualTo("s3cret");
+	}
+
+	@Test
+	public void shouldAddHostnameVerificationToRemoteUri() {
+
+		// arrange
+
+		var config = new Amqp1DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-1",
+			"host", "localhost",
+			"destination-name", "test-queue",
+			"tls.enabled", true,
+			"tls.verify-hostname", true
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectionFactory().getRemoteURI()).isEqualTo("amqps://localhost:5671?transport.verifyHost=true");
+	}
+
+	@Test
+	public void shouldAppendHostnameVerificationToOtherUriOptions() {
+
+		// arrange
+
+		var config = new Amqp1DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-1",
+			"host", "localhost",
+			"destination-name", "test-queue",
+			"idle-timeout-seconds", 30,
+			"send-timeout-seconds", 5,
+			"tls.enabled", true
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getConnectionFactory().getRemoteURI()).isEqualTo("amqps://localhost:5671?amqp.idleTimeout=30000&transport.verifyHost=false");
+		assertThat(config.getConnectionFactory().getSendTimeout()).isEqualTo(5_000);
+	}
+
+	@Test
+	public void shouldConnectWithConfiguredTls() {
+
+		try (var connectionFactories = mockConstruction(JmsConnectionFactory.class)) {
+
+			// arrange
+
+			var config = new Amqp1DestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "amqp-1",
+				"host", "localhost",
+				"destination-name", "test-queue",
+				"tls.enabled", true
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			verify(connectionFactories.constructed().get(0)).setSslContext(config.getTls().getKeyStoreAndTrustStoreSSLContext());
+		}
 	}
 }

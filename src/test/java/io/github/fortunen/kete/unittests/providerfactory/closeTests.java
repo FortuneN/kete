@@ -1,11 +1,13 @@
 package io.github.fortunen.kete.unittests.providerfactory;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.fortunen.kete.Configuration;
 import io.github.fortunen.kete.ProviderFactory;
 import io.github.fortunen.kete.Route;
 import io.github.fortunen.kete.Serializer;
@@ -15,7 +17,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
-class closeTests {
+class closeTests extends TestBase {
 
 	@Test
 	void shouldNotThrowWhenExecutorIsNull() {
@@ -108,5 +110,57 @@ class closeTests {
 		// act & assert
 
 		assertThatCode(() -> factory.close()).doesNotThrowAnyException();
+	}
+
+	@Test
+	void shouldGiveUpRoutesThatNeverConnected() throws Exception {
+
+		// arrange
+
+		when(retryScheduler.awaitTermination(30L, TimeUnit.SECONDS)).thenReturn(true);
+		var route = createRoute("down-route", mock(Serializer.class));
+		factory.getPendingRoutes().add(route);
+
+		// act
+
+		factory.close();
+
+		// assert
+
+		verify(retryScheduler).shutdown();
+		verify(route).close();
+		assertThat(factory.getPendingRoutes()).isEmpty();
+	}
+
+	@Test
+	void shouldLogWhenConfiguredExtensionCloses() {
+
+		// arrange
+
+		factory.setConfiguration(new Configuration());
+
+		// act
+
+		factory.close();
+
+		// assert
+
+		assertThat(getLoggedMessages()).containsExactly("kete closing", "kete closed");
+	}
+
+	@Test
+	void shouldCloseSilentlyWhenDisabled() {
+
+		// arrange
+
+		factory.setConfiguration(null);
+
+		// act
+
+		factory.close();
+
+		// assert
+
+		assertThat(getLoggedMessages()).isEmpty();
 	}
 }

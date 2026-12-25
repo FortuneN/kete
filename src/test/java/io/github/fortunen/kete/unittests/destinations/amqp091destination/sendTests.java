@@ -18,6 +18,7 @@ import com.rabbitmq.client.Channel;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -194,5 +195,73 @@ public class sendTests {
 
 		verify(channel).basicPublish(eq("test-exchange"), eq("test-key"), any(AMQP.BasicProperties.class), eq(body));
 		verify(channel, never()).waitForConfirmsOrDie(anyLong());
+	}
+
+	@Test
+	public void shouldPublishWithMessageProperties() throws Exception {
+
+		// arrange
+
+		var channel = mock(Channel.class);
+		var staticHeaders = new HashMap<String, Object>();
+		staticHeaders.put("x-tenant", "acme");
+
+		var destination = new Amqp091Destination();
+		destination.setChannel(channel);
+		destination.setExchange("test-exchange");
+		destination.setRoutingKey("test-key");
+		destination.setDeliveryMode(2);
+		destination.setPriority(7);
+		destination.setHasPriority(true);
+		destination.setTimeToLiveExpiration("60000");
+		destination.setStaticHeaders(staticHeaders);
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-006", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(AMQP.BasicProperties.class);
+		verify(channel).basicPublish(eq("test-exchange"), eq("test-key"), captor.capture(), eq(body));
+		var properties = captor.getValue();
+		assertThat(properties.getPriority()).isEqualTo(7);
+		assertThat(properties.getDeliveryMode()).isEqualTo(2);
+		assertThat(properties.getExpiration()).isEqualTo("60000");
+		assertThat(properties.getContentType()).isEqualTo("application/json");
+		assertThat(properties.getHeaders())
+			.containsEntry("x-tenant", "acme")
+			.containsEntry(Constants.MESSAGE_HEADER_EVENT_TYPE, "LOGIN")
+			.containsEntry(Constants.MESSAGE_HEADER_EVENT_KIND, Constants.EVENT);
+	}
+
+	@Test
+	public void shouldLeaveOutPriorityAndExpirationWhenNotConfigured() throws Exception {
+
+		// arrange
+
+		var channel = mock(Channel.class);
+		var destination = new Amqp091Destination();
+		destination.setChannel(channel);
+		destination.setExchange("test-exchange");
+		destination.setRoutingKey("test-key");
+		destination.setStaticHeaders(new HashMap<>());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("test-realm", "evt-007", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(AMQP.BasicProperties.class);
+		verify(channel).basicPublish(eq("test-exchange"), eq("test-key"), captor.capture(), eq(body));
+		assertThat(captor.getValue().getPriority()).isNull();
+		assertThat(captor.getValue().getExpiration()).isNull();
 	}
 }

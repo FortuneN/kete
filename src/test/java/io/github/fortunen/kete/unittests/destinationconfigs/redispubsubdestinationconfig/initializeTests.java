@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.destinationconfigs.redispubsubdestinat
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.redispubsub.RedisPubSubDestinationConfig;
 import io.lettuce.core.ClientOptions;
+import io.lettuce.core.RedisURI;
 
 public class initializeTests {
 
@@ -844,5 +846,117 @@ public class initializeTests {
 		assertThat(config.getClientName()).isEqualTo("my-client");
 		assertThat(config.getConnectionTimeoutSeconds()).isEqualTo(15);
 		assertThat(config.getCommandTimeoutSeconds()).isEqualTo(90);
+	}
+
+	@Test
+	public void shouldConnectThroughSentinels() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "sentinel",
+			"sentinel-master-id", "main",
+			"sentinel-nodes", "sentinel-1:26379,sentinel-2:26380"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getRedisUri().getSentinelMasterId()).isEqualTo("main");
+		assertThat(config.getRedisUri().getSentinels()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("sentinel-1", 26379), tuple("sentinel-2", 26380));
+	}
+
+	@Test
+	public void shouldConnectToClusterNodes() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "cluster",
+			"cluster-nodes", "node-1:7000,node-2:7001"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getClusterNodeUris()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("node-1", 7000), tuple("node-2", 7001));
+		assertThat(config.getClusterClientOptions()).isNotNull();
+	}
+
+	@Test
+	public void shouldThrowWhenSentinelMasterIdIsMissing() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "sentinel",
+			"sentinel-nodes", "sentinel-1:26379"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinel-master-id is required for sentinel mode");
+	}
+
+	@Test
+	public void shouldThrowWhenSentinelNodesAreMissing() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "sentinel",
+			"sentinel-master-id", "main"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinel-nodes is required for sentinel mode");
+	}
+
+	@Test
+	public void shouldThrowWhenClusterNodesAreMissing() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "cluster"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("cluster-nodes is required for cluster mode");
 	}
 }

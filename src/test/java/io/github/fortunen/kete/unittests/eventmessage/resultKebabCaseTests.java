@@ -39,4 +39,21 @@ class resultKebabCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldSplitWordsAtUnderscores() {
+
+		// arrange
+
+		EventMessage.clearCache();
+		var message = new EventMessage(null, null, null, null, null, null, Constants.EVENT, null, "PARTIAL_SUCCESS");
+
+		// act
+
+		var result = message.resultKebabCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("partial-success");
+	}
 }

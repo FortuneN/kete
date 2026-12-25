@@ -2,8 +2,13 @@ package io.github.fortunen.kete.unittests.utils.certificateutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.utils.CertificateUtils;
+import java.math.BigInteger;
+import java.security.cert.X509Certificate;
+import javax.security.auth.x500.X500Principal;
 import okhttp3.tls.HeldCertificate;
 import org.junit.jupiter.api.Test;
 
@@ -104,23 +109,19 @@ public class generateCertificateAliasTests {
 	@Test
 	public void shouldFallbackToSerialNumberWhenNoCn() {
 
-		// arrange — HeldCertificate always sets a CN, so we test the serial-number path
-		// by verifying the method handles non-empty CN properly and asserting format
+		// arrange
 
-		var cert = new HeldCertificate.Builder()
-			.commonName("fallback-test")
-			.serialNumber(255L)
-			.build();
+		var certificate = mock(X509Certificate.class);
+		when(certificate.getSerialNumber()).thenReturn(BigInteger.valueOf(255));
+		when(certificate.getSubjectX500Principal()).thenReturn(new X500Principal("OU=Events, O=Example"));
 
 		// act
 
-		var result = CertificateUtils.generateCertificateAlias(cert.certificate(), 3);
+		var result = CertificateUtils.generateCertificateAlias(certificate, 3);
 
-		// assert — CN is present so should use CN-based alias
+		// assert
 
-		assertThat(result)
-			.as("Should use CN when present")
-			.isEqualTo("fallback-test-3");
+		assertThat(result).isEqualTo("cert-ff-3");
 	}
 
 	@Test

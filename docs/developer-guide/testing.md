@@ -192,7 +192,8 @@ mvn test -Dtest="io.github.fortunen.kete.unittests.**"
 
 ```
 target/
-├── jacoco.exec                # Coverage data
+├── jacoco.exec                # Coverage data of the test run
+├── jacoco-keycloak.exec       # Coverage data from inside the Keycloak container (end-to-end tests)
 └── site/
     └── jacoco/
         ├── index.html        # Main report
@@ -200,7 +201,18 @@ target/
         └── jacoco.csv        # CSV format (source of the README coverage badge)
 ```
 
-`run-coverage-badge.ps1` turns the execution data into `coverage-badge.json` — locally from the single `target/jacoco.exec` (called by `run-on-develop-push.ps1`), in CI from the three shard files merged together.
+The report in `target/site/jacoco` covers only `jacoco.exec`. [`run-coverage-badge.ps1`](scripts/run-coverage-badge.md) merges both files, which matters for end-to-end tests: there KETE runs inside the Keycloak container. It writes the merged report and `coverage-badge.json`, and with `-Enforce` it fails below `coverage.minimum` from `pom.xml`. In CI it merges the files of all three test jobs.
+
+## Mutation Tests
+
+Line coverage shows which lines ran, not whether a test would notice a mistake in them. [`run-mutation-tests.ps1`](scripts/run-mutation-tests.md) measures that for the **unit tests**: [pitest](https://pitest.org/) injects small faults into the compiled classes and checks that a unit test fails. Integration and end-to-end tests are not part of it.
+
+```powershell
+.\run-mutation-tests.ps1 -Classes TemplateUtils     # while working on one class
+.\run-mutation-tests.ps1                            # everything, several minutes on all processors
+```
+
+The report is `target/pit-reports/index.html`. A `SURVIVED` fault marks a line that is run but not checked. CI fails below `mutation.minimum` from `pom.xml`. When a change raises one of the scores for good, raise the minimum with it.
 
 
 
@@ -362,10 +374,10 @@ GitHub Actions runs the PowerShell pipelines (see `.github/workflows/`):
 
 | Workflow | Trigger | Script | What runs |
 |----------|---------|--------|-----------|
-| `pull-request.yml` | PR to `develop` (a release pull request carries a tree the Develop workflow has already tested; `release.yml` re-checks that before publishing) | `run-unit-tests.ps1`, `run-integration-tests.ps1`, `run-end-to-end-tests.ps1` in parallel jobs, plus a `validate` job (package, `run-jar-check.ps1`, quick-start image, `mkdocs build --strict`); the final `Build & Test` job needs all of them |
-| `develop.yml` | Push to `develop` | Same four parallel jobs; each test job uploads its `jacoco.exec`, and the final `Build & Test` job merges them with `run-coverage-badge.ps1` and uploads the `coverage-badge` artifact |
+| `pull-request.yml` | PR to `develop` (a release pull request carries a tree the Develop workflow has already tested; `release.yml` re-checks that before publishing) | `run-unit-tests.ps1`, `run-integration-tests.ps1`, `run-end-to-end-tests.ps1` in parallel jobs, a `validate` job (package, `run-jar-check.ps1`, quick-start image, `mkdocs build --strict`); and a `mutation` job (`run-mutation-tests.ps1 -Enforce`); the final `Build & Test` job needs all of them and checks the merged coverage (`run-coverage-badge.ps1 -Enforce`) |
+| `develop.yml` | Push to `develop` | Same parallel jobs and checks; also uploads the `coverage-badge` and `mutation-badge` artifacts |
 | `quick-starts.yml` | Weekly (Monday 03:00 UTC) and manual dispatch | `run-quick-starts.ps1` boots every local quick-start against the published `:latest` images, triggers a login and checks that the event reached the destination (continues after a failing quick-start; optional `filter` input) |
-| `release.yml` | Push to `release` | `run-on-release-push.ps1` | `Verify Develop Run` job (refuses to release unless a successful Develop run tested an identical tree; manual dispatch offers `skip-develop-check`) → versioned JAR → versioned Docker push → docs build → tag + GitHub Release (generated notes) → `:latest` tags → docs + coverage badge deploy (tests are not re-run) |
+| `release.yml` | Push to `release` | `run-on-release-push.ps1` | `Verify Develop Run` job (refuses to release unless a successful Develop run tested an identical tree; manual dispatch offers `skip-develop-check`) → versioned JAR → versioned Docker push → docs build → tag + GitHub Release (generated notes) → `:latest` tags → docs + coverage badges deploy (tests are not re-run) |
 
 See [Scripts](scripts/overview.md) for details.
 

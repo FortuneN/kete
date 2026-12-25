@@ -289,4 +289,18 @@ public class requireInRange_longTests {
 
 		assertThat(thrown.getMessage()).isEqualTo("Above max error");
 	}
+
+	@Test
+	public void shouldReturnValueFromMinToMaxWithSupplier() {
+
+		// act
+
+		var atMin = ValidationUtils.requireInRange(1L, 1L, 10L, () -> new IllegalStateException("Custom error"));
+		var atMax = ValidationUtils.requireInRange(10L, 1L, 10L, () -> new IllegalStateException("Custom error"));
+
+		// assert
+
+		assertThat(atMin).isEqualTo(1L);
+		assertThat(atMax).isEqualTo(10L);
+	}
 }

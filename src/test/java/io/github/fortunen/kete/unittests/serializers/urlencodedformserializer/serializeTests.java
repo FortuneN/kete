@@ -38,6 +38,7 @@ public class serializeTests {
 		event.setUserId("user-123");
 		event.setSessionId("session-456");
 		event.setIpAddress("192.168.1.1");
+		event.setError("invalid_user_credentials");
 		event.setTime(1707500000000L);
 		event.setDetails(Map.of("auth_method", "password"));
 
@@ -55,6 +56,7 @@ public class serializeTests {
 		assertThat(result).contains("userId=user-123");
 		assertThat(result).contains("sessionId=session-456");
 		assertThat(result).contains("ipAddress=192.168.1.1");
+		assertThat(result).contains("error=invalid_user_credentials");
 		assertThat(result).contains("time=1707500000000");
 		assertThat(result).contains(URLEncoder.encode("details[auth_method]", StandardCharsets.UTF_8) + "=password");
 	}
@@ -74,6 +76,7 @@ public class serializeTests {
 		adminEvent.setRealmName("Test Realm");
 		adminEvent.setResourcePath("users/abc-123");
 		adminEvent.setRepresentation("{\"username\":\"john\"}");
+		adminEvent.setError("user_exists");
 		adminEvent.setTime(1707500000000L);
 
 		var authDetails = new AuthDetails();
@@ -95,7 +98,12 @@ public class serializeTests {
 		assertThat(result).contains("resourceType=USER");
 		assertThat(result).contains("realmId=test-realm");
 		assertThat(result).contains("time=1707500000000");
+		assertThat(result).contains("&realmName=" + URLEncoder.encode("Test Realm", StandardCharsets.UTF_8));
+		assertThat(result).contains("resourcePath=" + URLEncoder.encode("users/abc-123", StandardCharsets.UTF_8));
+		assertThat(result).contains("representation=" + URLEncoder.encode("{\"username\":\"john\"}", StandardCharsets.UTF_8));
+		assertThat(result).contains("error=user_exists");
 		assertThat(result).contains(URLEncoder.encode("authDetails[realmId]", StandardCharsets.UTF_8) + "=auth-realm");
+		assertThat(result).contains(URLEncoder.encode("authDetails[realmName]", StandardCharsets.UTF_8) + "=" + URLEncoder.encode("Auth Realm", StandardCharsets.UTF_8));
 		assertThat(result).contains(URLEncoder.encode("authDetails[clientId]", StandardCharsets.UTF_8) + "=admin-cli");
 		assertThat(result).contains(URLEncoder.encode("authDetails[userId]", StandardCharsets.UTF_8) + "=admin-uuid");
 		assertThat(result).contains(URLEncoder.encode("authDetails[ipAddress]", StandardCharsets.UTF_8) + "=10.0.0.1");

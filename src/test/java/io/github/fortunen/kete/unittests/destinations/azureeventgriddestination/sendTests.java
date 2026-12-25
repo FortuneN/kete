@@ -107,4 +107,35 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
 	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void shouldSendEventWithTemplatedSubjectAndEventType() {
+
+		// arrange
+
+		var publisherClient = mock(EventGridPublisherClient.class);
+		destination.setConfig(mock(AzureEventGridDestinationConfig.class));
+		destination.setPublisherClient(publisherClient);
+		destination.setHasSubject(true);
+		destination.setSubject("/realms/${realmLowerCase}");
+		destination.setSubjectTemplated(true);
+		destination.setEventType("Keycloak.${eventTypePascalCase}");
+		destination.setEventTypeTemplated(true);
+		destination.setDataVersion("1.0");
+
+		var body = "{}".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var captor = ArgumentCaptor.forClass(EventGridEvent.class);
+		verify(publisherClient).sendEvent(captor.capture());
+		assertThat(captor.getValue().getSubject()).isEqualTo("/realms/my-realm");
+		assertThat(captor.getValue().getEventType()).isEqualTo("Keycloak.Login");
+	}
 }

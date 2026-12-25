@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.junit.jupiter.api.AfterAll;
@@ -109,5 +110,64 @@ public class sendTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class);
+	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void shouldSetTemplatedPartitionKey() {
+
+		// arrange
+
+		var producerClient = mock(EventHubProducerClient.class);
+		var destination = new AzureEventHubsDestination();
+		destination.setProducerClient(producerClient);
+		destination.setHasPartitionKey(true);
+		destination.setPartitionKeyTemplated(true);
+		destination.setPartitionKey("${realmLowerCase}-events");
+		destination.setCustomHeadersEntrySet(Set.of());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var options = ArgumentCaptor.forClass(SendOptions.class);
+		verify(producerClient).send(any(List.class), options.capture());
+		assertThat(options.getValue().getPartitionKey()).isEqualTo("my-realm-events");
+		assertThat(options.getValue().getPartitionId()).isNull();
+	}
+
+	@SuppressWarnings("unchecked")
+	@Test
+	public void shouldSetPartitionIdAndCustomHeaders() {
+
+		// arrange
+
+		var producerClient = mock(EventHubProducerClient.class);
+		var destination = new AzureEventHubsDestination();
+		destination.setProducerClient(producerClient);
+		destination.setHasPartitionId(true);
+		destination.setPartitionId("3");
+		destination.setCustomHeadersEntrySet(Map.of("tenant", "acme").entrySet());
+
+		var body = "test-body".getBytes(StandardCharsets.UTF_8);
+		var message = new EventMessage("my-realm", "evt-004", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		var events = ArgumentCaptor.forClass(List.class);
+		var options = ArgumentCaptor.forClass(SendOptions.class);
+		verify(producerClient).send(events.capture(), options.capture());
+		assertThat(options.getValue().getPartitionId()).isEqualTo("3");
+		assertThat(options.getValue().getPartitionKey()).isNull();
+		assertThat(((EventData) events.getValue().get(0)).getProperties()).containsEntry("tenant", "acme");
 	}
 }

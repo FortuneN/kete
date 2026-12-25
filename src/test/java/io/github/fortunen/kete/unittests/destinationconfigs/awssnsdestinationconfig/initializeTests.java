@@ -2,6 +2,11 @@ package io.github.fortunen.kete.unittests.destinationconfigs.awssnsdestinationco
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.RETURNS_SELF;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -9,6 +14,12 @@ import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import software.amazon.awssdk.http.SdkHttpClient;
+import software.amazon.awssdk.http.TlsKeyManagersProvider;
+import software.amazon.awssdk.http.TlsTrustManagersProvider;
+import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 
 import io.github.fortunen.kete.destinations.awssns.AwsSnsDestinationConfig;
 
@@ -842,5 +853,61 @@ public class initializeTests {
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
+	}
+
+	// =========================================================================
+	// TLS
+	// =========================================================================
+
+	@Test
+	public void shouldConnectWithConfiguredTls() {
+
+		try (var httpClients = mockStatic(UrlConnectionHttpClient.class)) {
+
+			// arrange
+
+			var keyManagers = ArgumentCaptor.forClass(TlsKeyManagersProvider.class);
+			var trustManagers = ArgumentCaptor.forClass(TlsTrustManagersProvider.class);
+			var httpClientBuilder = mock(UrlConnectionHttpClient.Builder.class, RETURNS_SELF);
+			when(httpClientBuilder.build()).thenReturn(mock(SdkHttpClient.class));
+			httpClients.when(UrlConnectionHttpClient::builder).thenReturn(httpClientBuilder);
+
+			var configMap = minimalConfig();
+			configMap.put("tls.enabled", true);
+
+			var config = new AwsSnsDestinationConfig();
+			config.setConfiguration(new MapConfiguration(configMap));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			verify(httpClientBuilder).tlsKeyManagersProvider(keyManagers.capture());
+			verify(httpClientBuilder).tlsTrustManagersProvider(trustManagers.capture());
+			assertThat(keyManagers.getValue().keyManagers()).isNotEmpty().isEqualTo(config.getTls().getKeyManagerFactory().getKeyManagers());
+			assertThat(trustManagers.getValue().trustManagers()).isNotEmpty().isEqualTo(config.getTls().getTrustManagerFactory().getTrustManagers());
+		}
+	}
+
+	@Test
+	public void shouldKeepArnUpToTopicNameForTemplatedTopics() {
+
+		// arrange
+
+		var configMap = minimalRealAwsConfig();
+		configMap.put("topic", "events-${realmLowerCase}");
+
+		var config = new AwsSnsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(configMap));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getTopicArnPrefix()).isEqualTo("arn:aws:sns:us-east-1:123456789012:");
 	}
 }

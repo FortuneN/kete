@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
+import okhttp3.OkHttpClient;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -587,5 +590,87 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getDestinationKind()).isEqualTo("websocket");
+	}
+
+	// =========================================================================
+	// Socket Options
+	// =========================================================================
+
+	@Test
+	public void shouldPassTimeoutPathAndHeadersToTheSocketOptions() {
+
+		// arrange
+
+		var config = new SocketIODestinationConfig();
+		config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of(
+			"kind", "socketio",
+			"url", "http://localhost:3000",
+			"event-name", "events",
+			"timeout-seconds", "7",
+			"path", "/custom",
+			"headers.x-source", "keycloak"
+		))));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getOptions().timeout).isEqualTo(7000);
+		assertThat(config.getOptions().path).isEqualTo("/custom");
+		assertThat(config.getOptions().extraHeaders).containsOnly(Map.entry("x-source", List.of("keycloak")));
+		assertThat(config.getOptions().callFactory).isNull();
+		assertThat(config.getOptions().webSocketFactory).isNull();
+	}
+
+	@Test
+	public void shouldLeaveSocketOptionsAloneWhenNothingIsConfigured() {
+
+		// arrange
+
+		var config = new SocketIODestinationConfig();
+		config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of("kind", "socketio", "url", "http://localhost:3000", "event-name", "events"))));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getOptions().path).isNull();
+		assertThat(config.getOptions().extraHeaders).isNull();
+	}
+
+	@Test
+	public void shouldUseTheTlsMaterialAndSkipHostnameVerificationUnlessAsked() {
+
+		for (var verifyHostname : new boolean[] { true, false }) {
+
+			// arrange
+
+			var config = new SocketIODestinationConfig();
+			config.setConfiguration(new MapConfiguration(new HashMap<>(Map.of(
+				"kind", "socketio",
+				"url", "https://localhost:3000",
+				"event-name", "events",
+				"timeout-seconds", "7",
+				"tls.enabled", "true",
+				"tls.verify-hostname", String.valueOf(verifyHostname)
+			))));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			var httpClient = (OkHttpClient) config.getOptions().callFactory;
+			assertThat(config.getOptions().webSocketFactory).isSameAs(httpClient);
+			assertThat(httpClient.readTimeoutMillis()).isEqualTo(TimeUnit.SECONDS.toMillis(7));
+			assertThat(httpClient.x509TrustManager()).isSameAs(config.getTls().getTrustManagerFactory().getTrustManagers()[0]);
+			assertThat(httpClient.hostnameVerifier() == new OkHttpClient().hostnameVerifier()).isEqualTo(verifyHostname);
+			assertThat(verifyHostname || httpClient.hostnameVerifier().verify("any.example", null)).isTrue();
+		}
 	}
 }

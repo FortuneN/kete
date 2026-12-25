@@ -723,4 +723,36 @@ public class initializeTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("credentials-file-path, credentials-file-text, and credentials-file-base64 are mutually exclusive");
 	}
+
+	@Test
+	public void shouldUseConfiguredCertificatesWhenTlsIsEnabled() {
+
+		// arrange
+
+		var config = new GcpPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "gcp-pubsub",
+			"project", "my-project",
+			"topic", "events",
+			"url", "http://localhost:8085",
+			"tls.enabled", "true"
+		)));
+		var plainConfig = new GcpPubSubDestinationConfig();
+		plainConfig.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "gcp-pubsub",
+			"project", "my-project",
+			"topic", "events",
+			"url", "http://localhost:8085"
+		)));
+
+		// act
+
+		config.initialize();
+		plainConfig.initialize();
+
+		// assert
+
+		assertThat(config.getHttpTransport()).extracting("sslSocketFactory").isNotNull();
+		assertThat(plainConfig.getHttpTransport()).extracting("sslSocketFactory").isNull();
+	}
 }

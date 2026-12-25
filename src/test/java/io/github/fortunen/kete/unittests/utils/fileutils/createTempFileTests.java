@@ -1,9 +1,20 @@
 package io.github.fortunen.kete.unittests.utils.fileutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.utils.FileUtils;
+import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 public class createTempFileTests {
@@ -132,5 +143,42 @@ public class createTempFileTests {
 		// assert
 
 		assertThat(file.canRead()).isTrue();
+	}
+
+	@Test
+	public void shouldRemoveFileWhenTheServerStops() {
+
+		// arrange
+
+		var path = mock(Path.class);
+		var file = mock(File.class);
+
+		when(path.toFile()).thenReturn(file);
+
+		try (var files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+
+			files.when(() -> Files.createTempFile(anyString(), eq("-key.pem"))).thenReturn(path);
+
+			// act
+
+			var result = FileUtils.createTempFile("-key.pem");
+
+			// assert
+
+			assertThat(result).isSameAs(file);
+			verify(file).deleteOnExit();
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenSuffixLeadsToAnotherFolder() {
+
+		// act
+
+		var thrown = catchThrowable(() -> FileUtils.createTempFile("/../outside.pem"));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
 	}
 }
