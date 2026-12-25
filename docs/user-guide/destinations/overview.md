@@ -268,7 +268,7 @@ Most destinations support TLS encryption via the standard `tls.*` configuration 
 | `destination.tls.key-store.key-manager-algorithm` | JVM default | Key manager algorithm |
 
 !!! note "Password fallbacks"
-    When opening a store, KETE tries the configured password first and then, in order, no password, an empty password, `changeit` and `secret`; the first one that works is used. An unprotected store therefore loads even if the configured password is wrong.
+    When opening a store, KETE tries the configured password first and then, in order, an empty password, `changeit`, `secret` and no password; the first one that works is used. An unprotected store therefore loads even if the configured password is wrong.
 
 !!! note "Loader configuration is always processed"
     `tls.key-store.*` and `tls.trust-store.*` loaders are parsed and executed even when `tls.enabled=false`, so an invalid loader configuration fails route start-up regardless of `tls.enabled`.

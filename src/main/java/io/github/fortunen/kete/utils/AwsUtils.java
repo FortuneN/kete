@@ -17,6 +17,8 @@ import software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvide
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.profiles.ProfileFile;
+import software.amazon.awssdk.regions.PartitionMetadata;
+import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sts.auth.StsWebIdentityTokenFileCredentialsProvider;
 
 public final class AwsUtils {
@@ -111,7 +113,7 @@ public final class AwsUtils {
 	}
 
 	public static String buildSnsTopicArn(String region, String accountId, String topic) {
-		return "arn:aws:sns:" + region + ":" + accountId + ":" + topic;
+		return "arn:" + PartitionMetadata.of(Region.of(region)).id() + ":sns:" + region + ":" + accountId + ":" + topic;
 	}
 
 	// --- credentials provider creation ---

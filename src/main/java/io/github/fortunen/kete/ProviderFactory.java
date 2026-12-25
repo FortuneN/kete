@@ -170,7 +170,7 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 
 					var serializer = route.getSerializer();
 
-					serializersWithRoutesMap.computeIfAbsent(serializer, k -> new ArrayList<>()).add(route);
+					serializersWithRoutesMap.computeIfAbsent(serializer, k -> new CopyOnWriteArrayList<>()).add(route); // routes come up in parallel and may share the serializer
 
 					log.info("{} Route '{}' initialized: destination={}, serializer={}, realmMatchers={}, eventMatchers={}",
 						Constants.ID,

@@ -154,7 +154,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `tls.enabled` | `false` | Enable TLS (use port `5671` for AMQPS) |
-| `tls.verify-hostname` | `false` | Verify the server hostname against its certificate |
+| `tls.verify-hostname` | `false` | No effect here: the hostname is always verified against the server certificate |
 | `tls.key-store.*` | - | Client certificate for mTLS |
 | `tls.trust-store.*` | - | CA certificates |
 

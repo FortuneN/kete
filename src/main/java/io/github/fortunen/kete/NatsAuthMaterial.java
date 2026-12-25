@@ -150,10 +150,11 @@ public class NatsAuthMaterial {
 			}
 
 			var expiry = Instant.ofEpochSecond(expSeconds);
-			var daysUntilExpiry = Duration.between(Instant.now(), expiry).toDays();
+			var untilExpiry = Duration.between(Instant.now(), expiry);
+			var daysUntilExpiry = untilExpiry.toDays();
 
 			if (daysUntilExpiry <= JWT_EXPIRY_WARNING_DAYS) {
-				if (daysUntilExpiry < 0) {
+				if (untilExpiry.isNegative()) {
 					log.warn("NATS JWT has EXPIRED {} days ago. Authentication will fail.", Math.abs(daysUntilExpiry));
 				} else if (daysUntilExpiry == 0) {
 					log.warn("NATS JWT expires TODAY. Consider using a longer-lived JWT for background services.");

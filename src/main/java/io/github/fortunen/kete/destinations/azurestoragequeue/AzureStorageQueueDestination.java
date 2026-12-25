@@ -49,7 +49,7 @@ public class AzureStorageQueueDestination extends Destination<AzureStorageQueueD
 		queueClientBuilder = config.getQueueClientBuilder();
 
 		if (!isQueueTemplated) {
-			queueClient = queueClientBuilder.queueName(queue).buildClient();
+			queueClient = createQueueClient(queue);
 		}
 
 		// verify connection
@@ -79,7 +79,7 @@ public class AzureStorageQueueDestination extends Destination<AzureStorageQueueD
 		// resolve queue client (use cached client for templated queues)
 
 		var actualQueue = isQueueTemplated ? TemplateUtils.substitute(queue, message) : queue;
-		var client = isQueueTemplated ? queueClientCache.computeIfAbsent(actualQueue, name -> queueClientBuilder.queueName(name).buildClient()) : queueClient;
+		var client = isQueueTemplated ? queueClientCache.computeIfAbsent(actualQueue, this::createQueueClient) : queueClient;
 
 		// send message (with TTL if configured)
 
@@ -98,5 +98,14 @@ public class AzureStorageQueueDestination extends Destination<AzureStorageQueueD
 	public void close() {
 		queueClientCache.clear();
 		// QueueClient does not implement Closeable — no cleanup needed
+	}
+
+	private QueueClient createQueueClient(String name) {
+
+		// all pooled destinations of a route share the builder: without the lock, one could build its client for the queue another has just set
+
+		synchronized (queueClientBuilder) {
+			return queueClientBuilder.queueName(name).buildClient();
+		}
 	}
 }

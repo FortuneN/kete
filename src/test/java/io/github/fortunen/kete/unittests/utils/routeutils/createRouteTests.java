@@ -66,6 +66,24 @@ class createRouteTests {
 	}
 
 	@Test
+	void shouldNameJsonAsSerializerKindWhenNoneIsConfigured() {
+
+		// arrange
+
+		var config = new MapConfiguration(new HashMap<>());
+		config.setProperty("destination.kind", "http");
+		config.setProperty("destination.url", "http://localhost");
+
+		// act
+
+		var route = RouteUtils.createRoute("test", config);
+
+		// assert
+
+		assertThat(route.getSerializerKind()).isEqualTo("json");
+	}
+
+	@Test
 	void shouldReturnNullWhenEnabledIsFalse() {
 
 		// arrange

@@ -34,7 +34,8 @@ public final class NatsUtils {
 			.pingInterval(Duration.ofSeconds(pingIntervalSeconds))
 			.connectionName(connectionName)
 			.maxReconnects(-1)
-			.reconnectBufferSize(0);
+			.reconnectBufferSize(0)
+			.tlsVerifyHostname(tls.isVerifyHostname()); // on by default since jnats 2.27, also for tls:// servers without tls.enabled
 
 		if (tls.isEnabled()) {
 			builder.sslContext(tls.isVerifyHostname() ? tls.getHostnameVerifyingSSLContext() : tls.getKeyStoreAndTrustStoreSSLContext());
