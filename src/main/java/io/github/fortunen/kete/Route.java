@@ -99,7 +99,6 @@ public class Route implements AutoCloseable {
 			poolConfig.setMaxWait(Duration.ofSeconds(destinationConfig.getPoolMaxWaitSeconds()));
 			poolConfig.setNumTestsPerEvictionRun(destinationConfig.getPoolNumTestsPerEvictionRun());
 			poolConfig.setMinEvictableIdleDuration(Duration.ofSeconds(destinationConfig.getPoolMinEvictableIdleTimeSeconds()));
-			poolConfig.setTimeBetweenEvictionRuns(Duration.ofSeconds(destinationConfig.getPoolTimeBetweenEvictionRunsSeconds()));
 			poolConfig.setSoftMinEvictableIdleDuration(Duration.ofSeconds(destinationConfig.getPoolSoftMinEvictableIdleTimeSeconds()));
 
 			var poolFactory = new DestinationPooledObjectFactory();
@@ -117,6 +116,10 @@ public class Route implements AutoCloseable {
 
 			testDestination = destinationPool.borrowObject();
 			destinationPool.returnObject(testDestination);
+
+			// only now: eviction runs open connections too, and closing the pool after a failed first attempt would wait for them
+
+			destinationPool.setDurationBetweenEvictionRuns(Duration.ofSeconds(destinationConfig.getPoolTimeBetweenEvictionRunsSeconds()));
 
 		} catch (Exception exception) {
 
