@@ -295,6 +295,28 @@ public class serializeTests {
 		assertThat(result).contains(part("authDetails.userId", "admin-uuid"));
 	}
 
+	@Test
+	public void shouldNotLetValueStartFieldOfItsOwn() {
+
+		// arrange
+
+		var forged = "nobody" + CRLF + part("userId", "admin-id");
+		var serializer = createSerializer("bracket");
+		var event = new Event();
+		event.setType(EventType.LOGIN_ERROR);
+		event.setDetails(Map.of("username", forged));
+
+		// act
+
+		var result = new String(serializer.serialize(event), StandardCharsets.UTF_8);
+
+		// assert
+
+		assertThat(result).doesNotContain(part("userId", "admin-id"));
+		assertThat(result).contains("nobody" + CRLF + "-- " + BOUNDARY + CRLF);
+		assertThat(result).endsWith("--" + BOUNDARY + "--" + CRLF);
+	}
+
 	private MultipartFormSerializer createSerializer(String nestingNotation) {
 
 		var serializer = new MultipartFormSerializer();

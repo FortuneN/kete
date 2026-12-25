@@ -5,12 +5,47 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.fortunen.kete.NatsAuthMaterial;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import org.apache.commons.configuration2.MapConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class initializeTests {
+
+	private final List<String> loggedMessages = new ArrayList<>();
+	private final Logger logger = Logger.getLogger(NatsAuthMaterial.class.getName());
+	private final Handler logHandler = new Handler() {
+
+		@Override
+		public void publish(LogRecord logRecord) {
+			loggedMessages.add(logRecord.getMessage());
+		}
+
+		@Override
+		public void flush() {}
+
+		@Override
+		public void close() {}
+	};
+
+	@BeforeEach
+	void setUp() {
+		logger.addHandler(logHandler);
+	}
+
+	@AfterEach
+	void tearDown() {
+		logger.removeHandler(logHandler);
+	}
 
 	@Test
 	void shouldThrowWhenConfigurationIsNull() {
@@ -306,5 +341,41 @@ class initializeTests {
 		assertThatThrownBy(() -> authMaterial.initialize(config))
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("credentials-file-path is required when authentication-method is credentials-file-path");
+	}
+
+	@Test
+	void shouldWarnThatCredentialsHaveExpiredWithinTheLastDay() {
+
+		// arrange
+
+		var credentials = createCredentials("{\"exp\":" + Instant.now().minus(Duration.ofHours(3)).getEpochSecond() + "}");
+
+		// act
+
+		initialize("credentials-file-text", credentials);
+
+		// assert
+
+		assertThat(loggedMessages).containsExactly("NATS JWT has EXPIRED 0 days ago. Authentication will fail.");
+	}
+
+	private static NatsAuthMaterial initialize(String authenticationMethod, String credentials) {
+
+		var map = new HashMap<String, Object>();
+		map.put("authentication-method", authenticationMethod);
+		map.put(authenticationMethod, credentials);
+
+		var authMaterial = new NatsAuthMaterial();
+		authMaterial.initialize(new MapConfiguration(map));
+
+		return authMaterial;
+	}
+
+	private static String createCredentials(String claims) {
+
+		var encoder = Base64.getUrlEncoder().withoutPadding();
+		var jwt = encoder.encodeToString("{\"typ\":\"JWT\"}".getBytes(StandardCharsets.UTF_8)) + "." + encoder.encodeToString(claims.getBytes(StandardCharsets.UTF_8)) + ".signature";
+
+		return "-----BEGIN NATS USER JWT-----\n" + jwt + "\n------END NATS USER JWT------\n\n-----BEGIN USER NKEY SEED-----\nSUACSSL3UAHUDXKFSNVUZRF5UHPMWZ6BFDTJ7M6USDXIEDNPPQYYYCU3VY\n------END USER NKEY SEED------";
 	}
 }

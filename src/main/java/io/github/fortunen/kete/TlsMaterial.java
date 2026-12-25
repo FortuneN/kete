@@ -324,7 +324,7 @@ public class TlsMaterial {
 					var trustStoreLoadedSuccessfully = false;
 					var trustStoreLoader = CertificateUtils.createCertificateLoader(trustStoreLoaderConfiguration);
 
-					for (var password : new String[] { material.trustStorePassword, null, "", "changeit", "secret" }) {
+					for (var password : new String[] { material.trustStorePassword, "", "changeit", "secret", null }) {
 						try {
 
 							trustStoreLoader.loadKeyStore(material.trustStore, ValidationUtils.isNotNull(password) ? password.toCharArray() : null);
@@ -365,7 +365,7 @@ public class TlsMaterial {
 
 					var keyStoreLoadedSuccessfully = false;
 
-					for (var password : new String[] { material.keyStorePassword, null, "", "changeit", "secret" }) {
+					for (var password : new String[] { material.keyStorePassword, "", "changeit", "secret", null }) {
 						try {
 
 							certificateLoader.loadKeyStore(material.keyStore, ValidationUtils.isNotNull(password) ? password.toCharArray() : null);

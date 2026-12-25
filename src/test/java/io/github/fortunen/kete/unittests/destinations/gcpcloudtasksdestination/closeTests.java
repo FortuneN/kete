@@ -9,6 +9,10 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.ManagedChannel;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.concurrent.TimeUnit;
 
 public class closeTests {
 
@@ -25,16 +29,22 @@ public class closeTests {
 	}
 
 	@Test
-	public void shouldCloseChannel() {
+	public void shouldShutDownChannel() throws Exception {
 
-		// arrange — ManagedChannel uses tryClose(Object, ...) which reflectively looks for close()
+		// arrange
 
 		var channel = mock(ManagedChannel.class);
+		when(channel.shutdown()).thenReturn(channel);
 		destination.setChannel(channel);
 
-		// act & assert — should not throw
+		// act
 
 		destination.close();
+
+		// assert
+
+		verify(channel).shutdown();
+		verify(channel).awaitTermination(5, TimeUnit.SECONDS);
 	}
 
 	@Test

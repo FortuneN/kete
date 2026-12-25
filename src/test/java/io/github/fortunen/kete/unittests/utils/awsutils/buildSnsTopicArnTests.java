@@ -58,7 +58,31 @@ public class buildSnsTopicArnTests {
 
 		// assert
 
-		assertThat(result).isEqualTo("arn:aws:sns:cn-north-1:123456789012:china-topic");
+		assertThat(result).isEqualTo("arn:aws-cn:sns:cn-north-1:123456789012:china-topic");
+	}
+
+	@Test
+	public void shouldBuildArnForGovCloudRegion() {
+
+		// act
+
+		var result = AwsUtils.buildSnsTopicArn("us-gov-west-1", "123456789012", "gov-topic");
+
+		// assert
+
+		assertThat(result).isEqualTo("arn:aws-us-gov:sns:us-gov-west-1:123456789012:gov-topic");
+	}
+
+	@Test
+	public void shouldBuildStandardArnForUnknownRegion() {
+
+		// act
+
+		var result = AwsUtils.buildSnsTopicArn("local", "000000000000", "topic");
+
+		// assert
+
+		assertThat(result).isEqualTo("arn:aws:sns:local:000000000000:topic");
 	}
 
 	@Test

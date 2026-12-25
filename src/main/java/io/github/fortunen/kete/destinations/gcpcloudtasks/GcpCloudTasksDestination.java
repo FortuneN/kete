@@ -163,7 +163,10 @@ public class GcpCloudTasksDestination extends Destination<GcpCloudTasksDestinati
 	}
 
 	@Override
+	@SneakyThrows
 	public void close() {
-		ValidationUtils.tryClose(channel, "channel");
+		if (ValidationUtils.isNotNull(channel)) {
+			channel.shutdown().awaitTermination(5, TimeUnit.SECONDS);
+		}
 	}
 }
