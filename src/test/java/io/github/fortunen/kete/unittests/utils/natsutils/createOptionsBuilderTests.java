@@ -55,6 +55,46 @@ public class createOptionsBuilderTests {
 	}
 
 	@Test
+	public void shouldLeaveHostnameVerificationToTheTlsSetting() {
+
+		// arrange
+
+		var servers = new String[] { "nats://a:4222" };
+		var verifying = TlsMaterial.builder().withEnabled(true).build();
+		verifying.setVerifyHostname(true);
+		var notVerifying = TlsMaterial.builder().withEnabled(true).build();
+		notVerifying.setVerifyHostname(false);
+
+		// act
+
+		var verifyingOptions = NatsUtils.createOptionsBuilder(servers, 5, 30, "kete", verifying).build();
+		var notVerifyingOptions = NatsUtils.createOptionsBuilder(servers, 5, 30, "kete", notVerifying).build();
+
+		// assert
+
+		assertThat(verifyingOptions.isTlsVerifyHostname()).isTrue();
+		assertThat(notVerifyingOptions.isTlsVerifyHostname()).isFalse();
+	}
+
+	@Test
+	public void shouldNotVerifyHostnameOfTlsServerWhenTlsIsNotConfigured() {
+
+		// arrange
+
+		var servers = new String[] { "tls://a:4222" };
+		var tls = TlsMaterial.builder().build();
+
+		// act
+
+		var options = NatsUtils.createOptionsBuilder(servers, 5, 30, "kete", tls).build();
+
+		// assert
+
+		assertThat(options.getSslContext()).isNotNull();
+		assertThat(options.isTlsVerifyHostname()).isFalse();
+	}
+
+	@Test
 	public void shouldThrowWhenConnectionNameIsBlank() {
 
 		// act

@@ -90,7 +90,7 @@ public class AzureWebPubSubDestination extends Destination<AzureWebPubSubDestina
 		// resolve hub (use cached client for templated hubs)
 
 		var actualHub = isHubTemplated ? TemplateUtils.substitute(hub, message) : hub;
-		var client = isHubTemplated ? hubClientCache.computeIfAbsent(actualHub, h -> webPubSubClientBuilder.hub(h).buildClient()) : webPubSubClient;
+		var client = isHubTemplated ? hubClientCache.computeIfAbsent(actualHub, this::createHubClient) : webPubSubClient;
 
 		// resolve group
 
@@ -126,5 +126,14 @@ public class AzureWebPubSubDestination extends Destination<AzureWebPubSubDestina
 	public void close() {
 		hubClientCache.clear();
 		// WebPubSubServiceClient is stateless — no cleanup needed
+	}
+
+	private WebPubSubServiceClient createHubClient(String name) {
+
+		// all pooled destinations of a route share the builder: without the lock, one could build its client for the hub another has just set
+
+		synchronized (webPubSubClientBuilder) {
+			return webPubSubClientBuilder.hub(name).buildClient();
+		}
 	}
 }

@@ -205,6 +205,65 @@ class withConfigurationTests {
 	}
 
 	@Test
+	void shouldOpenPkcs12TrustStoreWithCommonPasswordWhenNoneIsConfigured() throws Exception {
+
+		// arrange
+
+		var certificate = new HeldCertificate.Builder().commonName("Private CA").certificateAuthority(0).build().certificate();
+		var stored = KeyStore.getInstance("PKCS12");
+		stored.load(null, null);
+		stored.setCertificateEntry("private-ca", certificate);
+		var path = tempDir.resolve("trust.p12");
+		try (var output = new FileOutputStream(path.toFile())) {
+			stored.store(output, "changeit".toCharArray());
+		}
+
+		var config = new MapConfiguration(new HashMap<>());
+		config.setProperty("trust-store.type", "PKCS12");
+		config.setProperty("trust-store.loader.kind", "pkcs12-file-path");
+		config.setProperty("trust-store.loader.path", path.toString());
+
+		// act
+
+		var tls = TlsMaterial.builder().withConfiguration(config).build();
+
+		// assert
+
+		assertThat(tls.getTrustStore().getCertificate("private-ca")).isEqualTo(certificate);
+		assertThat(tls.getTrustStorePassword()).isEqualTo("changeit");
+	}
+
+	@Test
+	void shouldOpenJksKeyStoreWithCommonPasswordWhenNoneIsConfigured() throws Exception {
+
+		// arrange
+
+		var held = new HeldCertificate.Builder().commonName("client").build();
+		var stored = KeyStore.getInstance("JKS");
+		stored.load(null, null);
+		stored.setKeyEntry("client", held.keyPair().getPrivate(), "changeit".toCharArray(), new Certificate[] { held.certificate() });
+		var path = tempDir.resolve("client.jks");
+		try (var output = new FileOutputStream(path.toFile())) {
+			stored.store(output, "changeit".toCharArray());
+		}
+
+		var config = new MapConfiguration(new HashMap<>());
+		config.setProperty("enabled", "true");
+		config.setProperty("key-store.type", "JKS");
+		config.setProperty("key-store.loader.kind", "jks-file-path");
+		config.setProperty("key-store.loader.path", path.toString());
+
+		// act
+
+		var tls = TlsMaterial.builder().withConfiguration(config).build();
+
+		// assert
+
+		assertThat(tls.getKeyStorePassword()).isEqualTo("changeit");
+		assertThat(tls.getKeyManagerFactory().getKeyManagers()).hasSize(1);
+	}
+
+	@Test
 	void shouldBuildWithTrustStoreTypeConfiguration() {
 
 		// arrange

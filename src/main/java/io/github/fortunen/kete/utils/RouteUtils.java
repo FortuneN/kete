@@ -99,7 +99,8 @@ public final class RouteUtils {
 		var serializerKind = serializerConfig.getString(Constants.KIND, "").trim();
 
 		if (ValidationUtils.isBlank(serializerKind)) {
-			serializerConfig.getMap().put(Constants.KIND, "json");
+			serializerKind = "json";
+			serializerConfig.getMap().put(Constants.KIND, serializerKind);
 		}
 
 		var serializer = SerializerUtils.createSerializer(serializerConfig);

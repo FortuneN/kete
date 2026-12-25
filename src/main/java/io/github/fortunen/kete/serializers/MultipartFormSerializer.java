@@ -23,6 +23,8 @@ public class MultipartFormSerializer extends Serializer {
 	private static final String NESTING_NOTATION_KEY = "nesting-notation";
 	private static final String DEFAULT_NESTING_NOTATION = "bracket";
 	private static final String BOUNDARY = "kete-boundary";
+	private static final String DELIMITER = "--" + BOUNDARY;
+	private static final String NEUTRALIZED_DELIMITER = "-- " + BOUNDARY; // a value (a user name, say) must not be able to start a field of its own
 	private static final String CRLF = "\r\n";
 
 	private String contentType = "multipart/form-data; boundary=" + BOUNDARY;
@@ -119,13 +121,13 @@ public class MultipartFormSerializer extends Serializer {
 		var sb = new StringBuilder();
 
 		for (var entry : pairs.entrySet()) {
-			sb.append("--").append(BOUNDARY).append(CRLF);
+			sb.append(DELIMITER).append(CRLF);
 			sb.append("Content-Disposition: form-data; name=\"").append(entry.getKey()).append("\"").append(CRLF);
 			sb.append(CRLF);
-			sb.append(entry.getValue()).append(CRLF);
+			sb.append(entry.getValue().replace(DELIMITER, NEUTRALIZED_DELIMITER)).append(CRLF);
 		}
 
-		sb.append("--").append(BOUNDARY).append("--").append(CRLF);
+		sb.append(DELIMITER).append("--").append(CRLF);
 
 		return sb.toString();
 	}
