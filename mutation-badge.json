@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "Mutation Coverage (unit)",
-  "message": "71.3%",
-  "color": "green"
+  "message": "98.7%",
+  "color": "brightgreen"
 }

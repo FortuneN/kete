@@ -47,8 +47,8 @@
 		<jacoco.version>0.8.16</jacoco.version>
 		<pitest.version>1.31.1</pitest.version>
 		<!-- percent; builds fail below these (run-coverage-badge.ps1 and run-mutation-tests.ps1 with -Enforce), raise them when the coverage has risen -->
-		<coverage.minimum>90</coverage.minimum>
-		<mutation.minimum>70</mutation.minimum>
+		<coverage.minimum>96</coverage.minimum>
+		<mutation.minimum>97</mutation.minimum>
 	</properties>
 
 	<dependencyManagement>
