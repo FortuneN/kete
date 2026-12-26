@@ -64,6 +64,8 @@ The release is created using the GitHub CLI (`gh`):
 
 When step 2, 3 or 4 fails, no Git tag, GitHub Release or `:latest` tag is created and the website stays as it is, so the failed `release.yml` job can simply be run again (`gh run rerun <run-id> --failed`). The new attempt gets a new version; images already pushed under the old one stay in the registry unused.
 
+**Do not run the job again once step 5 has pushed the Git tag.** A new attempt gets a new version, so it would publish a second release. When step 5 or 6 fails after that point, finish the rest by hand: create the GitHub Release for the existing tag, move the `:latest` image tags, and deploy the website.
+
 The website is deployed by the `Deploy Docs` job of `release.yml`, after the release is published. When only that job fails, the same command runs only that job again and publishes no second release. This works for 30 days after the release; do not use it once a newer release is out, because it would put the older documentation back.
 
 ## Prerequisites

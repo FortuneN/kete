@@ -8,6 +8,8 @@ This quick start demonstrates forwarding Keycloak events to **Amazon MSK** (Mana
 - An AWS account
 - [AWS CLI](https://aws.amazon.com/cli/) (`aws`)
 - An Amazon MSK cluster with SASL/SCRAM authentication
+- A Docker host that can reach the brokers: port 9096 is open only inside the cluster's VPC, so run the quick start on a machine in that VPC or connected to it, for example through a VPN
+- The [Kafka command line tools](https://kafka.apache.org/downloads) on that machine
 
 ## AWS Setup
 
@@ -20,17 +22,38 @@ Use the [AWS Console](https://console.aws.amazon.com/msk/) or CLI to create an M
 MSK uses AWS Secrets Manager for SASL/SCRAM credentials:
 
 ```bash
+# MSK does not accept a secret that is encrypted with the default key of Secrets Manager
+aws kms create-key --description "MSK secrets" --query KeyMetadata.KeyId --output text
+
 # Create a secret for MSK authentication
 aws secretsmanager create-secret \
   --name AmazonMSK_keycloak \
+  --kms-key-id <key-id> \
   --secret-string '{"username":"kete","password":"your-secure-password"}'
 ```
 
 Then associate the secret with your MSK cluster via the AWS Console or CLI.
 
-### 3. Create a Kafka Topic
+### 3. Get Bootstrap Servers
 
-Connect to one of the brokers and create the topic:
+```bash
+aws kafka get-bootstrap-brokers \
+  --cluster-arn <cluster-arn> \
+  --query BootstrapBrokerStringSaslScram \
+  --output text
+```
+
+### 4. Create a Kafka Topic
+
+Create a file `client.properties` for the Kafka command line tools:
+
+```properties
+security.protocol=SASL_SSL
+sasl.mechanism=SCRAM-SHA-512
+sasl.jaas.config=org.apache.kafka.common.security.scram.ScramLoginModule required username="kete" password="your-secure-password";
+```
+
+Then create the topic:
 
 ```bash
 kafka-topics.sh \
@@ -40,15 +63,6 @@ kafka-topics.sh \
   --partitions 3 \
   --replication-factor 2 \
   --command-config client.properties
-```
-
-### 4. Get Bootstrap Servers
-
-```bash
-aws kafka get-bootstrap-brokers \
-  --cluster-arn <cluster-arn> \
-  --query BootstrapBrokerStringSaslScram \
-  --output text
 ```
 
 ## Configuration
@@ -120,4 +134,5 @@ docker compose down
 # Remove AWS resources (optional)
 # Delete MSK cluster via AWS Console
 aws secretsmanager delete-secret --secret-id AmazonMSK_keycloak --force-delete-without-recovery
+aws kms schedule-key-deletion --key-id <key-id>
 ```

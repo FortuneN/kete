@@ -9,7 +9,7 @@ Maven plugins used in the build.
 | Plugin | Version | Purpose |
 |--------|---------|---------|
 | os-maven-plugin | 1.7.1 | Build extension; detects the OS classifier used to select the `protoc` binary |
-| maven-compiler-plugin | 3.16.0 | Compiles Java 21 source with Lombok; leaves out the `io.github.fortunen.kete.events` classes that `protoc` generates, because KETE does not use them |
+| maven-compiler-plugin | 3.16.0 | Compiles Java 21 source with Lombok; leaves out the `io.github.fortunen.kete.events` classes that `protoc` generates, because KETE does not use them. Main sources are compiled with `-Xlint:all,-processing` and `-Werror`, so every warning breaks the build |
 | maven-enforcer-plugin | 3.7.0 | Enforces Maven 3.9.0+ and Java 21+ |
 | protobuf-maven-plugin | 0.6.1 | Compiles `schemas/protobuf/*.proto` with protoc 4.37.1 (`protobuf.version`, the same version as the `protobuf-java` runtime) into the descriptor set `target/classes/schemas/protobuf/protobuf.desc` (the Java classes it also generates are not compiled) |
 | maven-surefire-plugin | 3.7.0 | Runs tests (all categories; scripts filter with `-Dtest`) |

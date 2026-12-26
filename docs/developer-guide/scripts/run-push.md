@@ -18,7 +18,7 @@ Utility script that squashes all commits since the merge-base with `origin/devel
 6. **Prompts** for a commit message
 7. **Squashes** by soft-resetting to the merge-base (`git reset --soft <merge-base>`)
 8. **Commits** with the provided message
-9. **Pushes** to the remote
+9. **Pushes** to the remote with a plain `git push`. The branch needs an upstream, and a branch whose commits were pushed before is refused, because squashing has replaced them
 
 ## Interactive Prompts
 

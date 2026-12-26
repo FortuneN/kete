@@ -14,7 +14,7 @@ Stream Keycloak events to HTTP/REST endpoints.
 | System | Notes |
 |--------|-------|
 | **Any REST API** | POST/PUT to any HTTP endpoint |
-| **Webhooks** | Slack, Discord, Teams, PagerDuty, etc. |
+| **Webhooks** | Slack, Discord, Teams, PagerDuty, etc. Each of them expects its own JSON format, which the [`template` serializer](../serializers/template.md) can produce |
 | **API Gateways** | Kong, AWS API Gateway, Azure APIM |
 | **Cloud Functions** | AWS Lambda URLs, Azure Functions, Cloud Run |
 | **Custom backends** | Any HTTP-accessible service |
@@ -77,7 +77,7 @@ Stream Keycloak events to HTTP/REST endpoints.
 - OAuth 2.0 Client Credentials with token caching
 - Custom headers and configurable timeouts
 - TLS/SSL with mTLS support
-- Start-up connectivity check: a `GET` to the URL's scheme, host and port root; an unreachable host fails route initialization (skipped when `url` is templated, because the real URL is only known per event)
+- Connectivity check at start-up and for every new pooled connection: a `GET` to the URL's scheme, host and port root; an unreachable host fails route initialization (skipped when `url` is templated, because the real URL is only known per event). Any answer passes the check, so a wrong path or wrong credentials show only when an event is sent
 
 
 
@@ -102,7 +102,7 @@ kete.routes.webhook.destination.url=https://api.example.com/events/${realmLowerC
 kete.routes.webhook.destination.url=https://api.example.com/${kindLowerCase}/${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 When using `destination.url`:
 
@@ -111,7 +111,7 @@ When using `destination.url`:
 - The **path and query string** are extracted
 - **TLS follows the scheme**: `https` enables TLS and `http` disables it, overriding `tls.enabled` in both directions
 
-If both `url` and individual properties are specified, `url` takes precedence.
+If both `url` and individual properties are specified, `url` takes precedence. A user name and password inside the URL (`https://user:secret@host`) are not used; set `authentication-type=basic` instead.
 
 ### Alternative: Individual Properties
 
@@ -133,7 +133,7 @@ Instead of `url`, you can configure each component separately:
 | `destination.content-transfer-encoding` | _(empty)_ | Encode body (e.g., `base64`). Sets `Content-Transfer-Encoding` header. | `base64` |
 | `destination.pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
 | `destination.pool.max-idle` | `10` | Maximum idle connections in pool | `20` |
-| `destination.pool.max-total` | `20` | Maximum total instances in the pool — each one is a full `HttpClient` with its own selector thread and connection pool; it multiplexes, so `2`–`4` is plenty | `4` |
+| `destination.pool.max-total` | `20` | Maximum total instances in the pool — each one is a full `HttpClient` with its own selector thread and connection pool, and sends one event at a time. See [Tuning Guidelines](overview.md#tuning-guidelines) | `4` |
 
 ### Custom Headers
 
@@ -145,6 +145,12 @@ kete.routes.my-api.destination.headers.X-Source=keycloak
 ```
 
 Every request also carries the standard `x-eventkind`, `x-eventtype` and `Content-Type` headers. Custom headers with those names (case-insensitive), or named `eventkind`/`eventtype`/`contenttype`, are ignored.
+
+The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself. A custom header with one of these names makes every send fail.
+
+### Responses
+
+An event counts as delivered when the response has a status from 200 to 299. Every other status is a failure and is retried. Redirects are not followed, so configure the final URL.
 
 ### Authentication
 
@@ -179,7 +185,11 @@ kete.routes.my-api.destination.x-api-key-value=sk-1234567890
 
 ### OAuth 2.0 Properties
 
-OAuth needs both `destination.authentication-type=oauth` and `destination.oauth.enabled=true`; with only one of them, requests are sent without an `Authorization` header. The HTTP destination supports two OAuth modes:
+OAuth needs both `destination.authentication-type=oauth` and `destination.oauth.enabled=true`; with only one of them, requests are sent without an `Authorization` header.
+
+The token request does not use `destination.tls.*`. It trusts what Keycloak itself trusts, so when the token server has a certificate from a private CA, add that CA to Keycloak's trust store (`KC_TRUSTSTORE_PATHS`, or a file in `conf/truststores`).
+
+The HTTP destination supports two OAuth modes:
 
 #### External Mode (Default)
 
@@ -199,7 +209,7 @@ Use an external OAuth 2.0 authorization server:
 
 #### Internal Mode
 
-Use the current Keycloak instance as the OAuth server. This mode **automatically registers a service account client** in Keycloak during initialization (when no `oauth.client-secret` is configured) - the simplest setup possible:
+Use the current Keycloak instance as the OAuth server. This mode **automatically registers a service account client** in Keycloak during initialization (when no `oauth.client-secret` is configured):
 
 | Property | Required | Default | Description |
 |----------|----------|---------|-------------|
@@ -212,10 +222,12 @@ Use the current Keycloak instance as the OAuth server. This mode **automatically
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
+!!! warning "Keycloak 26: create the client yourself"
+    On Keycloak 26 the automatic registration does not work: the log shows `Failed to register OAuth client in realm` with `Session not bound to a realm`, and every token request is refused. [Create a client](../../developer-guide/oauth.md#setting-up-an-oauth-client-manually) with **Service accounts roles** switched on, and set both `oauth.client-id` and `oauth.client-secret`. Use a client ID other than `kete-oauth-client`, because a client of that name is left over from the failed registration; you can delete it.
+
 **Internal Mode Example:**
 
 ```bash
-# Simplest OAuth setup - just 4 properties!
 kete.routes.api.destination.authentication-type=oauth
 kete.routes.api.destination.oauth.enabled=true
 kete.routes.api.destination.oauth.mode=internal
@@ -228,6 +240,19 @@ This automatically:
 2. Enables service account (client credentials grant)
 3. Generates a secure client secret
 4. Configures the token URL for the realm
+
+#### Token From the Same Keycloak
+
+Every token request to the same Keycloak creates an event itself: `CLIENT_LOGIN` when it succeeds and `CLIENT_LOGIN_ERROR` when it is refused. This applies to internal mode, and to external mode when `token-url` points to the same Keycloak.
+
+!!! danger "Exclude these events"
+    A route that also forwards `CLIENT_LOGIN_ERROR` starts an endless loop as soon as token requests are refused, for example after the client secret was changed: KETE wants to send the event, needs a token for it, is refused again, and so creates the next event. In a test this led to more than 38,000 refused logins within about a minute. Exclude the events on every such route:
+
+    ```bash
+    kete.routes.api.event-matchers.no-client-login=glob:not:CLIENT_LOGIN*
+    # needed as soon as the route has other event matchers as well
+    kete.routes.api.event-match-mode=all
+    ```
 
 ### TLS Properties
 
@@ -252,7 +277,7 @@ kete.routes.webhook.destination.url=https://hooks.example.com/keycloak/events
 kete.routes.webhook.event-matchers.login=glob:LOGIN*
 ```
 
-### Example 2: Internal OAuth (Simplest Setup)
+### Example 2: Internal OAuth
 
 Use the current Keycloak instance for OAuth - no external auth server needed:
 
@@ -264,7 +289,11 @@ kete.routes.internal-oauth.destination.authentication-type=oauth
 kete.routes.internal-oauth.destination.oauth.enabled=true
 kete.routes.internal-oauth.destination.oauth.mode=internal
 kete.routes.internal-oauth.destination.oauth.realm=master
-kete.routes.internal-oauth.event-matchers.filter=glob:*
+# needed on Keycloak 26, see Internal Mode
+kete.routes.internal-oauth.destination.oauth.client-id=keycloak-events-publisher
+kete.routes.internal-oauth.destination.oauth.client-secret=super-secret
+# without the events that the token requests themselves create
+kete.routes.internal-oauth.event-matchers.filter=glob:not:CLIENT_LOGIN*
 ```
 
 ### Example 3: External OAuth with Retry

@@ -1,19 +1,18 @@
 # Test Patterns and Conventions
 
 > **Analysis Date:** January 13, 2026  
-> **Updated:** December 24, 2026 (names and counts brought in line with the code)  
-> **Total Unit Test Files Analyzed:** 376  
+> **Updated:** December 26, 2026 (names and counts brought in line with the code)  
+> **Total Unit Test Files:** 442  
 > **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
 
 
 
 ##  CRITICAL RULE: ONE METHOD, ONE TEST FILE
 
-**ABSOLUTE REQUIREMENT:** Each test file MUST test exactly ONE method (with permuted input and context setups fo vaious scenarios).
+**ABSOLUTE REQUIREMENT:** Each test file MUST test exactly ONE method (with permuted input and context setups for various scenarios).
 
 ###  CORRECT Examples:
 - `getKeyStoreAndTrustStoreSSLContextTests.java` - Tests ONLY the `getKeyStoreAndTrustStoreSSLContext()` method
-- `buildDefaultTests.java` - Tests ONLY the `buildDefault()` static method
 - `buildTests.java` - Tests ONLY the `build()` method of a builder class
 - `closeTests.java` - Tests ONLY the `close()` method
 - `serializeTests.java` - Tests ONLY the `serialize()` method
@@ -84,7 +83,7 @@ destinations/setConfigurationTests.java        ← WRONG: Parent-level test for 
 ###  Rule Application:
 1. **Identify inherited methods** in base class (e.g., `Matcher.accept()`, `Serializer.getContentType()`)
 2. **Create test file in each implementation folder** (e.g., `globmatcher/acceptTests.java`)
-3. **Test the inherited behavior** using the concrkete implementation
+3. **Test the inherited behavior** using the concrete implementation
 4. **Each implementation gets its own test file** for the inherited method
 5. **No parent-level test files** for methods that are inherited by implementations
 
@@ -146,6 +145,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   └── gzipcontentencoding/
 ├── contenttransferencodings/
 │   └── base64contenttransferencoding/
+├── destination/  (3 files)
 ├── destinationconfig/  (5 files)
 ├── destinationconfigs/
 │   ├── amqp091destinationconfig/
@@ -173,8 +173,8 @@ src/test/java/io/github/fortunen/kete/unittests/
 ├── natsauthmaterial/  (2 files)
 ├── oauthmaterial/  (7 files)
 ├── provider/  (4 files)
-├── providerfactory/  (15 files)
-├── route/  (6 files)
+├── providerfactory/  (16 files)
+├── route/  (8 files)
 ├── serializerroutes/  (1 files)
 ├── serializers/
 │   ├── avroserializer/
@@ -184,7 +184,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── multipartformserializer/
 │   ├── propertiesserializer/
 │   └── ... (13 folders in total)
-├── tlsmaterial/  (6 files)
+├── tlsmaterial/  (7 files)
 └── utils/
     ├── awsutils/
     ├── azureutils/
@@ -192,7 +192,7 @@ src/test/java/io/github/fortunen/kete/unittests/
     ├── certificateutils/
     ├── configurationutils/
     ├── destinationutils/
-    └── ... (29 folders in total)
+    └── ... (33 folders in total)
 ```
 
 
@@ -224,7 +224,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 
 ### 2.3 Overloaded Method Naming
 
-**RULE:** For overloaded methods, append `_{paramketerType}` or `_{distinguisher}` to the file name.
+**RULE:** For overloaded methods, append `_{parameterType}` or `_{distinguisher}` to the file name.
 
 ```
 isNullOrEmpty(Object[])       → isNullOrEmpty_ArrayTests.java
@@ -442,7 +442,7 @@ shouldReturnEmptyForEmptyString()
 shouldReturnEmptyForBlankString()
 shouldReturnEmptyForInvalidString()
 shouldNotMatchDifferentString()
-shouldRejectWhenAnyFilterRejects()
+shouldRejectWhenAllMatchersReject()
 shouldNotSendWhenEventTypeNull()
 shouldNotSendWhenEventTypeEmpty()
 shouldNotSendWhenEventBodyEmpty()
@@ -928,7 +928,7 @@ public void shouldHaveCorrectEventTypeHeader() { ... }
 
 ## 14. Exception Testing Patterns
 
-### 14.1 Null Paramketer Tests
+### 14.1 Null Parameter Tests
 
 ```java
 @Test
@@ -1066,7 +1066,7 @@ public class {methodName}Tests {
 | JUnit assertions | Use AssertJ |
 | Shared mutable state | Each test independent |
 | Test fixtures / builders | Inline data creation |
-| `@ParamketerizedTest` | Separate explicit tests |
+| `@ParameterizedTest` | Separate explicit tests |
 | Comments explaining code | Self-documenting tests |
 | Testing constants/static fields | No utility - values are self-evident |
 | Testing abstract classes directly | Test concrete implementations instead |
@@ -1108,22 +1108,23 @@ public class {methodName}Tests {
 
 | Category | Files |
 |----------|-------|
-| utils/ (validationutils/ 36, other 82) | 118 |
-| destinations/ | 72 |
+| utils/ | 131 |
+| destinations/ | 118 |
 | eventmessage/ | 37 |
 | serializers/ | 30 |
 | destinationconfigs/ | 29 |
 | certificateloaders/ | 22 |
-| providerfactory/ | 15 |
+| providerfactory/ | 16 |
 | matchers/ | 12 |
 | oauthmaterial/ | 7 |
-| route/ | 6 |
-| tlsmaterial/ | 6 |
+| route/ | 8 |
+| tlsmaterial/ | 7 |
 | destinationconfig/ | 5 |
 | contentencodings/, destinationpooledobjectfactory/, provider/ | 4 each |
+| destination/ | 3 |
 | contenttransferencodings/, natsauthmaterial/ | 2 each |
 | serializerroutes/ | 1 |
-| **Total** | **376** |
+| **Total** | **442** |
 
 
 
@@ -1373,7 +1374,6 @@ public void shouldSend_Tls() throws Exception {
 
     var tls = TlsMaterial.builder()
         .withEnabled(true)
-        .withWriteFiles(true)
         .withTrustStorePassword("changeit")
         .withKeyStorePassword("changeit")
         .withKeyPassword("changeit")
@@ -1415,7 +1415,7 @@ public void shouldSend_Tls() throws Exception {
     // arrange
 
     var tls = TlsMaterial.builder()
-        .withEnabled(true).withWriteFiles(true)
+        .withEnabled(true)
         .withTrustStorePassword("changeit").withKeyStorePassword("changeit").withKeyPassword("changeit")
         .withServerHostNames(new String[] { "localhost", "127.0.0.1" })
         .build();
@@ -1572,7 +1572,7 @@ public void shouldRejectEventWhenAllMatchersReject() {
     // assert
 
     assertThat(accepted)
-        .as("Event should be rejected when any filter rejects")
+        .as("Event should be rejected when all matchers reject")
         .isFalse();
 }
 ```

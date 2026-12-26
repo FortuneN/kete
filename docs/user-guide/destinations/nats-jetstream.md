@@ -1,6 +1,6 @@
 # NATS JetStream Destination
 
-Stream Keycloak events to NATS JetStream for persistent, at-least-once delivery.
+Stream Keycloak events to NATS JetStream, which stores them and confirms each one.
 
 | Property | Value |
 |----------|-------|
@@ -18,7 +18,7 @@ Stream Keycloak events to NATS JetStream for persistent, at-least-once delivery.
 | **NATS Kubernetes** | Self-hosted NATS on Kubernetes with JetStream |
 
 !!! info "JetStream vs Core NATS"
-    JetStream provides persistence, at-least-once delivery, and publish acknowledgments. For fire-and-forget pub/sub, use [NATS Core](nats.md) instead.
+    JetStream provides persistence and publish acknowledgments. For fire-and-forget pub/sub, use [NATS Core](nats.md) instead.
 
 
 
@@ -73,14 +73,14 @@ Stream Keycloak events to NATS JetStream for persistent, at-least-once delivery.
 ## Features
 
 - Persistent message storage
-- At-least-once delivery with acknowledgments
+- Every event is confirmed by the server before it counts as delivered; after the route's [retry](../retry.md) attempts are used up it is dropped
 - Publish confirmation with timeout
 - Stream verification on startup
 - Subject-based routing with wildcards
 - TLS/SSL support with mutual TLS (mTLS)
 - Multiple authentication methods
 - Automatic reconnection and failover (publishes attempted while a reconnect is in progress fail fast instead of being buffered — configure route `retry.*` to cover reconnect windows)
-- Message headers support
+- Message headers with the event kind, event type and content type (needs NATS 2.2 or later)
 - Dynamic subject names (templating)
 
 
@@ -93,11 +93,11 @@ Stream Keycloak events to NATS JetStream for persistent, at-least-once delivery.
 |----------|-------------|---------|
 | `servers` | Comma-separated NATS server URLs | `nats://localhost:4222` |
 | `subject` | NATS subject to publish to (supports templating) | `keycloak.events` |
-| `stream` | JetStream stream name | `KEYCLOAK_EVENTS` |
+| `stream` | JetStream stream whose existence is checked. It does not decide where an event is stored: that is the stream that has the `subject` | `KEYCLOAK_EVENTS` |
 | `authentication-method` | Authentication method (see [NATS Auth](nats.md#authentication)) | `none` |
 
 !!! warning "Stream Must Exist"
-    The specified stream must exist in NATS JetStream before KETE starts. KETE verifies stream existence on initialization and fails if the stream is not found.
+    KETE does not create the stream. While it does not exist, the route stays off, KETE tries again in the background (after 30 seconds, then at growing intervals up to 5 minutes), and the events of that time are not delivered.
 
 ### Dynamic Subjects (Templating)
 
@@ -111,7 +111,7 @@ kete.routes.jetstream.destination.subject=keycloak.${realmLowerCase}.events
 kete.routes.jetstream.destination.subject=keycloak.events.${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Optional Properties
 
@@ -133,7 +133,7 @@ kete.routes.jetstream.destination.headers.X-Source=keycloak
 kete.routes.jetstream.destination.headers.X-Environment=production
 ```
 
-Headers are included in the NATS message headers.
+Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name.
 
 ### Authentication
 
@@ -157,7 +157,8 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `tls.enabled` | `false` | Enable TLS |
+| `tls.enabled` | `false` | Enable TLS and apply the `tls.*` stores below |
+| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. Off by default, also for a `tls://` server without `tls.enabled`; set it to `true` for any server reached over an untrusted network |
 | `tls.key-store.*` | - | Client certificate for mTLS |
 | `tls.trust-store.*` | - | CA certificates |
 
@@ -264,7 +265,7 @@ kete.routes.dynamic.destination.authentication-method=none
 
 | Feature | NATS Core | JetStream |
 |---------|-----------|-----------|
-| Delivery | At-most-once | At-least-once |
+| Delivery | Not confirmed | Confirmed by the server, sent again when the confirmation is missing |
 | Persistence | No | Yes |
 | Acknowledgment | No | Yes |
 | Replay | No | Yes |

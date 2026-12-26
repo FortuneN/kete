@@ -193,6 +193,7 @@ kete/
 │       │   │   ├── certificateloaders/
 │       │   │   ├── contentencodings/
 │       │   │   ├── contenttransferencodings/
+│       │   │   ├── destination/
 │       │   │   ├── destinationconfig/
 │       │   │   ├── destinationconfigs/
 │       │   │   ├── destinationpooledobjectfactory/
@@ -556,7 +557,7 @@ See [Extending KETE](extending.md) for comprehensive details.
 1. Create config class extending `DestinationConfig`
 2. Create destination class extending `Destination<TConfig>`
 3. Add `@Component(name = "xxx")` annotation
-4. Implement `doInitialize()` and `doSend(EventMessage)`
+4. Implement `doInitialize()`, `doSend(EventMessage)`, `isHealthy()` and `close()`
 5. Add tests following the [test patterns](test-patterns-and-conventions.md)
 6. Add destination documentation page (see below)
 
@@ -631,7 +632,7 @@ cp target/kete.jar ~/keycloak-26.0.7/providers/
 3. Start Keycloak in debug mode:
 ```bash
 export KC_LOG_LEVEL=DEBUG
-export JAVA_OPTS="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+export JAVA_OPTS_APPEND="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
 ~/keycloak-26.0.7/bin/kc.sh start-dev
 ```
 
@@ -660,7 +661,7 @@ export JAVA_OPTS="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=
 ```dockerfile
 FROM quay.io/keycloak/keycloak:26.0.7
 COPY target/kete.jar /opt/keycloak/providers/
-ENV JAVA_OPTS="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
+ENV JAVA_OPTS_APPEND="-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"
 RUN /opt/keycloak/bin/kc.sh build
 ```
 
@@ -685,7 +686,7 @@ View logs:
 # Docker
 docker logs -f keycloak
 
-# Standalone
+# Standalone, when Keycloak was started with --log=console,file
 tail -f $KEYCLOAK_HOME/data/log/keycloak.log
 ```
 
@@ -784,25 +785,16 @@ To release, wait for the Develop workflow to pass on the `develop` head, open a 
 ### Commit Message Format
 
 ```
-[Type] Short description
+Short sentence that says what the change does
 
-Longer description if needed explaining what and why.
+Longer description if needed, explaining why.
 
 Fixes #123
 ```
 
-**Types**:
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `test`: Test additions/changes
-- `refactor`: Code refactoring
-- `perf`: Performance improvement
-- `chore`: Build/tooling changes
-
 ### Code Review Process
 
-1. The pull-request workflow runs the unit, integration and end-to-end suites and a `validate` job (package, jar check, quick-start image build, `mkdocs build --strict`) in parallel; `run-on-pull-request-push.ps1` is the local equivalent
+1. The pull-request workflow runs the unit, integration and end-to-end suites and a `validate` job (package, jar check, quick-start image build, `mkdocs build --strict`) in parallel. `run-on-pull-request-push.ps1` does the same locally. Three more checks run only in the workflow: the unit tests in Turkish (`.\run-unit-tests.ps1 -Locale tr-TR`, for mistakes with upper and lower case), the mutation tests (`.\run-mutation-tests.ps1 -Enforce`) and the line coverage of all suites; both percentages must stay above the minimum in `pom.xml` (`mutation.minimum`, `coverage.minimum`)
 2. Maintainer reviews code
 3. Address feedback
 4. Approval → Merge

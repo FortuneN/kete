@@ -112,7 +112,7 @@ XACK keycloak-events mygroup <message-id>
 
 | Feature | Description |
 |---------|-------------|
-| **Persistence** | Messages are stored until explicitly deleted |
+| **Persistence** | Messages are stored until they are deleted or trimmed; this quick start keeps about 10,000 (`max-len`) |
 | **Ordering** | Messages are strictly ordered by ID |
 | **Consumer Groups** | Load balancing across multiple consumers |
 | **Acknowledgment** | At-least-once delivery semantics |
@@ -126,7 +126,7 @@ XACK keycloak-events mygroup <message-id>
 | **Global** | Optional multi-region replication |
 | **REST API** | HTTP-based Redis access |
 | **TLS** | Encrypted connections by default |
-| **Free Tier** | 10,000 commands/day free |
+| **Free Tier** | 500,000 commands per month free |
 
 ## Troubleshooting
 

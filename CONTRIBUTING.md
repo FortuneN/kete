@@ -16,10 +16,12 @@ Java 21, Maven 3.9+, Docker (for integration and end-to-end tests) and PowerShel
 .\run-unit-tests.ps1          # ~2 minutes, no Docker
 .\run-integration-tests.ps1   # broker and emulator containers
 .\run-end-to-end-tests.ps1    # the shaded jar inside a real Keycloak
-.\run-all-tests.ps1           # everything CI runs, one suite after the other
+.\run-all-tests.ps1           # the three suites above, one after the other
 ```
 
 Documentation must build strictly (`python -m mkdocs build --strict`) and the shaded jar must pass `.\run-jar-check.ps1` after `mvn package -DskipTests`.
+
+The pull request also runs the unit tests in Turkish (`.\run-unit-tests.ps1 -Locale tr-TR`), where "i" and "I" are different letters, and refuses a change that brings the line coverage or the mutation coverage below the minimum in `pom.xml`.
 
 ## Conventions that are enforced in review
 
@@ -31,6 +33,6 @@ Documentation must build strictly (`python -m mkdocs build --strict`) and the sh
 
 ## Pull requests
 
-- `develop` and `release` are protected, for administrators too: nothing is pushed to them directly, force-pushes are refused, and a pull request into `develop` merges only once the `Build & Test` check (unit, integration and end-to-end suites, image build, strict docs build) has passed on its head commit.
+- `develop` and `release` are protected, for administrators too: nothing is pushed to them directly, force-pushes are refused, and a pull request into `develop` merges only once the `Build & Test` check (unit, integration and end-to-end suites, Turkish unit tests, mutation and line coverage, image build, strict docs build) has passed on its head commit.
 - Target `develop`. Keep the change focused; update the documentation page of every option or behaviour you touch.
 - Releases are cut with a pull request from `develop` into `release`, merged with a merge commit; the release workflow refuses to publish a tree that has not passed the Develop workflow.

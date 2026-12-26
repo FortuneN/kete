@@ -61,6 +61,8 @@ KETE reads its configuration from the **environment variables** of the Keycloak 
 
 All configuration is read from environment variables with the prefix: `kete.`
 
+The one exception is a variable that is simply named `enabled`, an alias from earlier releases: `enabled=false` switches KETE off as well.
+
 ### Docker Example
 
 ```bash
@@ -208,7 +210,7 @@ Each matcher value follows the format `kind:pattern` or `kind:not:pattern`.
 
 **Matcher Kinds**:
 - `glob` - Unix-style wildcards (`*`, `?`)
-- `regex` - Regular expressions
+- `regex` - Regular expressions that must match the whole event type or realm name
 - `list` - Comma-separated list (case-insensitive)
 - `sql` - SQL LIKE patterns (`%`, `_`)
 
@@ -423,12 +425,12 @@ kete.routes.k8s-kafka.destination.tls.enabled=true
 
 # Client certificate from secret
 kete.routes.k8s-kafka.destination.tls.key-store.loader.kind=pkcs12-file-base64
-kete.routes.k8s-kafka.destination.tls.key-store.loader.base64=${CLIENT_CERT_BASE64}
-kete.routes.k8s-kafka.destination.tls.key-store.password=${KEYSTORE_PASSWORD}
+kete.routes.k8s-kafka.destination.tls.key-store.loader.base64=${env:CLIENT_CERT_BASE64}
+kete.routes.k8s-kafka.destination.tls.key-store.password=${env:KEYSTORE_PASSWORD}
 
 # CA certificate from secret
 kete.routes.k8s-kafka.destination.tls.trust-store.loader.kind=pem-file-base64
-kete.routes.k8s-kafka.destination.tls.trust-store.loader.base64=${CA_CERT_BASE64}
+kete.routes.k8s-kafka.destination.tls.trust-store.loader.base64=${env:CA_CERT_BASE64}
 ```
 
 ### Example: PEM Certificates
@@ -457,8 +459,8 @@ Dynamic topic names and URLs can use template variables that are substituted at 
 
 | Variable | Description | Example Value |
 |----------|-------------|---------------|
-| `${realmLowerCase}` | Realm name (lowercase) | `myrealm` |
-| `${realmUpperCase}` | Realm name (uppercase) | `MYREALM` |
+| `${realmLowerCase}` | Realm name (lowercase); examples for a realm named `my_realm` | `my_realm` |
+| `${realmUpperCase}` | Realm name (uppercase) | `MY_REALM` |
 | `${eventTypeLowerCase}` | Event type (lowercase) | `login_error` |
 | `${eventTypeUpperCase}` | Event type (uppercase) | `LOGIN_ERROR` |
 | `${kindLowerCase}` | Event kind (lowercase) | `event` or `admin_event` |
@@ -487,6 +489,8 @@ Dynamic topic names and URLs can use template variables that are substituted at 
 | `${resultKebabCase}` | Event result (kebab-case) | `success` or `error` |
 | `${resultPascalCase}` | Event result (PascalCase) | `Success` or `Error` |
 | `${resultCamelCase}` | Event result (camelCase) | `success` or `error` |
+
+The resource type and operation variables have a value only for admin events, see [Variables Without a Value](../user-guide/destinations/overview.md#variables-without-a-value).
 
 > **Note:** The `result` variable is derived from whether the event contains an error. Events with no error have result `SUCCESS`, while events with any error have result `ERROR`.
 
@@ -602,8 +606,8 @@ docker logs keycloak 2>&1 | grep kete
 ### Destination Not Creating
 
 **Check**:
-1. `destination.kind` is set (realm matchers are optional — none means all realms)
-2. Destination-specific properties (bootstrap.servers, host, etc.)
+1. Destination-specific properties (bootstrap.servers, host, etc.). A missing `destination.kind` is a different case: it stops Keycloak from starting
+2. The destination is reachable. If it is not, the message ends with `(will retry in the background)`
 
 **Logs**:
 ```

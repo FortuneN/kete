@@ -29,11 +29,11 @@ Stream Keycloak events to [Synadia Cloud](https://www.synadia.com/cloud) (NGS) u
    docker compose up -d
    ```
 
-5. **Log in to Keycloak** at `http://localhost:8080` (admin/admin) to generate events.
+5. **Log in to Keycloak** at `http://localhost:8080` (admin/admin) to generate events. Subscribe first, as described below.
 
 ## Verifying Event Reception
 
-Use the `nats` CLI or the Synadia Cloud dashboard to subscribe to the subject and confirm events arrive:
+Use the `nats` CLI or the Synadia Cloud dashboard to subscribe to the subject. Do this before you log in, because NATS does not keep messages for a client that subscribes later:
 
 ```bash
 nats sub keycloak.events --creds /path/to/your.creds --server tls://connect.ngs.global

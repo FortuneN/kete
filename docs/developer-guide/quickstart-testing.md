@@ -41,7 +41,7 @@ curl -X POST 'http://localhost:8080/realms/master/protocol/openid-connect/token'
 
 #### For Message Brokers (Kafka, MQTT, AMQP, etc.)
 
-Almost every quickstart (87 of 89) ships a `check-event-reception.ps1` that consumes from the destination and reports whether the event arrived; run it after triggering the login. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
+Almost every quickstart (87 of 89) ships a `check-event-reception.ps1`. For the local quickstarts it consumes from the destination and reports whether the event arrived; run it after triggering the login. For the cloud services it checks nothing, because it has no access to your account: follow the `GUIDE.md` there. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
 
 **Kafka:**
 ```bash
@@ -300,7 +300,7 @@ docker compose ps
 docker compose logs <service-name> --tail=100 --follow
 
 # Check network connectivity
-docker compose exec keycloak ping <destination-host>
+docker compose exec keycloak bash -c '</dev/tcp/<destination-host>/<port> && echo reachable'
 
 # Verify destination is listening
 docker compose exec <destination-container> netstat -ln | grep <port>

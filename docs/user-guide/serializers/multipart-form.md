@@ -84,3 +84,15 @@ Content-Disposition: form-data; name="details[remember_me]"
 true
 --kete-boundary--
 ```
+
+
+
+## Fields Without a Value
+
+Fields that Keycloak has not set, for example `error` after a successful login, are left out.
+
+
+
+## Boundary
+
+The boundary is always `kete-boundary`. A value that contains it is changed so that it cannot end a part early.

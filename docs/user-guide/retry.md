@@ -47,6 +47,8 @@ The `wait-duration` property accepts multiple formats:
 | ISO 8601 | `PT2H30M` | 2 hours 30 minutes |
 | ISO 8601 | `P1D` | 1 day |
 
+Whole, positive numbers only: `1.5s` and `-5s` are refused, which stops Keycloak from starting. Write `1500ms` instead of `1.5s`.
+
 ## Example
 
 HTTP destination with retry (using non-default values):

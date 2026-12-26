@@ -48,7 +48,7 @@ kete.routes.kafka.event-matchers.match=sql:CODE_
 
 # USER followed by exactly 7 characters
 kete.routes.kafka.event-matchers.match=sql:USER_______
-# Matches: USER_CREATE, USER_UPDATE, USER_DELETE and also user events such as USER_INFO_REQUEST
+# Matches: USER_CREATE, USER_UPDATE, USER_DELETE, USER_ACTION (not USER_INFO_REQUEST, which is longer)
 ```
 
 ### Exclude Patterns

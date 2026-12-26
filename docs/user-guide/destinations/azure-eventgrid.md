@@ -74,9 +74,13 @@ One of the following authentication configurations is also required — see [Aut
 | `destination.subject` | _(event type)_ | Event subject (supports templating). If blank, uses the Keycloak event type. | `keycloak/${realmLowerCase}` |
 | `destination.event-type` | `KeycloakEvent` | Event Grid event type field (supports templating) | `Keycloak.${eventTypeLowerCase}` |
 | `destination.data-version` | `1.0` | Data version for the event | `2.0` |
-| `destination.timeout-seconds` | `10` | HTTP request timeout in seconds | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting and for each read or write. It does not limit the wait for an answer from a service that accepts the request and then stays silent: there the Azure SDK's own limit of 60 seconds applies. The SDK tries up to four times before the send fails, and only then KETE's [retry](../retry.md) starts | `30` |
 
 Event Grid event data must be valid JSON, so use the default `json` serializer (or a `template` that produces JSON). Other serializers, `content-encoding` and `content-transfer-encoding` make every send fail.
+
+### Start-Up Check
+
+At start-up KETE only checks that the service can be reached. A wrong key, a missing role or a missing topic is not noticed there; it shows up as a failed send in the Keycloak log with the first event. KETE does not create topics or subscriptions.
 
 ### Dynamic Subject and Event Type (Templating)
 
@@ -90,9 +94,11 @@ kete.routes.eg.destination.subject=keycloak/${realmLowerCase}/${eventTypeLowerCa
 kete.routes.eg.destination.event-type=Keycloak.${kindLowerCase}.${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
+
+Set either the key or connection string, or an `authentication-type` for a managed identity. Both together stop the route from starting.
 
 #### Access Key (default)
 
@@ -188,11 +194,11 @@ kete.routes.azure.destination.authentication-type=managed-identity
 kete.routes.env.destination.kind=azure-eventgrid
 kete.routes.env.realm-matchers.realm=list:master
 kete.routes.env.event-matchers.filter=glob:*
-kete.routes.env.destination.endpoint=${EVENTGRID_ENDPOINT}
-kete.routes.env.destination.access-key=${EVENTGRID_ACCESS_KEY}
+kete.routes.env.destination.endpoint=${env:EVENTGRID_ENDPOINT}
+kete.routes.env.destination.access-key=${env:EVENTGRID_ACCESS_KEY}
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:EVENTGRID_ACCESS_KEY}` makes KETE read the value from the environment variable `EVENTGRID_ACCESS_KEY`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${EVENTGRID_ACCESS_KEY}`; Docker Compose or a shell does that.
 
 
 

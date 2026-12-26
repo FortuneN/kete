@@ -62,8 +62,8 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Check Upstash for received messages:
+3. Subscribe as shown below, and leave it running. Redis Pub/Sub does not keep messages for a client that subscribes later
+4. Perform actions (create users, login, etc.)
 
 ### Using Upstash Console
 
@@ -104,7 +104,7 @@ curl "https://evident-frog-12345.upstash.io/pubsub/channels" \
 | **Global** | Optional multi-region replication |
 | **REST API** | HTTP-based Redis access |
 | **TLS** | Encrypted connections by default |
-| **Free Tier** | 10,000 commands/day free |
+| **Free Tier** | 500,000 commands per month free |
 
 ## Troubleshooting
 

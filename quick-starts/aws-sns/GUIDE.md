@@ -33,6 +33,14 @@ Or subscribe an SQS queue for programmatic verification:
 # Create a verification queue
 aws sqs create-queue --queue-name keycloak-events-verification
 
+# Allow the topic to write to the queue
+cat > queue-policy.json <<'EOF'
+{"Policy": "{\"Statement\":[{\"Effect\":\"Allow\",\"Principal\":{\"Service\":\"sns.amazonaws.com\"},\"Action\":\"sqs:SendMessage\",\"Resource\":\"arn:aws:sqs:us-east-1:<account-id>:keycloak-events-verification\",\"Condition\":{\"ArnEquals\":{\"aws:SourceArn\":\"arn:aws:sns:us-east-1:<account-id>:keycloak-events\"}}}]}"}
+EOF
+aws sqs set-queue-attributes \
+  --queue-url https://sqs.us-east-1.amazonaws.com/<account-id>/keycloak-events-verification \
+  --attributes file://queue-policy.json
+
 # Subscribe the queue to the topic
 aws sns subscribe \
   --topic-arn arn:aws:sns:us-east-1:<account-id>:keycloak-events \
@@ -132,6 +140,7 @@ docker compose down
 
 # Remove AWS resources (optional)
 aws sns delete-topic --topic-arn arn:aws:sns:us-east-1:<account-id>:keycloak-events
+aws sqs delete-queue --queue-url https://sqs.us-east-1.amazonaws.com/<account-id>/keycloak-events-verification
 aws iam detach-user-policy --user-name kete-sns --policy-arn arn:aws:iam::aws:policy/AmazonSNSFullAccess
 aws iam delete-access-key --user-name kete-sns --access-key-id <key-id>
 aws iam delete-user --user-name kete-sns

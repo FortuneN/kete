@@ -21,6 +21,8 @@ Keycloak emits two kinds of events:
 | **User Events** | `EVENT` | Authentication and account events | Single word: `LOGIN`, `LOGOUT`, `REGISTER` |
 | **Admin Events** | `ADMIN_EVENT` | Administrative operations via Admin Console/API | Combined: `USER_CREATE`, `CLIENT_UPDATE` |
 
+`CLIENT_UPDATE` and `CLIENT_DELETE` exist in both kinds: as user events when an application changes or deletes itself through dynamic client registration, and as admin events when an administrator does it. A matcher cannot tell them apart; the `eventkind` header can.
+
 Use the `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, or `${kindCamelCase}` template variables to route events by kind.
 
 

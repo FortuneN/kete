@@ -99,8 +99,8 @@ This destination uses AMQP 1.0 (OASIS standard). For RabbitMQ 3.x or LavinMQ, se
 | `delivery-mode` | `persistent` | Message durability: `persistent` or `non-persistent` | `persistent` |
 | `priority` | _(none)_ | Message priority (0-9, only applied when explicitly set) | `7` |
 | `time-to-live-seconds` | `0` | Message TTL in seconds (0 = never expires) | `60` |
-| `idle-timeout-seconds` | _(none)_ | Connection idle timeout in seconds — only applied when explicitly set (0 = disabled) | `30` |
-| `send-timeout-seconds` | _(none — wait for the broker)_ | Seconds a synchronous send waits for the broker's acknowledgement before failing (`jms.sendTimeout`) — only applied when explicitly set | `15` |
+| `idle-timeout-seconds` | _(none: the client's 60)_ | Connection idle timeout in seconds: a connection on which the broker sends nothing for this long is treated as broken. `0` switches the check off | `30` |
+| `send-timeout-seconds` | _(none — wait for the broker)_ | Seconds a synchronous send waits for the broker's acknowledgement before failing (`jms.sendTimeout`) — only applied when explicitly set. No effect with `delivery-mode=non-persistent`, which does not wait | `15` |
 | `pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
 | `pool.max-idle` | `10` | Maximum idle connections in pool | `20` |
 | `pool.max-total` | `20` | Maximum total connections in pool | `50` |
@@ -120,7 +120,7 @@ kete.routes.amqp.destination.destination-name=keycloak.${realmLowerCase}.events
 kete.routes.amqp.destination.destination-name=keycloak.events.${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Custom Headers
 
@@ -153,7 +153,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Mode | Description | Use Case |
 |------|-------------|----------|
 | `persistent` | Messages survive broker restart | Audit logs, critical events |
-| `non-persistent` | Messages lost on broker restart | High-throughput, non-critical events |
+| `non-persistent` | Messages lost on broker restart, and KETE does not wait for the broker's answer: an event that the broker refuses, or that is under way when the connection breaks, is lost without an error | High-throughput, non-critical events |
 
 
 

@@ -44,7 +44,7 @@ services:
 Key conventions:
 
 - **Custom images**: All services use pre-built images from `ghcr.io/fortunen/kete/quick-start-<name>` (built from `quick-starts/$images/<name>/Dockerfile`)
-- **Health checks**: Most local broker services define a health check (typically `interval: 5s`, `timeout: 5s`, `retries: 30`); `websocket-echo`, `zeromq-publish`, `zeromq-push` and the cloud-service quick-starts (no local broker) have none
+- **Health checks**: Most local broker services define a health check (typically `interval: 5s`, `timeout: 5s`, `retries: 30`); `websocket-echo`, `zeromq-publish`, `zeromq-push` and the cloud-service quick-starts (no local broker) have none. Emulators that cannot check themselves are watched by an extra `wait-for-…` container
 - **Dependency ordering**: Keycloak waits for the broker's health check where there is one, directly or through a setup container
 - **Route name**: All quickstarts use `quick-start` as the route name
 - **Ports**: Keycloak always exposes `8080` (HTTP) and `9000` (health/metrics)

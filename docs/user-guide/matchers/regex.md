@@ -26,7 +26,7 @@ kete.routes.kafka.event-matchers.errors=regex:.*ERROR
 ### Character Classes
 
 ```bash
-# USER followed by uppercase letter and digits
+# USER_ followed by one letter and digits
 kete.routes.kafka.event-matchers.pattern=regex:^USER_[A-Z][0-9]+$
 
 # Events containing numbers
@@ -84,6 +84,9 @@ All matchers in KETE are **case-insensitive**:
 
 - `regex:^LOGIN$` matches `LOGIN`, `login`, `Login`
 - `regex:^login$` matches `LOGIN`, `login`
+- `[A-Z]` matches lowercase letters as well
+
+For letters outside `A`–`Z`, for example in the name of a realm, the regex matcher does distinguish upper and lower case.
 
 ## Full-String Matching
 
@@ -106,7 +109,7 @@ The regex matcher uses **full-string matching** — the entire event type must m
 | `+` | One or more | `LOGIN.+` matches `LOGIN_ERROR` (not `LOGIN`) |
 | `?` | Zero or one | `LOGIN_?ERROR` matches `LOGINERROR`, `LOGIN_ERROR` |
 | `\|` | Alternation | `LOGIN\|LOGOUT` matches either |
-| `[]` | Character class | `[A-Z]+` matches uppercase letters |
+| `[]` | Character class | `[A-Z]+` matches letters, upper and lower case |
 | `()` | Grouping | `(LOGIN\|LOGOUT)_ERROR` |
 
 ### Quantifiers

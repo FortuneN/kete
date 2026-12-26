@@ -58,7 +58,7 @@ gcloud iam service-accounts keys create service-account.json \
 
 ```bash
 # Linux/macOS
-base64 -w 0 service-account.json
+base64 < service-account.json | tr -d '\n'
 
 # PowerShell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("service-account.json"))

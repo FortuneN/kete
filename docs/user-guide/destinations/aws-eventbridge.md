@@ -93,7 +93,7 @@ Stream Keycloak events to Amazon EventBridge.
 | `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline, with real line breaks | See [Credentials File](#credentials-file) |
 | `destination.credentials-file-base64` | _(empty)_ | Base64-encoded AWS credentials file | `W2RlZmF1bHRd...` |
 | `destination.credentials-profile` | _(`AWS_PROFILE` env var, else the SDK default profile)_ | Profile name within credentials file | `production` |
-| `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting, for each request and for the whole call. Within it the AWS SDK repeats a failed request on its own, before KETE's [retry](../retry.md) | `30` |
 
 EventBridge requires the event detail to be a JSON object, so use the default `json` serializer (or a `template` that produces JSON). Other serializers, `content-encoding` and `content-transfer-encoding` make EventBridge reject every event.
 
@@ -124,7 +124,7 @@ The `detail-type` property supports template variables:
 kete.routes.eb.destination.detail-type=Keycloak-${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
 
@@ -143,9 +143,13 @@ AWS authentication is controlled by the `authentication-type` property:
 | `web-identity-token` | OIDC Web Identity Token (EKS IRSA) | `AWS_WEB_IDENTITY_TOKEN_FILE` and `AWS_ROLE_ARN` env vars |
 | _(not set)_ | Anonymous credentials, for emulators such as LocalStack only | — |
 
-At start-up KETE looks up the event bus, so the identity needs `events:DescribeEventBus` as well as `events:PutEvents`. The lookup is skipped for a templated `event-bus` and when `endpoint-url` is set.
+At start-up and for every new pooled connection KETE looks up the event bus, so the identity needs `events:DescribeEventBus` as well as `events:PutEvents`. The lookup is skipped for a templated `event-bus` and when `endpoint-url` is set.
 
 Credential properties must match the selected `authentication-type`: for example `access-key-id` is rejected when `authentication-type=credentials-file-path`, and the `credentials-file-*` properties are rejected when `authentication-type=access-key`. `access-key-id` and `secret-access-key` must be set together.
+
+`access-key` takes long-lived keys only, because there is no property for a session token. For temporary credentials use `environment-variables`, a credentials file with `aws_session_token`, or one of the role-based types.
+
+The credentials file is read once, when the route starts. For `credentials-file-text` and `credentials-file-base64` KETE writes the content to a temporary file (`kete-aws-credentials-*.ini`), which is removed when Keycloak stops, so the temporary folder must be writable.
 
 #### Access Key
 

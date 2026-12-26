@@ -63,7 +63,7 @@ Stream Keycloak events to SOAP/XML web services.
 - OAuth 2.0, Basic, API Key, and X-API-Key authentication
 - Custom headers support
 - Content encoding (gzip) and content transfer encoding (base64)
-- Start-up connectivity check: a `GET` to the URL's scheme, host and port root; an unreachable host fails route initialization (skipped when `url` is templated, because the real URL is only known per event)
+- Connectivity check at start-up and for every new pooled connection: a `GET` to the URL's scheme, host and port root; an unreachable host fails route initialization (skipped when `url` is templated, because the real URL is only known per event). Any answer passes the check, so a wrong path or wrong credentials show only when an event is sent
 - TLS/mTLS support
 - Configurable timeouts
 
@@ -86,14 +86,14 @@ The `url` property supports template variables:
 kete.routes.soap.destination.url=https://soa.example.com/events/${realmLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 When using `destination.url`:
 
 - The **host** is extracted from the URL
 - The **port** defaults to 80 for http, 443 for https
 - The **path and query string** are extracted
-- **TLS is auto-enabled** when the scheme is `https`
+- **TLS follows the scheme**: `https` enables TLS and `http` disables it, overriding `tls.enabled` in both directions
 
 If both `url` and individual properties are specified, `url` takes precedence.
 
@@ -110,7 +110,7 @@ Instead of `url`, you can configure each component separately:
 | Property | Default | Description | Example |
 |----------|---------|-------------|---------|
 | `destination.port` | `80` (HTTP) / `443` (HTTPS) | HTTP port | `8080` |
-| `destination.path-and-query` | `/` | URL path and query string | `/ws/events` |
+| `destination.path-and-query` | `/` | URL path and query string (supports templating) | `/ws/events` |
 | `destination.timeout-seconds` | `10` | Request timeout in seconds | `30` |
 | `destination.soap-version` | `1.1` | SOAP version (`1.1` or `1.2`) | `1.2` |
 | `destination.soap-action` | _(empty)_ | SOAPAction header value | `urn:SendEvent` |
@@ -134,7 +134,11 @@ kete.routes.soap.destination.headers.X-Environment=production
 ```
 
 !!! note "Reserved Headers"
-    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers.
+    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers. The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself; a custom header with one of these names makes every send fail.
+
+### Responses
+
+An event counts as delivered when the response has a status from 200 to 299. Every other status, such as the 500 of a SOAP fault, is a failure and is retried. Redirects are not followed, so configure the final URL.
 
 ### Authentication
 

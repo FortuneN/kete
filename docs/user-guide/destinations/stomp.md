@@ -127,7 +127,7 @@ kete.routes.stomp.destination.destination=/queue/keycloak/${realmLowerCase}/even
 kete.routes.stomp.destination.destination=/topic/keycloak/${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Custom Headers
 
@@ -138,7 +138,7 @@ kete.routes.stomp.destination.headers.X-Source=keycloak
 kete.routes.stomp.destination.headers.X-Environment=production
 ```
 
-Headers are included in the STOMP message headers.
+Headers are included in the STOMP message headers. The headers in the table under [Message Headers](#message-headers) and `destination` are set by KETE and cannot be replaced.
 
 ### Optional Properties
 
@@ -163,6 +163,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.verify-hostname` | `false` | Verify the broker's hostname against its certificate |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -221,7 +222,7 @@ The following STOMP headers are always included with each message:
 | Header | Description |
 |--------|-------------|
 | `content-type` | MIME type from serializer (e.g., `application/json`) |
-| `content-length` | Message body size in bytes — the body is sent as raw bytes, so binary serializers and compressed payloads arrive intact |
+| `content-length` | Message body size in bytes — the body is sent as raw bytes, so the output of binary serializers arrives intact |
 | `eventtype` | Keycloak event type (e.g., `LOGIN`, `LOGOUT`) |
 | `eventkind` | Event kind (`EVENT` or `ADMIN_EVENT`) |
 | `receipt` | Event ID, requesting a broker RECEIPT frame (only when `receipt-enabled=true`, the default) |
@@ -236,7 +237,13 @@ When `receipt-enabled=true`, KETE waits for the broker to acknowledge each messa
 kete.routes.reliable.destination.receipt-enabled=true
 ```
 
-This provides at-least-once delivery guarantee but increases latency. With `receipt-enabled=false` an event sent on a connection that has just broken can be lost without an error.
+A missing receipt counts as a failed send, and the route's [retry](../retry.md) sends the event again, which can create a duplicate; after the last attempt the event is dropped. Waiting increases latency. With `receipt-enabled=false` an event sent on a connection that has just broken can be lost without an error.
+
+A receipt says that the broker has taken the event, not that it has stored it. Brokers that follow the JMS model, such as ActiveMQ, keep a STOMP message in memory only, unless it carries the `persistent` header:
+
+```bash
+kete.routes.reliable.destination.headers.persistent=true
+```
 
 
 

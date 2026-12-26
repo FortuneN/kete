@@ -116,14 +116,16 @@ kete.routes.main-pulsar.destination.topic=persistent://public/default/keycloak-e
 | `keep-alive-interval-seconds` | Keep-alive interval | `30` | `60` |
 | `pool.min-idle` | Minimum idle connections in pool | `1` | `5` |
 | `pool.max-idle` | Maximum idle connections in pool | `10` | `20` |
-| `pool.max-total` | Maximum total instances in the pool — each one is a full `PulsarClient` with its own connection and thread pools; it multiplexes, so `2`–`4` is plenty | `20` | `4` |
+| `pool.max-total` | Maximum total instances in the pool — each one is a full `PulsarClient` with its own connection and thread pools, and sends one event at a time. See [Tuning Guidelines](overview.md#tuning-guidelines) | `20` | `4` |
 
 #### Batching Properties
+
+A pooled connection sends one event at a time and waits for the answer, so a batch never holds more than one event. These properties are passed to the Pulsar client but bring no gain in throughput; raise `pool.max-total` instead.
 
 | Property | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `batching-max-messages` | Maximum messages per batch. Setting this (or `batching-max-publish-delay-seconds`) enables producer batching | `1000` | `2000` |
-| `batching-max-publish-delay-seconds` | Maximum batch delay. Setting this (or `batching-max-messages`) enables producer batching; sends are synchronous, so every send then waits for its batch to flush | `1` | `5` |
+| `batching-max-publish-delay-seconds` | Maximum batch delay. Setting this (or `batching-max-messages`) enables producer batching | `1` | `5` |
 | `max-pending-messages` | Maximum pending messages | `1000` | `5000` |
 | `block-if-queue-full` | Block if queue is full | `true` | `false` |
 
@@ -136,7 +138,7 @@ kete.routes.main-pulsar.destination.topic=persistent://public/default/keycloak-e
 | `username` | Username (for `basic` auth) | - | `admin` |
 | `password` | Password (for `basic` auth) | - | `secret` |
 
-In `username` and `password`, write a backslash as `\\`, because sequences such as `\n` are read as JSON escapes. A `"` can be written as it is.
+In `username` and `password`, write a backslash as `\\`, because sequences such as `\n` are read as JSON escapes. A `"` can be written as it is. A value that contains both a `"` and a backslash is taken exactly as written, so do not double the backslash there.
 
 When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties apply:
 
@@ -145,9 +147,9 @@ When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties app
 | `oauth.enabled` | Yes | `false` | Must be `true` when `authentication-type=oauth` |
 | `oauth.mode` | No | `external` | `external` or `internal` |
 | `oauth.realm` | Only for `internal` | - | Realm that hosts the auto-registered client and issues the tokens |
-| `oauth.token-url` | Yes* | - | OAuth token endpoint URL |
-| `oauth.client-id` | Yes* | - | OAuth client ID |
-| `oauth.client-secret` | Yes* | - | OAuth client secret |
+| `oauth.token-url` | Yes* | `internal`: `http://localhost:8080/realms/<realm>/protocol/openid-connect/token` | OAuth token endpoint URL |
+| `oauth.client-id` | Yes* | `internal`: `kete-oauth-client` | OAuth client ID |
+| `oauth.client-secret` | Yes* | `internal`: auto-generated | OAuth client secret. When set in `internal` mode, KETE does not register a client and the client must already exist |
 | `oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `oauth.scope` | No | `""` | Requested OAuth scopes |
 
@@ -158,7 +160,7 @@ When `authentication-type` is `oauth`, the standard `oauth.*` sub-properties app
 | Property | Description | Default | Example |
 |----------|-------------|---------|---------|
 | `producer-name` | Producer name. Pulsar accepts a name once per topic, so when it is already in use (by another pooled connection, or another Keycloak node) KETE appends a unique ending: `<name>-<UUID>` | - | `keycloak-producer` |
-| `listener-name` | Listener name (multi-region) | - | `us-west` |
+| `listener-name` | Name of an advertised listener that is configured on the brokers (`advertisedListeners`), for clusters that announce different addresses to different networks | - | `external` |
 
 ### Custom Headers
 
@@ -183,7 +185,7 @@ kete.routes.pulsar.destination.topic=persistent://public/default/keycloak-events
 kete.routes.pulsar.destination.topic=persistent://public/default/keycloak-${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### TLS Properties
 
@@ -191,7 +193,8 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` settings below. TLS itself is switched on by a `service-url` that starts with `pulsar+ssl://`; with `pulsar://` the connection stays unencrypted even when this is `true` |
+| `destination.tls.verify-hostname` | `false` | Verify the broker's hostname against its certificate |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -237,24 +240,24 @@ kete.routes.tenant2.destination.service-url=pulsar://pulsar:6650
 kete.routes.tenant2.destination.topic=persistent://tenant2/default/keycloak-events
 ```
 
-### Example 2: Multi-Region Setup
+### Example 2: Two Regions
+
+Both routes receive every event, so each region gets a complete copy. This is not a failover.
 
 ```bash
-# Primary region
+# First region
 kete.routes.primary.destination.kind=pulsar
 kete.routes.primary.realm-matchers.realm=list:master
 kete.routes.primary.event-matchers.filter=glob:*
 kete.routes.primary.destination.service-url=pulsar://pulsar-us-west:6650
 kete.routes.primary.destination.topic=persistent://public/default/events
-kete.routes.primary.destination.listener-name=us-west
 
-# Backup region
+# Second region
 kete.routes.backup.destination.kind=pulsar
 kete.routes.backup.realm-matchers.realm=list:master
 kete.routes.backup.event-matchers.filter=glob:*
 kete.routes.backup.destination.service-url=pulsar://pulsar-us-east:6650
 kete.routes.backup.destination.topic=persistent://public/default/events
-kete.routes.backup.destination.listener-name=us-east
 ```
 
 ### Example 3: Per-Event-Type Topics
@@ -267,7 +270,7 @@ kete.routes.logins.event-matchers.login=glob:LOGIN*
 kete.routes.logins.destination.service-url=pulsar://pulsar:6650
 kete.routes.logins.destination.topic=persistent://public/default/keycloak-logins
 
-# Admin events
+# Changes to users (this also matches a few user events, such as USER_INFO_REQUEST)
 kete.routes.admin.destination.kind=pulsar
 kete.routes.admin.realm-matchers.realm=list:master
 kete.routes.admin.event-matchers.user-ops=glob:USER_*
