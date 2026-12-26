@@ -415,7 +415,7 @@ public class serializeTests {
 
 		// assert
 
-		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(replaceNul(text), text, text)).toList());
 	}
 
 	@Test
@@ -432,7 +432,7 @@ public class serializeTests {
 
 		// assert
 
-		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(replaceNul(text), replaceNul(text), text)).toList());
 	}
 
 	@Test
@@ -473,8 +473,39 @@ public class serializeTests {
 		assertThat(wrongAnswers).isZero();
 	}
 
+	@Test
+	public void shouldReplaceNul() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var event = new Event();
+		event.setClientId("a\u0000b");
+		event.setDetails(Map.of("username", "a\u0000b"));
+
+		// act
+
+		var result = serializer.serialize(event);
+
+		// assert
+
+		var row = readRow(result);
+		assertThat(row.get("clientId")).isEqualTo("a\uFFFDb");
+		assertThat(row.get("details")).isEqualTo("{\"username\":\"a\\u0000b\"}");
+	}
+
+	// details and authDetails are JSON text, which has an escape for NUL: only the other columns lose it
+
+	private String replaceNul(String text) {
+		return text.replace('\0', '\uFFFD');
+	}
+
 	@SneakyThrows
 	private Map<String, String> readRow(byte[] bytes) {
+
+		// the reader below accepts a NUL, but others refuse the whole file
+
+		assertThat(bytes).doesNotContain((byte) 0);
 
 		try (var rows = new CsvMapper().readerForMapOf(String.class).with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(bytes)) {
 
