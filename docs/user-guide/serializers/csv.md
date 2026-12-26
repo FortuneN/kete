@@ -30,4 +30,10 @@ Columns are alphabetically ordered. All bean properties appear as columns, so th
 
 In versions up to 2026.12.10.19.06, events with `details` or `authDetails` were not delivered.
 
+## NUL Characters
+
+Anybody can send a NUL character (U+0000), for example in the client ID of a failed login. CSV cannot escape it, and some readers refuse the whole file because of it, such as PostgreSQL's `COPY` and Python before 3.11. It is therefore replaced with `�` (U+FFFD). In the JSON text of `details` and `authDetails`, it arrives as the escape `\u0000`.
+
+In versions up to 2026.12.26.13.40, the NUL character was kept.
+
 

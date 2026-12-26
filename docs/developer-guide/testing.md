@@ -21,7 +21,7 @@ mvn test -Dtest="io.github.fortunen.kete.unittests.**"
 .\run-unit-tests.ps1
 ```
 
-**Hostile input:** anybody can put text into events by failing to log in. The `serializeTests` of every serializer therefore send the texts of `HostileTextUtils` (control characters, half characters, markup, format syntax, very long names) and read the result back with an independent reader. `ThreadUtils` does the same with 16 threads on one shared serializer, matcher or encoding. Add new texts to `HostileTextUtils`, so that every format gets them.
+**Hostile input:** anybody can put text into events by failing to log in. The `serializeTests` of every serializer therefore send the texts of `HostileTextUtils` (control characters, half characters, markup, format syntax, very long names) and read the result back. Most of them read with the library that also writes the format, and such a reader can be too forgiving: Jackson reads a NUL in CSV, PostgreSQL refuses it. If a format forbids a character, check the bytes too. `ThreadUtils` does the same with 16 threads on one shared serializer, matcher or encoding. Add new texts to `HostileTextUtils`, so that every format gets them.
 
 **Other languages:** `.\run-unit-tests.ps1 -Locale tr-TR` runs the unit tests as on a Turkish computer, see [run-unit-tests.ps1](scripts/run-unit-tests.md#why-turkish). CI does it for every pull request.
 

@@ -13,9 +13,8 @@ import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Serializer;
-import io.github.fortunen.kete.utils.JacksonUtils;
+import io.github.fortunen.kete.utils.CsvUtils;
 import io.github.fortunen.kete.utils.JsonUtils;
-import io.github.fortunen.kete.utils.TextUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -31,8 +30,8 @@ public class CsvSerializer extends Serializer {
 	// a CSV cell cannot hold an object, so details and authDetails are written as JSON text
 
 	private static final CsvMapper MAPPER = CsvMapper.builder()
-		.addModule(JacksonUtils.createReadableTextModule())
 		.addModule(new SimpleModule()
+			.addSerializer(String.class, new TextSerializer())
 			.addSerializer(Map.class, new JsonTextSerializer(Map.class))
 			.addSerializer(AuthDetails.class, new JsonTextSerializer(AuthDetails.class)))
 		.build();
@@ -60,6 +59,20 @@ public class CsvSerializer extends Serializer {
 		return ADMIN_EVENT_WRITER.writeValueAsBytes(adminEvent);
 	}
 
+	private static final class TextSerializer extends ToStringSerializerBase {
+
+		private static final long serialVersionUID = 1L;
+
+		private TextSerializer() {
+			super(String.class);
+		}
+
+		@Override
+		public String valueToString(Object value) {
+			return CsvUtils.replaceInvalidCharacters((String) value);
+		}
+	}
+
 	private static final class JsonTextSerializer extends ToStringSerializerBase {
 
 		private static final long serialVersionUID = 1L;
@@ -70,7 +83,7 @@ public class CsvSerializer extends Serializer {
 
 		@Override
 		public String valueToString(Object value) {
-			return TextUtils.replaceLoneSurrogates(JsonUtils.toJson(value));
+			return CsvUtils.replaceInvalidCharacters(JsonUtils.toJson(value));
 		}
 	}
 }

@@ -58,7 +58,7 @@ kete.routes.export.serializer.kind=csv
 Keycloak copies what people type or send, such as a username at a failed login, into events. Quotes, markup, line breaks and emoji arrive as they were sent. Two kinds of characters do not fit into every format:
 
 - **Half a character:** some characters, such as emoji, consist of two halves (a surrogate pair), and a request can contain only one of them. CBOR, CSV, Smile, TOML, XML and YAML replace the half with `�` (U+FFFD). Avro, Protobuf, both form formats and the template serializer replace it with `?`, and the template filter `xml` with `�`. JSON and Properties keep it as an escape such as `\uD800`.
-- **Control characters:** [XML](xml.md#characters-xml-does-not-allow) and the template filter `xml` replace the ones that XML does not allow with `�`. All other formats keep them.
+- **Control characters:** [XML](xml.md#characters-xml-does-not-allow) and the template filter `xml` replace the ones that XML does not allow with `�`. [CSV](csv.md#nul-characters) replaces only NUL. All other formats keep them.
 
 In versions up to 2026.12.26.03.32, CBOR, CSV, Smile and TOML did not deliver an event with half a character.
 
