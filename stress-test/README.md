@@ -63,7 +63,7 @@ The line is red below 1,000 events/s, yellow below 2,000 and green above. `Forwa
 
 ```bash
 cd stress-test
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ```powershell

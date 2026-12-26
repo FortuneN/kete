@@ -40,7 +40,7 @@ Stream Keycloak events to [Synadia Cloud](https://www.synadia.com/cloud) (NGS) u
 
 5. **Start Keycloak**:
    ```bash
-   docker compose up -d
+   docker compose up -d --pull always
    ```
 
 6. **Log in to Keycloak** at `http://localhost:8080` (admin/admin) to generate events.

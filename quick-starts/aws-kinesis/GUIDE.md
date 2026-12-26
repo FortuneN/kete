@@ -68,7 +68,7 @@ Edit `.env` and fill in your values.
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

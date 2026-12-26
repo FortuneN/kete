@@ -70,7 +70,7 @@ AZURE_WEBPUBSUB_CONNECTION_STRING=Endpoint=https://my-webpubsub.webpubsub.azure.
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

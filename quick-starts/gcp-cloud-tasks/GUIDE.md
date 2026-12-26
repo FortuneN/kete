@@ -91,7 +91,7 @@ GCP_SA_KEY_BASE64=ewogICJ0eXBlIjog...
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

@@ -68,7 +68,7 @@ CONFLUENT_API_SECRET=your-api-secret
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

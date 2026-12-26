@@ -166,7 +166,7 @@ mqtt-5-azure-event-grid/
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

@@ -244,7 +244,7 @@ services:
 
 ```bash
 cd quick-starts/kafka-apache
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ### Stop and Clean Up
