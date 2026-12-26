@@ -222,9 +222,6 @@ Use the current Keycloak instance as the OAuth server. This mode **automatically
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
-!!! warning "Keycloak 26: create the client yourself"
-    On Keycloak 26 the automatic registration does not work: the log shows `Failed to register OAuth client in realm` with `Session not bound to a realm`, and every token request is refused. [Create a client](../../developer-guide/oauth.md#setting-up-an-oauth-client-manually) with **Service accounts roles** switched on, and set both `oauth.client-id` and `oauth.client-secret`. Use a client ID other than `kete-oauth-client`, because a client of that name is left over from the failed registration; you can delete it.
-
 **Internal Mode Example:**
 
 ```bash
@@ -241,18 +238,25 @@ This automatically:
 3. Generates a secure client secret
 4. Configures the token URL for the realm
 
+!!! note "Versions up to 2026.12.26.16.34"
+    On Keycloak 26 these versions could not register the client: the log shows `Failed to register OAuth client in realm` with `Session not bound to a realm`, and every token request is refused. A later version completes the registration at its next start, also when the client was left half-made.
+
 #### Token From the Same Keycloak
 
 Every token request to the same Keycloak creates an event itself: `CLIENT_LOGIN` when it succeeds and `CLIENT_LOGIN_ERROR` when it is refused. This applies to internal mode, and to external mode when `token-url` points to the same Keycloak.
 
-!!! danger "Exclude these events"
-    A route that also forwards `CLIENT_LOGIN_ERROR` starts an endless loop as soon as token requests are refused, for example after the client secret was changed: KETE wants to send the event, needs a token for it, is refused again, and so creates the next event. In a test this led to more than 38,000 refused logins within about a minute. Exclude the events on every such route:
+A route forwards these events like all others, with one exception: while a route gets no token, it leaves out the `CLIENT_LOGIN_ERROR` events of the OAuth clients that KETE's routes use. It could not send them anyway, and each attempt would be refused again and create the next such event. Routes without OAuth still forward them, so send `CLIENT_LOGIN_ERROR` to such a route as well if you want to be told that a route's client is refused.
 
-    ```bash
-    kete.routes.api.event-matchers.no-client-login=glob:not:CLIENT_LOGIN*
-    # needed as soon as the route has other event matchers as well
-    kete.routes.api.event-match-mode=all
-    ```
+To leave out the events of the token requests altogether:
+
+```bash
+kete.routes.api.event-matchers.no-client-login=glob:not:CLIENT_LOGIN*
+# needed as soon as the route has other event matchers as well
+kete.routes.api.event-match-mode=all
+```
+
+!!! warning "Versions up to 2026.12.26.16.34"
+    In these versions such a route can start an endless loop of logins, thousands within seconds: when its token requests are refused, for example after the client secret was changed, and also when the tokens live 30 seconds or less. Exclude the events there as shown above, or update.
 
 ### TLS Properties
 
@@ -289,11 +293,7 @@ kete.routes.internal-oauth.destination.authentication-type=oauth
 kete.routes.internal-oauth.destination.oauth.enabled=true
 kete.routes.internal-oauth.destination.oauth.mode=internal
 kete.routes.internal-oauth.destination.oauth.realm=master
-# needed on Keycloak 26, see Internal Mode
-kete.routes.internal-oauth.destination.oauth.client-id=keycloak-events-publisher
-kete.routes.internal-oauth.destination.oauth.client-secret=super-secret
-# without the events that the token requests themselves create
-kete.routes.internal-oauth.event-matchers.filter=glob:not:CLIENT_LOGIN*
+kete.routes.internal-oauth.event-matchers.filter=glob:*
 ```
 
 ### Example 3: External OAuth with Retry

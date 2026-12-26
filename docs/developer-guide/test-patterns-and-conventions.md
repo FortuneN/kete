@@ -2,7 +2,7 @@
 
 > **Analysis Date:** January 13, 2026  
 > **Updated:** December 26, 2026 (names and counts brought in line with the code)  
-> **Total Unit Test Files:** 442  
+> **Total Unit Test Files:** 449  
 > **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
 
 
@@ -171,10 +171,10 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── regexmatcher/
 │   └── sqlmatcher/
 ├── natsauthmaterial/  (2 files)
-├── oauthmaterial/  (7 files)
+├── oauthmaterial/  (9 files)
 ├── provider/  (4 files)
 ├── providerfactory/  (16 files)
-├── route/  (8 files)
+├── route/  (10 files)
 ├── serializerroutes/  (1 files)
 ├── serializers/
 │   ├── avroserializer/
@@ -192,7 +192,7 @@ src/test/java/io/github/fortunen/kete/unittests/
     ├── certificateutils/
     ├── configurationutils/
     ├── destinationutils/
-    └── ... (33 folders in total)
+    └── ... (34 folders in total)
 ```
 
 
@@ -1108,7 +1108,7 @@ public class {methodName}Tests {
 
 | Category | Files |
 |----------|-------|
-| utils/ | 131 |
+| utils/ | 134 |
 | destinations/ | 118 |
 | eventmessage/ | 37 |
 | serializers/ | 30 |
@@ -1116,15 +1116,15 @@ public class {methodName}Tests {
 | certificateloaders/ | 22 |
 | providerfactory/ | 16 |
 | matchers/ | 12 |
-| oauthmaterial/ | 7 |
-| route/ | 8 |
+| route/ | 10 |
+| oauthmaterial/ | 9 |
 | tlsmaterial/ | 7 |
 | destinationconfig/ | 5 |
 | contentencodings/, destinationpooledobjectfactory/, provider/ | 4 each |
 | destination/ | 3 |
 | contenttransferencodings/, natsauthmaterial/ | 2 each |
 | serializerroutes/ | 1 |
-| **Total** | **442** |
+| **Total** | **449** |
 
 
 

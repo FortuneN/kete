@@ -2,13 +2,11 @@ package io.github.fortunen.kete;
 
 import java.net.URI;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.apache.commons.configuration2.MapConfiguration;
-import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
-import org.keycloak.services.managers.ClientManager;
-import org.keycloak.services.managers.RealmManager;
 
 import com.nimbusds.oauth2.sdk.ClientCredentialsGrant;
 import com.nimbusds.oauth2.sdk.Scope;
@@ -19,6 +17,7 @@ import com.nimbusds.oauth2.sdk.id.ClientID;
 import com.nimbusds.oauth2.sdk.token.AccessToken;
 
 import io.github.fortunen.kete.utils.JwtUtils;
+import io.github.fortunen.kete.utils.KeycloakUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -85,19 +84,29 @@ public class OAuthMaterial {
 		this.clientRegistered = true;
 	}
 
-	private void adoptExistingClientSecret(ClientModel existingClient) {
+	private Optional<String> registerClientOrFindIt(KeycloakSession session) {
+		try {
+			return ensureClient(session);
+		} catch (Exception e) {
 
-		// the client outlives restarts but the generated secret does not: use the stored one so token requests keep working
+			// another cluster node that starts at the same moment may have registered the client first: the second attempt finds it
 
-		var existingSecret = existingClient.getSecret();
+			log.debug("Failed to register OAuth client in realm " + realm + " (second attempt follows)", e);
 
-		if (ValidationUtils.isBlank(existingSecret)) {
-			existingClient.setSecret(autoRegisteredClientSecret);
-			return;
+			return ensureClient(session);
 		}
+	}
 
-		clientSecret = new Secret(existingSecret);
-		autoRegisteredClientSecret = existingSecret;
+	private Optional<String> ensureClient(KeycloakSession session) {
+		return KeycloakUtils.callInRealm(session.getKeycloakSessionFactory(), realm, (realmSession, realmModel) -> KeycloakUtils.ensureServiceAccountClient(realmSession, realmModel, autoRegisteredClientId, autoRegisteredClientSecret));
+	}
+
+	public boolean usesClient(String clientId) {
+		return enabled && ValidationUtils.isNotNull(this.clientId) && this.clientId.getValue().equals(clientId);
+	}
+
+	public boolean isTokenRequestFailing() {
+		return tokenHolder.isFailing();
 	}
 
 	public AccessToken getAccessToken() {
@@ -133,49 +142,19 @@ public class OAuthMaterial {
 
 		ValidationUtils.requireNonBlank(realm, "realm is required for INTERNAL OAuth mode");
 
-		var realmModel = session.realms().getRealmByName(realm);
-
-		if (ValidationUtils.isNull(realmModel)) {
-			log.warn("Realm not found for OAuth client registration: " + realm);
-			return false;
-		}
-
-		var clientIdValue = autoRegisteredClientId;
-		var clientSecretValue = autoRegisteredClientSecret;
-
-		// Check if client already exists
-
-		var existingClient = realmModel.getClientByClientId(clientIdValue);
-
-		if (ValidationUtils.isNotNull(existingClient)) {
-			adoptExistingClientSecret(existingClient);
-			markClientRegistered();
-			return true;
-		}
-
 		try {
 
-			// client
+			var registeredSecret = registerClientOrFindIt(session);
 
-			var client = realmModel.addClient(clientIdValue);
+			if (registeredSecret.isEmpty()) {
+				log.warn("Realm not found for OAuth client registration: " + realm);
+				return false;
+			}
 
-			client.setClientId(clientIdValue);
-			client.setSecret(clientSecretValue);
-			client.setEnabled(true);
-			client.setServiceAccountsEnabled(true); // Enable client credentials grant
-			client.setPublicClient(false); // Confidential client
-			client.setDirectAccessGrantsEnabled(false);
-			client.setStandardFlowEnabled(false);
-			client.setProtocol("openid-connect");
-			client.setClientAuthenticatorType("client-secret");
-
-			// client service account
-
-			new ClientManager(new RealmManager(session)).enableServiceAccount(client);
+			autoRegisteredClientSecret = registeredSecret.get();
+			clientSecret = new Secret(autoRegisteredClientSecret);
 
 			markClientRegistered();
-
-			// return
 
 			return true;
 

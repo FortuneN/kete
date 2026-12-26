@@ -94,6 +94,12 @@ public abstract class DestinationConfig {
 
 	protected abstract void doInitialize();
 
+	// destinations that log in with OAuth override this
+
+	public OAuthMaterial getOauth() {
+		return null;
+	}
+
 	public final void initialize() {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");

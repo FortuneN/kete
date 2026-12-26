@@ -2,24 +2,25 @@ package io.github.fortunen.kete.unittests.oauthmaterial;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.OAuthMaterial.OAuthMode;
+import io.github.fortunen.kete.utils.KeycloakUtils;
 import java.net.URI;
 import java.util.HashMap;
+import java.util.Optional;
+import java.util.function.BiFunction;
 import org.apache.commons.configuration2.MapConfiguration;
-import org.keycloak.models.ClientModel;
-import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.RealmModel;
-import org.keycloak.models.RealmProvider;
-import org.keycloak.services.managers.ClientManager;
 import org.junit.jupiter.api.Test;
+import org.keycloak.models.KeycloakSession;
+import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.RealmModel;
 
 class registerInternalClientTests {
 
@@ -128,202 +129,46 @@ class registerInternalClientTests {
 
 		// arrange
 
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "nonexistent-realm");
-		var config = new MapConfiguration(map);
+		var oauth = createInternalMaterial();
+		var generatedSecret = oauth.getClientSecret().getValue();
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		var session = createSession(sessionFactory);
 
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
+		try (var keycloakUtils = mockStatic(KeycloakUtils.class)) {
 
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("nonexistent-realm")).thenReturn(null);
+			keycloakUtils.when(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any())).thenReturn(Optional.empty());
 
-		// act
+			// act
 
-		var result = oauth.registerInternalClient(session);
+			var result = oauth.registerInternalClient(session);
 
-		// assert
+			// assert
 
-		assertThat(result)
-			.as("Should return false when realm is not found")
-			.isFalse();
+			assertThat(result).isFalse();
+		}
+
+		assertThat(oauth.isClientRegistered()).isFalse();
+		assertThat(oauth.requiresClientRegistration()).isTrue();
+		assertThat(oauth.getClientSecret().getValue()).isEqualTo(generatedSecret);
 	}
 
 	@Test
-	void shouldReturnTrueWhenClientAlreadyExistsInRealm() {
+	void shouldUseTheSecretTheClientHasAfterwards() {
 
 		// arrange
 
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "test-realm");
-		var config = new MapConfiguration(map);
+		var oauth = createInternalMaterial();
+		var generatedSecret = oauth.getClientSecret().getValue();
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		var session = createSession(sessionFactory);
+		var realmSession = mock(KeycloakSession.class);
+		var realm = mock(RealmModel.class);
 
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
+		try (var keycloakUtils = mockStatic(KeycloakUtils.class)) {
 
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-		var existingClient = mock(ClientModel.class);
-
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(existingClient);
-
-		// act
-
-		var result = oauth.registerInternalClient(session);
-
-		// assert
-
-		assertThat(result)
-			.as("Should return true when client already exists in realm")
-			.isTrue();
-		assertThat(oauth.isClientRegistered())
-			.as("Should mark as registered when client already exists")
-			.isTrue();
-	}
-
-	@Test
-	void shouldAdoptSecretOfExistingClient() {
-
-		// arrange
-
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "test-realm");
-		var config = new MapConfiguration(map);
-
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
-
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-		var existingClient = mock(ClientModel.class);
-
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(existingClient);
-		when(existingClient.getSecret()).thenReturn("stored-secret");
-
-		// act
-
-		var result = oauth.registerInternalClient(session);
-
-		// assert
-
-		assertThat(result).isTrue();
-		assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
-		assertThat(oauth.getAutoRegisteredClientSecret()).isEqualTo("stored-secret");
-		verify(existingClient, never()).setSecret(anyString());
-	}
-
-	@Test
-	void shouldStoreGeneratedSecretWhenExistingClientHasNone() {
-
-		// arrange
-
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "test-realm");
-		var config = new MapConfiguration(map);
-
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
-
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-		var existingClient = mock(ClientModel.class);
-
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(existingClient);
-		when(existingClient.getSecret()).thenReturn(null);
-
-		// act
-
-		var result = oauth.registerInternalClient(session);
-
-		// assert
-
-		assertThat(result).isTrue();
-		verify(existingClient).setSecret(oauth.getAutoRegisteredClientSecret());
-	}
-
-	@Test
-	void shouldReturnFalseWhenClientCreationFails() {
-
-		// arrange
-
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "test-realm");
-		var config = new MapConfiguration(map);
-
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
-
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(null);
-		when(realmModel.addClient("kete-oauth-client")).thenThrow(new RuntimeException("creation failed"));
-
-		// act
-
-		var result = oauth.registerInternalClient(session);
-
-		// assert
-
-		assertThat(result)
-			.as("Should return false when client creation throws")
-			.isFalse();
-	}
-
-	@Test
-	void shouldCreateClientThatCanOnlyRequestTokensForItself() {
-
-		// arrange
-
-		var map = new HashMap<String, Object>();
-		map.put("enabled", "true");
-		map.put("mode", "internal");
-		map.put("realm", "test-realm");
-		var config = new MapConfiguration(map);
-
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.build();
-
-		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-		var client = mock(ClientModel.class);
-
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.addClient("kete-oauth-client")).thenReturn(client);
-
-		try (var clientManagers = mockConstruction(ClientManager.class)) {
+			keycloakUtils.when(() -> KeycloakUtils.ensureServiceAccountClient(realmSession, realm, "kete-oauth-client", generatedSecret)).thenReturn("stored-secret");
+			keycloakUtils.when(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any()))
+				.thenAnswer(invocation -> Optional.of(invocation.<BiFunction<KeycloakSession, RealmModel, String>>getArgument(2).apply(realmSession, realm)));
 
 			// act
 
@@ -332,18 +177,85 @@ class registerInternalClientTests {
 			// assert
 
 			assertThat(result).isTrue();
-			verify(clientManagers.constructed().get(0)).enableServiceAccount(client);
 		}
 
+		assertThat(oauth.isClientRegistered()).isTrue();
 		assertThat(oauth.requiresClientRegistration()).isFalse();
-		verify(client).setClientId("kete-oauth-client");
-		verify(client).setSecret(oauth.getClientSecret().getValue());
-		verify(client).setEnabled(true);
-		verify(client).setProtocol("openid-connect");
-		verify(client).setClientAuthenticatorType("client-secret");
-		verify(client).setServiceAccountsEnabled(true);
-		verify(client).setPublicClient(false);
-		verify(client).setStandardFlowEnabled(false);
-		verify(client).setDirectAccessGrantsEnabled(false);
+		assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
+		assertThat(oauth.getAutoRegisteredClientSecret()).isEqualTo("stored-secret");
+	}
+
+	@Test
+	void shouldFindTheClientThatAnotherClusterNodeRegisteredAtTheSameMoment() {
+
+		// arrange
+
+		var oauth = createInternalMaterial();
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		var session = createSession(sessionFactory);
+
+		try (var keycloakUtils = mockStatic(KeycloakUtils.class)) {
+
+			keycloakUtils.when(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any()))
+				.thenThrow(new IllegalStateException("Duplicate resource error"))
+				.thenReturn(Optional.of("secret-of-the-other-node"));
+
+			// act
+
+			var result = oauth.registerInternalClient(session);
+
+			// assert
+
+			assertThat(result).isTrue();
+		}
+
+		assertThat(oauth.isClientRegistered()).isTrue();
+		assertThat(oauth.getClientSecret().getValue()).isEqualTo("secret-of-the-other-node");
+	}
+
+	@Test
+	void shouldReturnFalseWhenTheSecondAttemptFailsToo() {
+
+		// arrange
+
+		var oauth = createInternalMaterial();
+		var generatedSecret = oauth.getClientSecret().getValue();
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		var session = createSession(sessionFactory);
+
+		try (var keycloakUtils = mockStatic(KeycloakUtils.class)) {
+
+			keycloakUtils.when(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any())).thenThrow(new IllegalStateException("creation failed"));
+
+			// act
+
+			var result = oauth.registerInternalClient(session);
+
+			// assert
+
+			assertThat(result).isFalse();
+			keycloakUtils.verify(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any()), times(2));
+		}
+
+		assertThat(oauth.isClientRegistered()).isFalse();
+		assertThat(oauth.getClientSecret().getValue()).isEqualTo(generatedSecret);
+	}
+
+	private static OAuthMaterial createInternalMaterial() {
+
+		var map = new HashMap<String, Object>();
+		map.put("enabled", "true");
+		map.put("mode", "internal");
+		map.put("realm", "test-realm");
+
+		return OAuthMaterial.builder().withConfiguration(new MapConfiguration(map)).build();
+	}
+
+	private static KeycloakSession createSession(KeycloakSessionFactory sessionFactory) {
+
+		var session = mock(KeycloakSession.class);
+		when(session.getKeycloakSessionFactory()).thenReturn(sessionFactory);
+
+		return session;
 	}
 }
