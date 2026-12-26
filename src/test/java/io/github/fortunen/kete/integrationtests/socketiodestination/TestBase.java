@@ -63,6 +63,12 @@ public class TestBase {
 		  });
 		});
 
+		// events of other namespaces, with the header of the connection they came through
+
+		io.of(/^\\/tenant-/).on('connection', (socket) => {
+		  socket.onAny(() => events.push(socket.nsp.name + ' ' + socket.handshake.headers['x-tenant']));
+		});
+
 		app.get('/events', (req, res) => res.json(events));
 
 		httpServer.listen(3000, '0.0.0.0', () => {
@@ -203,6 +209,13 @@ public class TestBase {
 		config.setConfiguration(new MapConfiguration(map));
 		config.initialize();
 		destination.setConfig(config);
+	}
+
+	protected SocketIODestination createDestination(Map<String, Object> extras) {
+		config = new SocketIODestinationConfig();
+		destination = new SocketIODestination();
+		configureDestination(extras);
+		return destination;
 	}
 
 	protected void configureDestinationWithTls(TlsMaterial tls) {

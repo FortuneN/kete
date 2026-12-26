@@ -2,6 +2,7 @@ package io.github.fortunen.kete.integrationtests.azurestoragequeuedestination;
 
 import static org.awaitility.Awaitility.await;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,11 +27,18 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.utility.DockerImageName;
 
+import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.destinations.azurestoragequeue.AzureStorageQueueDestination;
 import io.github.fortunen.kete.destinations.azurestoragequeue.AzureStorageQueueDestinationConfig;
 import io.github.fortunen.kete.utils.AzureUtils;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
+import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
+
 public class TestBase {
 
 	private static final int QUEUE_PORT = 10001;
@@ -38,6 +46,7 @@ public class TestBase {
 	private static final String AZURITE_IMAGE = "mcr.microsoft.com/azure-storage/azurite:3.37.0";
 	protected static final String ACCOUNT_KEY = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
 
+	protected MockWebServer mockServer;
 	protected GenericContainer<?> azurite;
 	protected AzureStorageQueueDestination destination;
 	protected AzureStorageQueueDestinationConfig config;
@@ -57,6 +66,10 @@ public class TestBase {
 		if (azurite != null) {
 			try { azurite.stop(); } catch (Exception e) { /* ignore */ }
 			azurite = null;
+		}
+		if (mockServer != null) {
+			try { mockServer.shutdown(); } catch (Exception e) { /* ignore */ }
+			mockServer = null;
 		}
 		currentTls = null;
 	}
@@ -95,7 +108,7 @@ public class TestBase {
 			.connectionString(buildAzuriteConnectionString())
 			.queueName(queue);
 		if (currentTls != null) {
-			builder.httpClient(AzureUtils.createHttpClient(currentTls, Duration.ofSeconds(30)));
+			builder.httpClient(AzureUtils.createHttpClient(currentTls, Duration.ofSeconds(30), null));
 		}
 		builder.buildClient().create();
 	}
@@ -106,9 +119,32 @@ public class TestBase {
 			.queueName(queue)
 			.messageEncoding(QueueMessageEncoding.BASE64);
 		if (currentTls != null) {
-			builder.httpClient(AzureUtils.createHttpClient(currentTls, Duration.ofSeconds(30)));
+			builder.httpClient(AzureUtils.createHttpClient(currentTls, Duration.ofSeconds(30), null));
 		}
 		return builder.buildClient().peekMessage().getBody().toString();
+	}
+
+	// answers the start-up check and then goes silent: every event is accepted and never answered
+
+	protected void configureDestinationWithSilentService(Map<String, Object> extras) throws IOException {
+
+		mockServer = new MockWebServer();
+		mockServer.setDispatcher(new Dispatcher() {
+			@Override
+			public MockResponse dispatch(RecordedRequest request) {
+				return "GET".equals(request.getMethod()) ? new MockResponse() : new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
+			}
+		});
+		mockServer.start();
+
+		var url = "http://" + mockServer.getHostName() + ":" + mockServer.getPort() + "/" + ACCOUNT_NAME;
+		var map = new HashMap<String, Object>(extras);
+		map.put(Constants.KIND, "azure-storage-queue");
+		map.put("connection-string", "DefaultEndpointsProtocol=http;AccountName=" + ACCOUNT_NAME + ";AccountKey=" + ACCOUNT_KEY + ";QueueEndpoint=" + url + ";");
+		map.put("queue", "events");
+		config.setConfiguration(new MapConfiguration(map));
+		config.initialize();
+		destination.setConfig(config);
 	}
 
 	protected void configureDestination(String queue) {

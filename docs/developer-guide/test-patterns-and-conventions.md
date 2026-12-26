@@ -2,7 +2,7 @@
 
 > **Analysis Date:** January 13, 2026  
 > **Updated:** December 26, 2026 (names and counts brought in line with the code)  
-> **Total Unit Test Files:** 449  
+> **Total Unit Test Files:** 450  
 > **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
 
 
@@ -1108,7 +1108,7 @@ public class {methodName}Tests {
 
 | Category | Files |
 |----------|-------|
-| utils/ | 134 |
+| utils/ | 135 |
 | destinations/ | 118 |
 | eventmessage/ | 37 |
 | serializers/ | 30 |
@@ -1124,7 +1124,7 @@ public class {methodName}Tests {
 | destination/ | 3 |
 | contenttransferencodings/, natsauthmaterial/ | 2 each |
 | serializerroutes/ | 1 |
-| **Total** | **449** |
+| **Total** | **450** |
 
 
 
@@ -1362,7 +1362,7 @@ integrationtests/<destination>/
                             amqp091, mqtt3, mqtt5, nats, natsjetstream, pulsar, redispubsub, redisstream)
 ```
 
-**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
+**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Azure Event Grid, Storage Queue and Web PubSub add one with a service that accepts the event and never answers (`MockWebServer`); Socket.IO adds one with several routes to one server; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
 
 #### TLS Test Pattern (Emulator + Nginx)
 

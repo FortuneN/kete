@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.withSettings;
 
+import com.azure.core.http.netty.NettyAsyncHttpClientBuilder;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
@@ -275,6 +276,35 @@ public class initializeTests {
 
 		assertThat(config.getTimeoutSeconds()).isEqualTo(30);
 		assertThat(config.getTimeout()).isEqualTo(Duration.ofSeconds(30));
+	}
+
+	@Test
+	public void shouldLimitTheWaitForAnAnswerOnlyWhenConfigured() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("timeout-seconds", 30);
+		var config = new AzureEventGridDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		var limitedMap = new HashMap<String, Object>(map);
+		limitedMap.put("response-timeout-seconds", 5);
+		var limitedConfig = new AzureEventGridDestinationConfig();
+		limitedConfig.setConfiguration(new MapConfiguration(limitedMap));
+
+		try (var builders = mockConstruction(NettyAsyncHttpClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// act
+
+			config.initialize();
+			limitedConfig.initialize();
+
+			// assert
+
+			verify(builders.constructed().get(0)).responseTimeout(null);
+			verify(builders.constructed().get(1)).responseTimeout(Duration.ofSeconds(5));
+		}
 	}
 
 	@Test
