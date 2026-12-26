@@ -238,9 +238,6 @@ This automatically:
 3. Generates a secure client secret
 4. Configures the token URL for the realm
 
-!!! note "Versions up to 2026.12.26.16.34"
-    On Keycloak 26 these versions could not register the client: the log shows `Failed to register OAuth client in realm` with `Session not bound to a realm`, and every token request is refused. A later version completes the registration at its next start, also when the client was left half-made.
-
 #### Token From the Same Keycloak
 
 Every token request to the same Keycloak creates an event itself: `CLIENT_LOGIN` when it succeeds and `CLIENT_LOGIN_ERROR` when it is refused. This applies to internal mode, and to external mode when `token-url` points to the same Keycloak.
@@ -254,9 +251,6 @@ kete.routes.api.event-matchers.no-client-login=glob:not:CLIENT_LOGIN*
 # needed as soon as the route has other event matchers as well
 kete.routes.api.event-match-mode=all
 ```
-
-!!! warning "Versions up to 2026.12.26.16.34"
-    In these versions such a route can start an endless loop of logins, thousands within seconds: when its token requests are refused, for example after the client secret was changed, and also when the tokens live 30 seconds or less. Exclude the events there as shown above, or update.
 
 ### TLS Properties
 

@@ -112,9 +112,6 @@ kete.routes.socketio.destination.headers.X-Custom-Header=value
 
 Every route has connections of its own, so several routes can send to different namespaces of one server with different headers, tokens and `tls.*` settings.
 
-!!! warning "Versions up to 2026.12.26.16.34"
-    In these versions, routes to the same server (scheme, host and port) but different namespaces share one connection, and the headers, `path`, access token and `tls.*` of the route that connects first apply to all of them. Give all routes to one server the same settings there, or update.
-
 ### Message Body
 
 With a JSON content type (the default) the event is sent as a JSON object, so the receiver gets an object and does not need to parse it. The body has to be one object: a [`template`](../serializers/template.md) that gives an array or a plain value makes the send fail. Every other content type is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.

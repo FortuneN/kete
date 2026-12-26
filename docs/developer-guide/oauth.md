@@ -82,9 +82,6 @@ This automatically:
 
 A client that already exists is used as it is: when its service accounts are switched off, KETE does not switch them on. When it has no secret, KETE stores its generated one. The registration runs in a transaction of its own (`KeycloakUtils`), so a failure leaves nothing behind and does not disturb Keycloak's start.
 
-!!! note "Versions up to 2026.12.26.16.34"
-    On Keycloak 26 these versions fail with `Session not bound to a realm` and leave a client without its service account user, so every token request is refused. A later version adds the missing user at its next start.
-
 If the realm does not exist, or client registration fails, a `WARN` is logged and the route still starts; every token request then fails at send time (`OAuth token request failed: …`), which surfaces as delivery failures for `http` and `soap` routes. A later attempt in the background does not repeat the registration; that happens only at the next start. Destinations that authenticate when they connect (`websocket`, `signalr`, `socketio`, `pulsar`) fail to initialize instead and are retried in the background.
 
 
@@ -181,7 +178,6 @@ Keycloak token URLs have the form `https://{keycloak-host}/realms/{realm}/protoc
 | `OAuth token request failed: <error object>` | The token endpoint rejected the request. The error object carries the OAuth error code (`invalid_client`, `invalid_scope`, …). Check client ID/secret, that the client is confidential with service accounts enabled, and that the requested scopes are allowed. |
 | `oauth configuration is required when authentication-type is 'oauth'` (Pulsar) | `oauth.enabled` must be `true` when `authentication-type=oauth`. |
 | `realm is required for INTERNAL mode` | Set `oauth.realm` in internal mode. |
-| `Failed to register OAuth client in realm …` with `Session not bound to a realm` | Internal mode on Keycloak 26 with a version up to 2026.12.26.16.34, see [Internal Mode](#internal-mode). |
 | Requests arrive without an `Authorization` header (`http`, `soap`) | `authentication-type=oauth` and `oauth.enabled=true` are needed together. With only one of them no token is requested, and no error is logged. |
 | `PKIX path building failed` | The token server's certificate comes from a CA that Keycloak does not trust. `destination.tls.*` does not apply to the token request; use `KC_TRUSTSTORE_PATHS`. |
 | Requests fail once the first token expires | Check that the authorization server's `expires_in` is the real lifetime. KETE counts it from the moment the token arrives and asks for a new token 30 seconds before the end (after half the lifetime when the token lives less than a minute); the clocks of the two servers play no part in this. |
