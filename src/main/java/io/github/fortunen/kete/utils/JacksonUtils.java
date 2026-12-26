@@ -13,7 +13,7 @@ public final class JacksonUtils {
 
 	private JacksonUtils() {}
 
-	// a login attempt can put half a character into an event: CBOR, CSV, Smile and TOML refuse the whole event because of it, and YAML swallows the next letter
+	// a login attempt can put half a character into an event: CBOR, Smile and TOML refuse the whole event because of it, and YAML swallows the next letter
 
 	public static Module createReadableTextModule() {
 
