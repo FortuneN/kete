@@ -11,8 +11,8 @@ import java.io.IOException;
 
 import java.nio.charset.StandardCharsets;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -28,15 +28,15 @@ import software.amazon.awssdk.services.eventbridge.model.PutEventsResultEntry;
 
 public class sendTests {
 
-	private static AwsEventBridgeDestination destination;
+	private AwsEventBridgeDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new AwsEventBridgeDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -104,7 +104,9 @@ public class sendTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IOException.class).hasMessageContaining("ThrottlingException");
+		assertThat(thrown)
+			.isInstanceOf(IOException.class)
+			.hasMessage("EventBridge rejected the event : ThrottlingException : Rate exceeded");
 	}
 
 	@Test

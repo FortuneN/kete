@@ -1,13 +1,14 @@
 package io.github.fortunen.kete.unittests.destinations.gcpcloudtasksdestination;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.gcpcloudtasks.GcpCloudTasksDestination;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.ManagedChannel;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -16,15 +17,15 @@ import java.util.concurrent.TimeUnit;
 
 public class closeTests {
 
-	private static GcpCloudTasksDestination destination;
+	private GcpCloudTasksDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new GcpCloudTasksDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -54,8 +55,8 @@ public class closeTests {
 
 		destination.setChannel(null);
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

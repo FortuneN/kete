@@ -64,7 +64,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from Azurite (plain HTTP) to verify
+		// assert - read directly from Azurite (plain HTTP) to verify
 
 		var body = peekMessage("my-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");
@@ -95,7 +95,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from Azurite (plain HTTP) to verify
+		// assert - read directly from Azurite (plain HTTP) to verify
 
 		var body = peekMessage("my-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");

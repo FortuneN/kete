@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.natsjetstream.NatsJetStreamDestination;
@@ -15,15 +15,15 @@ import io.nats.client.JetStream;
 
 public class isHealthyTests {
 
-	private static NatsJetStreamDestination destination;
+	private NatsJetStreamDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new NatsJetStreamDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 

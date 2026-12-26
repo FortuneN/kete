@@ -1,7 +1,9 @@
 package io.github.fortunen.kete.unittests.destinations.azureeventgriddestination;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import static org.assertj.core.api.Assertions.assertThatCode;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.azureeventgrid.AzureEventGridDestination;
@@ -9,23 +11,23 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 
 public class closeTests {
 
-	private static AzureEventGridDestination destination;
+	private AzureEventGridDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new AzureEventGridDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
 	@Test
 	public void shouldHandleCloseGracefully() {
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

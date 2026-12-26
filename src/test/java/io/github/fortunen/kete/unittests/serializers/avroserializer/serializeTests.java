@@ -117,7 +117,7 @@ public class serializeTests {
 		var bytes = serializer.serialize(original);
 		var parsed = deserialize(bytes, ADMIN_EVENT_SCHEMA);
 
-		// assert — top-level fields
+		// assert - top-level fields
 
 		assertThat(parsed.get("id")).hasToString("adm-001");
 		assertThat(parsed.get("time")).isEqualTo(1700000000000L);
@@ -129,7 +129,7 @@ public class serializeTests {
 		assertThat(parsed.get("representation")).hasToString("{\"username\":\"newuser\"}");
 		assertThat(parsed.get("error")).hasToString("conflict");
 
-		// assert — nested AuthDetails round-trip
+		// assert - nested AuthDetails round-trip
 
 		var parsedAuth = (GenericRecord) parsed.get("auth_details");
 		assertThat(parsedAuth.get("realm_id")).hasToString("auth-realm");
@@ -156,7 +156,7 @@ public class serializeTests {
 		var bytes = serializer.serialize(original);
 		var parsed = deserialize(bytes, EVENT_SCHEMA);
 
-		// assert — Avro nullable unions return null, not defaults
+		// assert - Avro nullable unions return null, not defaults
 		// Note: Event.getTime() returns primitive long (default 0L), so it serializes as 0L not null
 
 		assertThat(parsed.get("id")).isNull();
@@ -213,12 +213,12 @@ public class serializeTests {
 		var bytes = serializer.serialize(original);
 		var parsed = deserialize(bytes, EVENT_SCHEMA);
 
-		// assert — populated fields
+		// assert - populated fields
 
 		assertThat(parsed.get("type")).hasToString("LOGOUT");
 		assertThat(parsed.get("realm_id")).hasToString("partial-realm");
 
-		// assert — unpopulated fields are null (Avro union default)
+		// assert - unpopulated fields are null (Avro union default)
 
 		assertThat(parsed.get("id")).isNull();
 		assertThat(parsed.get("user_id")).isNull();
@@ -318,7 +318,7 @@ public class serializeTests {
 	// =====================================================================
 
 	@Test
-	public void eventSchemaShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheEventSchema() {
 
 		// assert
 
@@ -336,7 +336,7 @@ public class serializeTests {
 	}
 
 	@Test
-	public void adminEventSchemaShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheAdminEventSchema() {
 
 		// assert
 
@@ -353,7 +353,7 @@ public class serializeTests {
 	}
 
 	@Test
-	public void authDetailsSchemaShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheAuthDetailsSchema() {
 
 		// assert
 

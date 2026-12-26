@@ -30,7 +30,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		// act
 
@@ -46,7 +46,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		// act
 
@@ -62,7 +62,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		executor.shutdownNow();
 
 		// act & assert
@@ -76,7 +76,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		var interrupted = new AtomicBoolean(false);
 		var started = new CountDownLatch(1);
 		var blocker = new CountDownLatch(1);
@@ -107,7 +107,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		var taskCompleted = new AtomicBoolean(false);
 
 		executor.submit(() -> {
@@ -133,7 +133,7 @@ public class shutdown_TimeoutTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		executor.submit(() -> new CountDownLatch(1).await(5, TimeUnit.SECONDS));
 

@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +40,7 @@ class AzureWebPubSubDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToAzureWebPubSub() throws Exception {
 
-		// arrange — enqueue enough 202 responses for the SDK requests
+		// arrange - enqueue enough 202 responses for the SDK requests
 
 		for (var i = 0; i < 10; i++) {
 			mockServer.enqueue(new MockResponse().setResponseCode(202));
@@ -67,7 +68,7 @@ class AzureWebPubSubDestinationE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				okhttp3.mockwebserver.RecordedRequest request = null;
+				RecordedRequest request = null;
 				for (var i = 0; i < 10; i++) {
 					request = mockServer.takeRequest(30, TimeUnit.SECONDS);
 					if (request != null && "POST".equals(request.getMethod())) {

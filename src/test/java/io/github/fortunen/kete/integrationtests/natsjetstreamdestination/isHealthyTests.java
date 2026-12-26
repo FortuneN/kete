@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
@@ -30,12 +31,11 @@ import io.github.fortunen.kete.utils.DestinationUtils;
 import io.nats.client.Nats;
 import io.nats.client.api.StreamConfiguration;
 
-/**
- * Broker-outage resilience: while the broker is down the destination must report
- * unhealthy (so the pool stops serving it), and once the broker returns publishing
- * must resume without restarting anything - either via the client's own reconnect
- * or via the pool culling the dead instance and creating a fresh one.
- */
+// Broker-outage resilience: while the broker is down the destination must report
+// unhealthy (so the pool stops serving it), and once the broker returns publishing
+// must resume without restarting anything - either via the client's own reconnect
+// or via the pool culling the dead instance and creating a fresh one.
+
 public class isHealthyTests {
 
 	private static final int BROKER_PORT = 4222;
@@ -127,7 +127,7 @@ public class isHealthyTests {
 				return false;
 			}
 			});
-		} catch (org.awaitility.core.ConditionTimeoutException timeoutException) {
+		} catch (ConditionTimeoutException timeoutException) {
 			throw new AssertionError("no successful send within " + timeout + "; last error: " + lastError.get(), lastError.get());
 		}
 
@@ -137,7 +137,7 @@ public class isHealthyTests {
 	@Test
 	public void shouldReportUnhealthyDuringBrokerOutageAndResumeAfterRestart() throws Exception {
 
-		// arrange: broker on a fixed host port so clients can reconnect after restart
+		// arrange - broker on a fixed host port so clients can reconnect after restart
 
 		var hostPort = PortUtils.findFreePort();
 
@@ -148,17 +148,16 @@ public class isHealthyTests {
 
 		assertThat(first.isHealthy()).isTrue();
 
-		// act: kill the broker; the idle instance must report unhealthy
+		// act - kill the broker; the idle instance must report unhealthy
 
 		broker.stop();
 		broker = null;
 
 		await().atMost(Duration.ofMinutes(2)).pollInterval(Duration.ofSeconds(1)).until(() -> !first.isHealthy());
 
-		// restore the broker on the same port; publishing must resume (client reconnect
-		// or pool cull-and-recreate - either recovery path satisfies the invariant)
-
 		startBroker(hostPort);
+
+		// assert - publishing resumes: the client reconnects, or the pool replaces the instance
 
 		awaitSuccessfulSend("evt-resumed", Duration.ofMinutes(2));
 	}

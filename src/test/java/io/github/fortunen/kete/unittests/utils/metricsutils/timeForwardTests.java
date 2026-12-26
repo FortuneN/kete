@@ -3,6 +3,7 @@ package io.github.fortunen.kete.unittests.utils.metricsutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.AfterEach;
@@ -129,7 +130,7 @@ public class timeForwardTests {
 			.timer();
 
 		assertThat(timer).isNotNull();
-		assertThat(timer.totalTime(java.util.concurrent.TimeUnit.MILLISECONDS))
+		assertThat(timer.totalTime(TimeUnit.MILLISECONDS))
 			.as("Should record non-zero duration")
 			.isGreaterThan(0);
 	}

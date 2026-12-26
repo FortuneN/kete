@@ -24,10 +24,9 @@ import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.Route;
 import io.github.fortunen.kete.utils.DestinationUtils;
 
-/**
- * Eviction runs keep the pool filled and so open connections of their own. One that starts
- * during a slow first attempt makes closing the pool wait for it, and Keycloak's start with it.
- */
+// Eviction runs keep the pool filled and so open connections of their own. One that starts
+// during a slow first attempt makes closing the pool wait for it, and Keycloak's start with it.
+
 public class initializeDestinationsTests extends TestBase {
 
 	@Test

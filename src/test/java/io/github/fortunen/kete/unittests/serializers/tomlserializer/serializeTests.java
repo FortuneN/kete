@@ -48,7 +48,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var toml = new String(result);
-		// Verify TOML key=value format
 		assertThat(toml).matches(Pattern.compile(".*type\\s*=\\s*[\"']?LOGIN[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*realmId\\s*=\\s*[\"']?test-realm[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*userId\\s*=\\s*[\"']?test-user[\"']?.*", Pattern.DOTALL));
@@ -75,7 +74,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var toml = new String(result);
-		// Verify TOML key=value format
 		assertThat(toml).matches(Pattern.compile(".*operationType\\s*=\\s*[\"']?CREATE[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*realmId\\s*=\\s*[\"']?test-realm[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*resourceType\\s*=\\s*[\"']?USER[\"']?.*", Pattern.DOTALL));
@@ -194,7 +192,6 @@ public class serializeTests {
 
 		var toml1 = new String(result1);
 		var toml2 = new String(result2);
-		// Verify TOML key=value format
 		assertThat(toml1).matches(Pattern.compile(".*type\\s*=\\s*[\"']?LOGIN[\"']?.*", Pattern.DOTALL));
 		assertThat(toml2).matches(Pattern.compile(".*type\\s*=\\s*[\"']?LOGOUT[\"']?.*", Pattern.DOTALL));
 	}
@@ -245,7 +242,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var toml = new String(result);
-		// Verify TOML key=value format
 		assertThat(toml).matches(Pattern.compile(".*type\\s*=\\s*[\"']?LOGIN[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*realmId\\s*=\\s*[\"']?realm[\"']?.*", Pattern.DOTALL));
 		assertThat(toml).matches(Pattern.compile(".*userId\\s*=\\s*[\"']?user[\"']?.*", Pattern.DOTALL));
@@ -272,7 +268,6 @@ public class serializeTests {
 		// assert
 
 		var toml = new String(result);
-		// TOML uses key=value format
 		assertThat(toml.contains("=") || toml.contains("\n")).isTrue();
 	}
 

@@ -4,6 +4,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -153,7 +154,7 @@ public class TestBase {
 		// the emulator can answer a call once while still warming up and then fail the
 		// next one; require two consecutive successful probes before proceeding
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
 			try {

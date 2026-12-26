@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.security.cert.CertificateException;
 
 import io.github.fortunen.kete.utils.CertificateUtils;
 import okhttp3.tls.HeldCertificate;
@@ -102,7 +103,7 @@ public class parseDerCertificate_InputStreamTests {
 
 		assertThat(thrown)
 			.as("Should throw for empty stream")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 
 	@Test
@@ -120,6 +121,6 @@ public class parseDerCertificate_InputStreamTests {
 
 		assertThat(thrown)
 			.as("Should throw for invalid data")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 }

@@ -407,4 +407,28 @@ class acceptEventTests extends TestBase {
 		verify(route, never()).send(any());
 		assertThat(getLoggedMessages()).contains("Event has null type, skipping: event-1");
 	}
+
+	@Test
+	void shouldSendOnlyToRoutesThatAcceptTheRealmAndTheEvent() {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var acceptingRoute = createRoute("accepting-route", serializer);
+		var otherRealmRoute = createRoute("other-realm-route", serializer);
+		when(otherRealmRoute.acceptRealm("master")).thenReturn(false);
+		var otherEventRoute = createRoute("other-event-route", serializer);
+		when(otherEventRoute.acceptEvent("LOGIN")).thenReturn(false);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(otherRealmRoute, otherEventRoute, acceptingRoute)) });
+
+		// act
+
+		factory.accept(createEvent("event-1", EventType.LOGIN));
+
+		// assert
+
+		verify(acceptingRoute).send(any());
+		verify(otherRealmRoute, never()).send(any());
+		verify(otherEventRoute, never()).send(any());
+	}
 }

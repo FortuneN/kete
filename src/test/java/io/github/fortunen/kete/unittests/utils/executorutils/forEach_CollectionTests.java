@@ -8,7 +8,6 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
 import org.junit.jupiter.api.Test;
 
 public class forEach_CollectionTests {
@@ -18,7 +17,7 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		List<String> items = Arrays.asList("a", "b", "c");
+		var items = Arrays.asList("a", "b", "c");
 
 		// act & assert
 
@@ -32,7 +31,7 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		try {
 
@@ -55,8 +54,8 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
-		List<String> items = Arrays.asList("a", "b", "c");
+		var executor = ExecutorUtils.createService();
+		var items = Arrays.asList("a", "b", "c");
 
 		try {
 
@@ -79,8 +78,8 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
-		List<String> items = Arrays.asList("a", "b", "c");
+		var executor = ExecutorUtils.createService();
+		var items = Arrays.asList("a", "b", "c");
 		var processed = ConcurrentHashMap.newKeySet();
 
 		try {
@@ -106,7 +105,7 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		List<String> items = Collections.emptyList();
 		var processed = ConcurrentHashMap.newKeySet();
 
@@ -133,7 +132,7 @@ public class forEach_CollectionTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		List<Integer> items = Arrays.asList(1, 2, 3, 4, 5);
 		var processed = ConcurrentHashMap.newKeySet();
 

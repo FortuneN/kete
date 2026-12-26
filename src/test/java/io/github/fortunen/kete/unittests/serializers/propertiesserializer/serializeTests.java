@@ -268,7 +268,6 @@ public class serializeTests {
 		// assert
 
 		var props = new String(result);
-		// Properties use key=value format
 		assertThat(props.contains("=") || props.contains("\n")).isTrue();
 	}
 

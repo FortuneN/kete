@@ -12,47 +12,110 @@ public class escapeTests {
 
 	@Test
 	public void shouldEscapeJsonQuotes() {
-		assertThat(TemplateSerializer.escape("he said \"hello\"", "json")).isEqualTo("he said \\\"hello\\\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("he said \"hello\"", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("he said \\\"hello\\\"");
 	}
 
 	@Test
 	public void shouldEscapeJsonBackslash() {
-		assertThat(TemplateSerializer.escape("path\\to\\file", "json")).isEqualTo("path\\\\to\\\\file");
+
+		// act
+
+		var result = TemplateSerializer.escape("path\\to\\file", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("path\\\\to\\\\file");
 	}
 
 	@Test
 	public void shouldEscapeJsonNewline() {
-		assertThat(TemplateSerializer.escape("line1\nline2", "json")).isEqualTo("line1\\nline2");
+
+		// act
+
+		var result = TemplateSerializer.escape("line1\nline2", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("line1\\nline2");
 	}
 
 	@Test
 	public void shouldEscapeJsonTab() {
-		assertThat(TemplateSerializer.escape("col1\tcol2", "json")).isEqualTo("col1\\tcol2");
+
+		// act
+
+		var result = TemplateSerializer.escape("col1\tcol2", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("col1\\tcol2");
 	}
 
 	@Test
 	public void shouldEscapeJsonCarriageReturn() {
-		assertThat(TemplateSerializer.escape("line1\rline2", "json")).isEqualTo("line1\\rline2");
+
+		// act
+
+		var result = TemplateSerializer.escape("line1\rline2", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("line1\\rline2");
 	}
 
 	@Test
 	public void shouldEscapeJsonBackspace() {
-		assertThat(TemplateSerializer.escape("back\bspace", "json")).isEqualTo("back\\bspace");
+
+		// act
+
+		var result = TemplateSerializer.escape("back\bspace", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("back\\bspace");
 	}
 
 	@Test
 	public void shouldEscapeJsonFormFeed() {
-		assertThat(TemplateSerializer.escape("form\ffeed", "json")).isEqualTo("form\\ffeed");
+
+		// act
+
+		var result = TemplateSerializer.escape("form\ffeed", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("form\\ffeed");
 	}
 
 	@Test
 	public void shouldEscapeJsonControlCharacter() {
-		assertThat(TemplateSerializer.escape("null\u0000char", "json")).isEqualTo("null\\u0000char");
+
+		// act
+
+		var result = TemplateSerializer.escape("null\u0000char", "json");
+
+		// assert
+
+		assertThat(result).isEqualTo("null\\u0000char");
 	}
 
 	@Test
 	public void shouldHandleJsonEncodeAlias() {
-		assertThat(TemplateSerializer.escape("\"test\"", "json-encode")).isEqualTo("\\\"test\\\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("\"test\"", "json-encode");
+
+		// assert
+
+		assertThat(result).isEqualTo("\\\"test\\\"");
 	}
 
 	// endregion
@@ -61,37 +124,86 @@ public class escapeTests {
 
 	@Test
 	public void shouldEscapeXmlAmpersand() {
-		assertThat(TemplateSerializer.escape("a&b", "xml")).isEqualTo("a&amp;b");
+
+		// act
+
+		var result = TemplateSerializer.escape("a&b", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a&amp;b");
 	}
 
 	@Test
 	public void shouldEscapeXmlLessThan() {
-		assertThat(TemplateSerializer.escape("a<b", "xml")).isEqualTo("a&lt;b");
+
+		// act
+
+		var result = TemplateSerializer.escape("a<b", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a&lt;b");
 	}
 
 	@Test
 	public void shouldEscapeXmlGreaterThan() {
-		assertThat(TemplateSerializer.escape("a>b", "xml")).isEqualTo("a&gt;b");
+
+		// act
+
+		var result = TemplateSerializer.escape("a>b", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a&gt;b");
 	}
 
 	@Test
 	public void shouldEscapeXmlDoubleQuote() {
-		assertThat(TemplateSerializer.escape("a\"b", "xml")).isEqualTo("a&quot;b");
+
+		// act
+
+		var result = TemplateSerializer.escape("a\"b", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a&quot;b");
 	}
 
 	@Test
 	public void shouldEscapeXmlSingleQuote() {
-		assertThat(TemplateSerializer.escape("a'b", "xml")).isEqualTo("a&apos;b");
+
+		// act
+
+		var result = TemplateSerializer.escape("a'b", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a&apos;b");
 	}
 
 	@Test
 	public void shouldReplaceCharactersXmlDoesNotAllow() {
-		assertThat(TemplateSerializer.escape("a\u0000b\u001Bc\uFFFEd\uD800e\uD83D\uDE00\t<", "xml")).isEqualTo("a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uD83D\uDE00\t&lt;");
+
+		// act
+
+		var result = TemplateSerializer.escape("a\u0000b\u001Bc\uFFFEd\uD800e\uD83D\uDE00\t<", "xml");
+
+		// assert
+
+		assertThat(result).isEqualTo("a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uD83D\uDE00\t&lt;");
 	}
 
 	@Test
 	public void shouldHandleXmlEncodeAlias() {
-		assertThat(TemplateSerializer.escape("<tag>", "xml-encode")).isEqualTo("&lt;tag&gt;");
+
+		// act
+
+		var result = TemplateSerializer.escape("<tag>", "xml-encode");
+
+		// assert
+
+		assertThat(result).isEqualTo("&lt;tag&gt;");
 	}
 
 	// endregion
@@ -100,17 +212,38 @@ public class escapeTests {
 
 	@Test
 	public void shouldUrlEncodeSpaces() {
-		assertThat(TemplateSerializer.escape("hello world", "url")).isEqualTo("hello+world");
+
+		// act
+
+		var result = TemplateSerializer.escape("hello world", "url");
+
+		// assert
+
+		assertThat(result).isEqualTo("hello+world");
 	}
 
 	@Test
 	public void shouldUrlEncodeSpecialChars() {
-		assertThat(TemplateSerializer.escape("a=b&c=d", "url")).isEqualTo("a%3Db%26c%3Dd");
+
+		// act
+
+		var result = TemplateSerializer.escape("a=b&c=d", "url");
+
+		// assert
+
+		assertThat(result).isEqualTo("a%3Db%26c%3Dd");
 	}
 
 	@Test
 	public void shouldHandleUrlEncodeAlias() {
-		assertThat(TemplateSerializer.escape("hello world", "url-encode")).isEqualTo("hello+world");
+
+		// act
+
+		var result = TemplateSerializer.escape("hello world", "url-encode");
+
+		// assert
+
+		assertThat(result).isEqualTo("hello+world");
 	}
 
 	// endregion
@@ -119,27 +252,62 @@ public class escapeTests {
 
 	@Test
 	public void shouldCsvQuoteWhenContainsComma() {
-		assertThat(TemplateSerializer.escape("a,b", "csv")).isEqualTo("\"a,b\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("a,b", "csv");
+
+		// assert
+
+		assertThat(result).isEqualTo("\"a,b\"");
 	}
 
 	@Test
 	public void shouldCsvQuoteWhenContainsDoubleQuote() {
-		assertThat(TemplateSerializer.escape("he said \"hi\"", "csv")).isEqualTo("\"he said \"\"hi\"\"\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("he said \"hi\"", "csv");
+
+		// assert
+
+		assertThat(result).isEqualTo("\"he said \"\"hi\"\"\"");
 	}
 
 	@Test
 	public void shouldCsvQuoteWhenContainsNewline() {
-		assertThat(TemplateSerializer.escape("line1\nline2", "csv")).isEqualTo("\"line1\nline2\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("line1\nline2", "csv");
+
+		// assert
+
+		assertThat(result).isEqualTo("\"line1\nline2\"");
 	}
 
 	@Test
 	public void shouldNotCsvQuoteSimpleValue() {
-		assertThat(TemplateSerializer.escape("simple", "csv")).isEqualTo("simple");
+
+		// act
+
+		var result = TemplateSerializer.escape("simple", "csv");
+
+		// assert
+
+		assertThat(result).isEqualTo("simple");
 	}
 
 	@Test
 	public void shouldHandleCsvQuoteAlias() {
-		assertThat(TemplateSerializer.escape("a,b", "csv-quote")).isEqualTo("\"a,b\"");
+
+		// act
+
+		var result = TemplateSerializer.escape("a,b", "csv-quote");
+
+		// assert
+
+		assertThat(result).isEqualTo("\"a,b\"");
 	}
 
 	// endregion
@@ -148,12 +316,26 @@ public class escapeTests {
 
 	@Test
 	public void shouldBase64Encode() {
-		assertThat(TemplateSerializer.escape("hello", "b64")).isEqualTo("aGVsbG8=");
+
+		// act
+
+		var result = TemplateSerializer.escape("hello", "b64");
+
+		// assert
+
+		assertThat(result).isEqualTo("aGVsbG8=");
 	}
 
 	@Test
 	public void shouldHandleBase64Alias() {
-		assertThat(TemplateSerializer.escape("hello", "base64")).isEqualTo("aGVsbG8=");
+
+		// act
+
+		var result = TemplateSerializer.escape("hello", "base64");
+
+		// assert
+
+		assertThat(result).isEqualTo("aGVsbG8=");
 	}
 
 	// endregion
@@ -162,7 +344,14 @@ public class escapeTests {
 
 	@Test
 	public void shouldPassthroughWithNone() {
-		assertThat(TemplateSerializer.escape("<\"test\">&", "none")).isEqualTo("<\"test\">&");
+
+		// act
+
+		var result = TemplateSerializer.escape("<\"test\">&", "none");
+
+		// assert
+
+		assertThat(result).isEqualTo("<\"test\">&");
 	}
 
 	// endregion
@@ -171,41 +360,38 @@ public class escapeTests {
 
 	@Test
 	public void shouldReturnEmptyStringForNull() {
-		assertThat(TemplateSerializer.escape(null, "json")).isEmpty();
+
+		// act
+
+		var result = TemplateSerializer.escape(null, "json");
+
+		// assert
+
+		assertThat(result).isEmpty();
 	}
 
 	@Test
 	public void shouldPassthroughForUnknownFilter() {
-		assertThat(TemplateSerializer.escape("test", "unknown-filter")).isEqualTo("test");
+
+		// act
+
+		var result = TemplateSerializer.escape("test", "unknown-filter");
+
+		// assert
+
+		assertThat(result).isEqualTo("test");
 	}
 
 	@Test
 	public void shouldHandleEmptyString() {
-		assertThat(TemplateSerializer.escape("", "json")).isEmpty();
-	}
 
-	// endregion
+		// act
 
-	// region snakeToCamelCase
+		var result = TemplateSerializer.escape("", "json");
 
-	@Test
-	public void shouldConvertSnakeCaseToCamelCase() {
-		assertThat(TemplateSerializer.snakeToCamelCase("redirect_uri")).isEqualTo("redirectUri");
-	}
+		// assert
 
-	@Test
-	public void shouldHandleMultipleUnderscores() {
-		assertThat(TemplateSerializer.snakeToCamelCase("auth_session_state")).isEqualTo("authSessionState");
-	}
-
-	@Test
-	public void shouldReturnSameWhenNoCamelCase() {
-		assertThat(TemplateSerializer.snakeToCamelCase("username")).isEqualTo("username");
-	}
-
-	@Test
-	public void shouldHandleNullInput() {
-		assertThat(TemplateSerializer.snakeToCamelCase(null)).isNull();
+		assertThat(result).isEmpty();
 	}
 
 	// endregion

@@ -156,7 +156,9 @@ class onEventTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class);
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("Transaction failure");
 	}
 
 	@Test
@@ -212,7 +214,6 @@ class onEventTests {
 					event.setUserId("user" + index);
 					provider.onEvent(event);
 				} catch (Exception e) {
-					// Expected
 				}
 			});
 		}

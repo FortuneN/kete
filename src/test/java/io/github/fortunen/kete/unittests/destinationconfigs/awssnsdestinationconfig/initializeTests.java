@@ -131,7 +131,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("region is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
 	}
 
 	// =========================================================================
@@ -176,7 +178,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("account-id is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("account-id is required when connecting to real AWS (endpoint-url not set)");
 	}
 
 	@Test
@@ -447,7 +451,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("does not end in '.fifo'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'message-group-id' is set but topic 'test-topic' does not end in '.fifo' — FIFO properties require a FIFO topic");
 	}
 
 	@Test
@@ -466,7 +472,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("FIFO topics require a message group ID");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("topic 'test-topic.fifo' is a FIFO topic but 'message-group-id' is not set — FIFO topics require a message group ID");
 	}
 
 	@Test
@@ -701,7 +709,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("'credentials-file-path' cannot be set when authentication-type is 'access-key'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'access-key'");
 	}
 
 	// =========================================================================
@@ -726,7 +736,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown authentication-type: 'unknown-auth'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Unknown authentication-type: 'unknown-auth'");
 	}
 
 	// =========================================================================

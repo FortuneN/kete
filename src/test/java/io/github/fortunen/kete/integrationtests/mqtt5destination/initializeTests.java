@@ -19,10 +19,9 @@ import io.github.fortunen.kete.DestinationPooledObjectFactory;
 import io.github.fortunen.kete.destinations.mqtt5.Mqtt5DestinationConfig;
 import io.github.fortunen.kete.testutils.SilentServer;
 
-/**
- * Keycloak waits for this connection while it starts, so a broker that accepts the
- * connection and never answers must not hold it for longer than the configured time.
- */
+// Keycloak waits for this connection while it starts, so a broker that accepts the
+// connection and never answers must not hold it for longer than the configured time.
+
 public class initializeTests {
 
 	private SilentServer server;

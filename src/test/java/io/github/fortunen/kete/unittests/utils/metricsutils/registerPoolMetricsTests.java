@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.utils.MetricsUtils;
-import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -131,7 +130,7 @@ public class registerPoolMetricsTests {
 
 		// assert
 
-		Gauge gauge = meterRegistry.find(Constants.ID + ".pool.idle")
+		var gauge = meterRegistry.find(Constants.ID + ".pool.idle")
 			.tag("route", "idle-route")
 			.gauge();
 
@@ -156,7 +155,7 @@ public class registerPoolMetricsTests {
 
 		// assert
 
-		Gauge gauge = meterRegistry.find(Constants.ID + ".pool.active")
+		var gauge = meterRegistry.find(Constants.ID + ".pool.active")
 			.tag("route", "active-route")
 			.gauge();
 
@@ -181,7 +180,7 @@ public class registerPoolMetricsTests {
 
 		// assert
 
-		Gauge gauge = meterRegistry.find(Constants.ID + ".pool.total")
+		var gauge = meterRegistry.find(Constants.ID + ".pool.total")
 			.tag("route", "total-route")
 			.gauge();
 

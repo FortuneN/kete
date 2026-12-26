@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.DerFileBase64CertificateLoader;
 import java.security.KeyStore;
+import java.security.cert.CertificateException;
 import java.util.Base64;
 import java.util.Map;
 import okhttp3.tls.HeldCertificate;
@@ -99,7 +100,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for invalid certificate data")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 
 	@Test

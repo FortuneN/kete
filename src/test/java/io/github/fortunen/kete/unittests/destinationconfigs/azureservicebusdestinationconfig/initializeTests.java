@@ -924,9 +924,9 @@ public class initializeTests {
 
 		var thrown = catchThrowable(() -> config.initialize());
 
-		// assert (Azure SDK validates connection string before our endpoint parsing)
+		// assert - Azure SDK validates connection string before our endpoint parsing
 
-		assertThat(thrown).isNotNull();
+		assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
 	}
 
 	// =========================================================================

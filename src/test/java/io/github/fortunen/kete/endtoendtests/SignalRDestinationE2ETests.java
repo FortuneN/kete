@@ -70,7 +70,7 @@ class SignalRDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToSignalRHub() throws Exception {
 
-		// arrange — start SignalR server on Docker network
+		// arrange - start SignalR server on Docker network
 
 		signalrServer = new GenericContainer<>(DockerImageName.parse("mcr.microsoft.com/dotnet/sdk:8.0"))
 			.withNetwork(createNetwork())
@@ -102,7 +102,7 @@ class SignalRDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — query the SignalR server directly to verify the hub invocation
+				// assert - query the SignalR server directly to verify the hub invocation
 
 				var client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
 				var baseUrl = "http://" + "127.0.0.1" + ":" + signalrServer.getMappedPort(SERVER_PORT);

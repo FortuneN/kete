@@ -16,7 +16,6 @@ class clearCacheTests {
 
 		var message = new EventMessage("TEST", null, null, "LOGIN", null, null, Constants.EVENT, null, Constants.SUCCESS);
 
-		// populate caches
 		message.realmLowerCase();
 		message.realmUpperCase();
 		message.eventTypeLowerCase();

@@ -55,7 +55,10 @@ class applyToTests {
 		// assert
 
 		var options = builder.build();
-		assertThat(options).isNotNull();
+		assertThat(options.getAuthHandler()).isNull();
+		assertThat(options.getTokenChars()).isNull();
+		assertThat(options.getUsernameChars()).isNull();
+		assertThat(options.getPasswordChars()).isNull();
 	}
 
 	@Test

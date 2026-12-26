@@ -21,6 +21,7 @@ import io.grpc.Server;
 import io.grpc.ServerServiceDefinition;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.stub.ServerCalls;
+import io.grpc.stub.StreamObserver;
 
 class GrpcDestinationE2ETests extends EndToEndTestBase {
 
@@ -58,7 +59,7 @@ class GrpcDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToGrpcServer() throws Exception {
 
-		// arrange — start embedded gRPC server
+		// arrange - start embedded gRPC server
 
 		var methodDescriptor = MethodDescriptor.<byte[], byte[]>newBuilder()
 			.setType(MethodDescriptor.MethodType.UNARY)
@@ -68,7 +69,7 @@ class GrpcDestinationE2ETests extends EndToEndTestBase {
 			.build();
 
 		var handler = ServerCalls.asyncUnaryCall(
-			(byte[] request, io.grpc.stub.StreamObserver<byte[]> responseObserver) -> {
+			(byte[] request, StreamObserver<byte[]> responseObserver) -> {
 				receivedPayloads.add(request);
 				responseObserver.onNext(new byte[0]);
 				responseObserver.onCompleted();
@@ -86,8 +87,6 @@ class GrpcDestinationE2ETests extends EndToEndTestBase {
 
 		var grpcPort = grpcServer.getPort();
 		Testcontainers.exposeHostPorts(grpcPort);
-
-		// configure keycloak
 
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.grpc-test.realm-matchers.filter", "list:" + TEST_REALM);
@@ -111,7 +110,7 @@ class GrpcDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — wait for the gRPC server to receive the event
+				// assert - wait for the gRPC server to receive the event
 
 				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
 					// filter out verify calls (empty bytes)

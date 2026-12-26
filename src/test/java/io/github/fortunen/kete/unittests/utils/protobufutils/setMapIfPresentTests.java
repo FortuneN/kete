@@ -3,6 +3,7 @@ package io.github.fortunen.kete.unittests.utils.protobufutils;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,7 @@ public class setMapIfPresentTests {
 		var detailsField = desc.findFieldByName("details");
 		var entryDesc = detailsField.getMessageType();
 		@SuppressWarnings("unchecked")
-		var entries = (java.util.List<DynamicMessage>) parsed.getField(detailsField);
+		var entries = (List<DynamicMessage>) parsed.getField(detailsField);
 		var result = new HashMap<String, String>();
 		for (var entry : entries) {
 			result.put(
@@ -61,7 +62,7 @@ public class setMapIfPresentTests {
 		var bytes = builder.build().toByteArray();
 		var parsed = DynamicMessage.parseFrom(desc, bytes);
 		@SuppressWarnings("unchecked")
-		var entries = (java.util.List<DynamicMessage>) parsed.getField(
+		var entries = (List<DynamicMessage>) parsed.getField(
 				desc.findFieldByName("details"));
 		assertThat(entries).isEmpty();
 	}
@@ -81,8 +82,7 @@ public class setMapIfPresentTests {
 
 		// assert
 
-		var msg = builder.build();
-		assertThat(msg).isNotNull();
+		assertThat(builder.build().getAllFields()).isEmpty();
 	}
 
 	@Test

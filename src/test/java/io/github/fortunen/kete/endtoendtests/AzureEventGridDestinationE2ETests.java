@@ -17,6 +17,7 @@ import org.testcontainers.utility.DockerImageName;
 import io.github.fortunen.kete.TlsMaterial;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 
 @SuppressWarnings("null")
 class AzureEventGridDestinationE2ETests extends EndToEndTestBase {
@@ -58,7 +59,7 @@ class AzureEventGridDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToAzureEventGrid() throws Exception {
 
-		// arrange — Event Grid SDK requires HTTPS, so use nginx TLS proxy on Docker network
+		// arrange - Event Grid SDK requires HTTPS, so use nginx TLS proxy on Docker network
 
 		for (var i = 0; i < 10; i++) {
 			mockServer.enqueue(new MockResponse().setResponseCode(200));
@@ -100,9 +101,9 @@ class AzureEventGridDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — find the POST request among connection test GETs
+				// assert - find the POST request among connection test GETs
 
-				okhttp3.mockwebserver.RecordedRequest request = null;
+				RecordedRequest request = null;
 				for (var i = 0; i < 10; i++) {
 					request = mockServer.takeRequest(30, TimeUnit.SECONDS);
 					if (request != null && "POST".equals(request.getMethod())) break;

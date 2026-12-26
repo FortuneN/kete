@@ -10,8 +10,8 @@ import static org.mockito.Mockito.when;
 import java.nio.charset.StandardCharsets;
 
 import org.json.JSONObject;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -23,15 +23,15 @@ import io.socket.client.Socket;
 
 public class sendTests {
 
-	private static SocketIODestination destination;
+	private SocketIODestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new SocketIODestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -92,7 +92,7 @@ public class sendTests {
 	@Test
 	public void shouldThrowWhenSocketIsNotConnected() {
 
-		// arrange (emit() on a disconnected socket buffers silently; doSend must fail fast instead)
+		// arrange - emit() on a disconnected socket buffers silently; doSend must fail fast instead
 
 		var socket = mock(Socket.class);
 		when(socket.connected()).thenReturn(false);

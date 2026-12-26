@@ -29,7 +29,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify the emulator dispatched the task to our HTTP receiver
+		// assert - verify the emulator dispatched the task to our HTTP receiver
 
 		var dispatchedRequest = waitForDispatchedTask();
 		assertThat(dispatchedRequest).isNotNull();
@@ -65,7 +65,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify the emulator dispatched the task to our HTTP receiver
+		// assert - verify the emulator dispatched the task to our HTTP receiver
 
 		var dispatchedRequest = waitForDispatchedTask();
 		assertThat(dispatchedRequest).isNotNull();
@@ -101,7 +101,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify the emulator dispatched the task to our HTTP receiver
+		// assert - verify the emulator dispatched the task to our HTTP receiver
 
 		var dispatchedRequest = waitForDispatchedTask();
 		assertThat(dispatchedRequest).isNotNull();

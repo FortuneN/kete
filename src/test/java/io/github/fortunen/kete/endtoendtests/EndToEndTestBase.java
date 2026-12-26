@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
@@ -160,7 +161,7 @@ public abstract class EndToEndTestBase {
 	private static boolean buildWithCli() {
 		try {
 
-			var mvnCommand = System.getProperty("os.name").toLowerCase().contains("win") ? "mvn.cmd" : "mvn";
+			var mvnCommand = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "mvn.cmd" : "mvn";
 			var processBuilder = new ProcessBuilder(mvnCommand, "package", "-DskipTests").directory(new File(".").getAbsoluteFile()).inheritIO();
 			var process = processBuilder.start();
 			var exitCode = process.waitFor();

@@ -8,6 +8,7 @@ import java.io.FileNotFoundException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
+import java.security.cert.CertificateException;
 import java.util.Map;
 import okhttp3.tls.HeldCertificate;
 import org.apache.commons.configuration2.MapConfiguration;
@@ -133,7 +134,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for invalid certificate data")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 
 	@Test

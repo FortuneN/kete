@@ -1,5 +1,6 @@
 package io.github.fortunen.kete.unittests.destinations.amqp1destination;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -9,8 +10,8 @@ import jakarta.jms.MessageProducer;
 import jakarta.jms.Queue;
 import jakarta.jms.Session;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.amqp1.Amqp1Destination;
@@ -18,15 +19,15 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 
 public class closeTests {
 
-	private static Amqp1Destination destination;
+	private Amqp1Destination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new Amqp1Destination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -62,9 +63,9 @@ public class closeTests {
 		destination.setSession(null);
 		destination.setConnection(null);
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 
 	@Test

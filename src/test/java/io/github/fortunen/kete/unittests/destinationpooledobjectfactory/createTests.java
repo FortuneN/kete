@@ -166,9 +166,9 @@ public class createTests {
 
 			// assert
 
-			assertThat(thrown)
-				.isInstanceOf(RuntimeException.class)
-				.hasMessage("init failed");
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("init failed");
 			verify(destination).close();
 		}
 	}

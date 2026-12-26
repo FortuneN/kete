@@ -59,7 +59,7 @@ class Mqtt5DestinationE2ETests extends EndToEndTestBase {
 
 		var receivedMessage = new AtomicReference<String>();
 
-		MqttClient subscriber = new MqttClient(brokerUrl, "test-subscriber", new MemoryPersistence());
+		var subscriber = new MqttClient(brokerUrl, "test-subscriber", new MemoryPersistence());
 		try {
 			var options = new MqttConnectionOptions();
 			options.setCleanStart(true);

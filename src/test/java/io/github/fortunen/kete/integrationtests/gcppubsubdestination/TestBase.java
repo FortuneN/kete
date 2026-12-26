@@ -19,6 +19,7 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -193,7 +194,7 @@ public class TestBase {
 		// require two consecutive successful probes; the emulator can answer once while
 		// still warming up and then fail the next call
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {

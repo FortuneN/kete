@@ -69,7 +69,7 @@ class AzureStorageQueueDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — poll Azurite for the message
+				// assert - poll Azurite for the message
 
 				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
 					var body = peekMessage("test-queue");

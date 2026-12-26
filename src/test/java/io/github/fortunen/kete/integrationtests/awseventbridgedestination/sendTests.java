@@ -29,7 +29,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read from SQS verification queue (EventBridge routes events there)
+		// assert - read from SQS verification queue (EventBridge routes events there)
 
 		var body = receiveVerificationMessage();
 		assertThat(body).contains("\"type\":\"LOGIN\"");
@@ -60,7 +60,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack SQS (plain HTTP) to verify
+		// assert - read directly from LocalStack SQS (plain HTTP) to verify
 
 		var body = receiveVerificationMessage();
 		assertThat(body).contains("\"type\":\"LOGIN\"");
@@ -91,7 +91,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack SQS (plain HTTP) to verify
+		// assert - read directly from LocalStack SQS (plain HTTP) to verify
 
 		var body = receiveVerificationMessage();
 		assertThat(body).contains("\"type\":\"LOGIN\"");

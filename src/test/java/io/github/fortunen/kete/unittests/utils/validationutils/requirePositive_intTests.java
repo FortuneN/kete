@@ -221,7 +221,7 @@ public class requirePositive_intTests {
 		// assert
 
 		assertThat(thrown)
-			.isInstanceOf(java.sql.SQLException.class)
+			.isInstanceOf(SQLException.class)
 			.hasMessage("negative value error");
 	}
 }
