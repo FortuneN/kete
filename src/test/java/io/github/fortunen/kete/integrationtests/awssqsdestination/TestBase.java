@@ -61,11 +61,15 @@ public class TestBase {
 		}
 	}
 
-	@SuppressWarnings("resource")
 	protected void startLocalStack() {
+		startLocalStack("sqs");
+	}
+
+	@SuppressWarnings("resource")
+	protected void startLocalStack(String services) {
 		localstack = new GenericContainer<>(DockerImageName.parse(LOCALSTACK_IMAGE))
 			.withExposedPorts(LOCALSTACK_PORT)
-			.withEnv("SERVICES", "sqs");
+			.withEnv("SERVICES", services);
 		localstack.start();
 		waitForLocalStackReady();
 		sqsClient = buildVerificationSqsClient();

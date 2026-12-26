@@ -16,10 +16,10 @@ import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsPro
 import software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.WebIdentityTokenFileCredentialsProvider;
 import software.amazon.awssdk.profiles.ProfileFile;
 import software.amazon.awssdk.regions.PartitionMetadata;
 import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.sts.auth.StsWebIdentityTokenFileCredentialsProvider;
 
 public final class AwsUtils {
 
@@ -133,7 +133,7 @@ public final class AwsUtils {
 			case "credentials-file-text" -> createProfileProviderFromText(config);
 			case "credentials-file-base64" -> createProfileProviderFromBase64(config);
 			case "default-credentials-chain" -> DefaultCredentialsProvider.builder().build();
-			case "web-identity-token" -> StsWebIdentityTokenFileCredentialsProvider.builder().build();
+			case "web-identity-token" -> WebIdentityTokenFileCredentialsProvider.create();
 			default -> throw new IllegalArgumentException("Unknown authentication-type: '" + authenticationType + "'. Valid values: access-key, environment-variables, instance-metadata, container-credentials, credentials-file-path, credentials-file-text, credentials-file-base64, default-credentials-chain, web-identity-token");
 		};
 	}
