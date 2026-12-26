@@ -195,6 +195,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `keycloak-admin-client` | _(managed)_ | Keycloak admin API for E2E tests |
 | `maven-invoker` | 3.3.0 | Programmatic Maven invocation |
 | `awaitility` | 4.4.1 | Async condition polling |
+| `system-stubs-core` | 2.1.8 | Environment variables for single unit tests |
 
 ---
 
