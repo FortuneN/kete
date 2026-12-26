@@ -62,7 +62,7 @@ This page provides a comprehensive cross-reference of message brokers and the de
     The WebSocket column indicates that the broker supports WebSocket as a **transport layer** for its native protocol (e.g., MQTT-over-WebSocket, AMQP-over-WebSocket). This does not mean you use `destination.kind=websocket` — you use the broker's protocol destination (e.g., `mqtt-5`, `amqp-1`) with the broker's WebSocket endpoint. The KETE `websocket` destination is for connecting to raw/custom WebSocket servers.
 
 !!! note "Native SDK Destinations"
-    The following destinations use vendor-specific SDKs and are not shown as columns in the protocol matrix above: `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub`, `aws-eventbridge`, `aws-sqs`, `aws-sns`, `aws-kinesis`, `gcp-cloud-tasks`, `grpc`, `signalr`, `soap`, `socketio`. See the [By Destination](#by-destination) section for details.
+    The following destinations use vendor-specific SDKs and are not shown as columns in the protocol matrix above: `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub`, `aws-eventbridge`, `aws-sqs`, `aws-sns`, `aws-kinesis`, `gcp-cloud-tasks`, `grpc`, `signalr`, `soap`, `socketio`. The PostgreSQL destinations `postgresql-notify` and `postgresql-pgmq` are not shown either. See the [By Destination](#by-destination) section for details.
 
 
 
@@ -266,6 +266,24 @@ Use `destination.kind=redis-pubsub` or `destination.kind=redis-stream`:
     Garnet supports Redis Pub/Sub but does **not** support Redis Streams (`XADD`). See [github.com/microsoft/garnet/issues/64](https://github.com/microsoft/garnet/issues/64).
 
 See: [Redis Pub/Sub Destination](redis-pubsub.md), [Redis Stream Destination](redis-stream.md)
+
+
+### PostgreSQL
+
+Use `destination.kind=postgresql-notify` or `destination.kind=postgresql-pgmq`:
+
+- **PostgreSQL** - `LISTEN` and `NOTIFY` are built in
+- **PostgreSQL with PGMQ** - Message queues in PostgreSQL; needs PGMQ 1.5 or later
+- **Amazon RDS / Aurora for PostgreSQL** - AWS-managed PostgreSQL
+- **Azure Database for PostgreSQL** - Azure-managed PostgreSQL
+- **Google Cloud SQL for PostgreSQL** - GCP-managed PostgreSQL
+- **Supabase** - Managed PostgreSQL; its Queues are built on PGMQ
+
+**Quickstarts available (LISTEN/NOTIFY):** [postgresql-notify-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-postgresql/)
+
+**Quickstarts available (PGMQ):** [postgresql-pgmq-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-postgresql/)
+
+See: [PostgreSQL LISTEN/NOTIFY Destination](postgresql-notify.md), [PostgreSQL PGMQ Destination](postgresql-pgmq.md)
 
 
 ### NATS-Compatible Systems
@@ -538,6 +556,12 @@ Azure Cache for Redis, Memorystore, Upstash)?
 │   └── No → Use redis-pubsub (fire-and-forget, lower latency)
 └── No → Continue...
 
+Do you want to use a PostgreSQL database?
+├── Yes → Do you need message persistence?
+│   ├── Yes → Use postgresql-pgmq (persistent, headers; needs PGMQ 1.5 or later)
+│   └── No → Use postgresql-notify (fire-and-forget, payloads below 8,000 bytes)
+└── No → Continue...
+
 Is your broker NATS Server or Synadia Cloud?
 ├── Yes → Do you need message persistence?
 │   ├── Yes → Use nats-jetstream (persistent, acknowledgments)
@@ -648,6 +672,8 @@ Is it a Socket.IO server?
 | `nats` | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | Fire-and-forget, ultra-low latency |
 | `redis-stream` | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | Persistent messaging, consumer groups |
 | `redis-pubsub` | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | Fire-and-forget, lowest latency |
+| `postgresql-pgmq` | ⭐⭐⭐ | ⭐⭐⭐⭐ | Persistent queues without a separate broker |
+| `postgresql-notify` | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | Fire-and-forget, no extension needed |
 | `amqp-0.9.1` | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | RabbitMQ workloads |
 | `amqp-1` | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | Enterprise messaging |
 | `mqtt-5` | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | IoT, lightweight clients |
@@ -738,6 +764,8 @@ All quickstarts are in the `quick-starts/` directory:
 | Redis Stream | Upstash | `redis-stream-upstash/` |
 | Redis Stream | Amazon ElastiCache | `redis-stream-amazon-elasticache/` |
 | Redis Stream | Google Memorystore | `redis-stream-google-memorystore/` |
+| PostgreSQL LISTEN/NOTIFY | PostgreSQL | `postgresql-notify-postgresql/` |
+| PostgreSQL PGMQ | PostgreSQL | `postgresql-pgmq-postgresql/` |
 | NATS | NATS Server | `nats-nats-server/` |
 | NATS JetStream | NATS Server | `nats-jetstream-nats-server/` |
 | NATS | Synadia Cloud | `nats-synadia-cloud/` |

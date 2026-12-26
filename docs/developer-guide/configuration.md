@@ -161,7 +161,7 @@ JSON serialization is used by default if no serializer is specified. `template`,
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| `kete.routes.<NAME>.destination.kind` | String | - | Destination kind (required): `kafka`, `amqp-0.9.1`, `amqp-1`, `mqtt-3`, `mqtt-5`, `http`, `websocket`, `nats`, `nats-jetstream`, `redis-pubsub`, `redis-stream`, `pulsar`, `stomp`, `zeromq`, `signalr`, `socketio`, `aws-sns`, `aws-sqs`, `aws-kinesis`, `aws-eventbridge`, `gcp-pubsub`, `gcp-cloud-tasks`, `azure-storage-queue`, `azure-webpubsub`, `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `grpc`, `soap` |
+| `kete.routes.<NAME>.destination.kind` | String | - | Destination kind (required): `kafka`, `amqp-0.9.1`, `amqp-1`, `mqtt-3`, `mqtt-5`, `http`, `websocket`, `nats`, `nats-jetstream`, `redis-pubsub`, `redis-stream`, `postgresql-notify`, `postgresql-pgmq`, `pulsar`, `stomp`, `zeromq`, `signalr`, `socketio`, `aws-sns`, `aws-sqs`, `aws-kinesis`, `aws-eventbridge`, `gcp-pubsub`, `gcp-cloud-tasks`, `azure-storage-queue`, `azure-webpubsub`, `azure-eventhubs`, `azure-servicebus`, `azure-eventgrid`, `grpc`, `soap` |
 | `kete.routes.<NAME>.destination.authentication-type` | String | - | Authentication method (allowed values are destination-specific) |
 | `kete.routes.<NAME>.destination.headers.<header>` | String | - | Custom header/property/attribute; `eventkind`, `eventtype`, `contenttype` are reserved and ignored |
 | `kete.routes.<NAME>.destination.content-encoding` | String | - | `gzip` or `deflate`; applied only by [some destinations](../user-guide/content-encodings/overview.md#supported-destinations) |
@@ -380,7 +380,7 @@ flowchart LR
     end
 ```
 
-`tls.enabled` defaults to `false` and `tls.version` to `TLS`. `tls.verify-hostname` defaults to `false`; it is read by AMQP 1.0, MQTT, NATS, Pulsar, Redis, SignalR, Socket.IO and STOMP, while the other destinations always verify the hostname. For Redis, `false` turns off certificate validation completely.
+`tls.enabled` defaults to `false` and `tls.version` to `TLS`. `tls.verify-hostname` defaults to `false`; it is read by AMQP 1.0, MQTT, NATS, PostgreSQL, Pulsar, Redis, SignalR, Socket.IO and STOMP, while the other destinations always verify the hostname. For Redis, `false` turns off certificate validation completely.
 
 ### Certificate Loader Kinds
 

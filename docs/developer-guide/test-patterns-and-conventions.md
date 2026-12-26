@@ -1372,8 +1372,9 @@ Each destination has **3 integration send tests** in a single `sendTests.java` f
 integrationtests/<destination>/
     TestBase.java        ← Container lifecycle, TLS/nginx helpers, configureDestination(), verification helpers
     sendTests.java       ← 3 tests: shouldSend_NonTls, shouldSend_Tls, shouldSend_mTls
-    isHealthyTests.java  ← Broker-outage resilience test (for 8 of the destinations with a connection probe:
-                            amqp091, mqtt3, mqtt5, nats, natsjetstream, pulsar, redispubsub, redisstream)
+    isHealthyTests.java  ← Broker-outage resilience test (for 10 of the destinations with a connection probe:
+                            amqp091, mqtt3, mqtt5, nats, natsjetstream, postgresqlnotify,
+                            postgresqlpgmq, pulsar, redispubsub, redisstream)
 ```
 
 **No other integration test files** without a reason of this kind. The additions so far: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; AWS SQS adds one with a web identity token (LocalStack's STS); Azure Event Grid, Storage Queue and Web PubSub add one with a service that accepts the event and never answers (`MockWebServer`); Socket.IO adds one with several routes to one server; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
@@ -1420,7 +1421,7 @@ Same as TLS, but `startNginxTlsProxy(tls, true)` enables `ssl_verify_client on` 
 
 #### TLS Test Pattern (Native Broker TLS)
 
-For brokers that natively support TLS (Redis, Kafka, MQTT, etc.), configure TLS directly on the broker container — no nginx needed:
+For brokers that natively support TLS (Redis, PostgreSQL, Kafka, MQTT, etc.), configure TLS directly on the broker container — no nginx needed:
 
 ```java
 @Test
@@ -1452,6 +1453,7 @@ If an official emulator or emulator image exists for a destination system, integ
 | GCP Pub/Sub | `google/cloud-sdk:emulators` | **No** — use Pub/Sub emulator |
 | HTTP Webhook | N/A (no emulator concept) | **Yes** — MockWebServer IS the target server |
 | Redis | `redis:7-alpine` (pinned tags, never `latest`) | **No** — use real broker |
+| PostgreSQL | `postgres:17-alpine` (`LISTEN`/`NOTIFY`), `ghcr.io/pgmq/pg18-pgmq:v1.13.2` (PGMQ) | **No** — use real server |
 | Kafka | `apache/kafka:3.8.0` | **No** — use real broker |
 | MQTT | `hivemq/hivemq-ce:2024.3` (integration), `eclipse-mosquitto:2.0` (E2E) | **No** — use real broker |
 
@@ -1488,6 +1490,7 @@ After sending a message, **verify delivery by reading it back** from the emulato
 | Azurite | `GET /{account}/{queue}/messages?peekonly=true` (SharedKey auth) |
 | GCP Pub/Sub emulator | `POST /v1/projects/{project}/subscriptions/{sub}:pull` |
 | Redis | `XRANGE` / `SUBSCRIBE` |
+| PostgreSQL | `LISTEN` / `pgmq.read` |
 | Kafka | Consumer poll |
 
 Do **NOT** rely on MockWebServer request recording to verify delivery. The test must prove the message actually arrived at and was accepted by the destination system.
@@ -1503,6 +1506,7 @@ Each destination has exactly **1 E2E test class** that verifies the full pipelin
 | Emulator + nginx TLS proxy | `integrationtests/gcppubsubdestination/` (GCP Pub/Sub emulator) |
 | Emulator + nginx TLS proxy | `integrationtests/gcpcloudtasksdestination/`, `integrationtests/grpcdestination/` |
 | Native TLS on broker | `integrationtests/redispubsubdestination/`, `integrationtests/redisstreamdestination/` (Redis with native TLS) |
+| Native TLS on server | `integrationtests/postgresqlnotifydestination/`, `integrationtests/postgresqlpgmqdestination/` (PostgreSQL with native TLS) |
 | MockWebServer (target IS the server) | `integrationtests/httpdestination/` |
 
 
