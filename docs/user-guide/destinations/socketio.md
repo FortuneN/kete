@@ -69,7 +69,7 @@ Stream Keycloak events to Socket.IO servers.
 ## Features
 
 - ✅ Event-based messaging with named events
-- ✅ Namespace support for multiplexing
+- ✅ Namespace support (see the note on [several routes to one server](#custom-headers))
 - ✅ TLS/SSL support with mutual TLS (mTLS)
 - ✅ OAuth 2.0 Client Credentials with token caching (external and internal modes)
 - ✅ Custom headers (sent as extra headers during handshake)
@@ -96,7 +96,7 @@ Stream Keycloak events to Socket.IO servers.
 |----------|---------|-------------|---------|
 | `destination.namespace` | _(none)_ | Socket.IO namespace to connect to | `/events` |
 | `destination.path` | `/socket.io/` | Socket.IO server path | `/custom-path/` |
-| `destination.timeout-seconds` | `20` | Connection timeout in seconds | `30` |
+| `destination.timeout-seconds` | `20` | Connection timeout in seconds. With `tls.enabled=true` it is also the read timeout of the HTTP requests; when WebSocket is not available and long polling is used, keep it above the ping interval of the server (usually 25 seconds), or idle connections break | `30` |
 | `destination.pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
 | `destination.pool.max-idle` | `10` | Maximum idle connections in pool | `20` |
 | `destination.pool.max-total` | `20` | Maximum total connections in pool | `50` |
@@ -110,9 +110,12 @@ kete.routes.socketio.destination.headers.Authorization=Bearer my-token
 kete.routes.socketio.destination.headers.X-Custom-Header=value
 ```
 
+!!! warning "Several routes to one server"
+    Routes to the same server (scheme, host and port) but different namespaces share one connection, and the settings of the route that connects first apply to it. The headers, `path`, access token and `tls.*` of the other routes are not used. Give all routes to one server the same settings.
+
 ### Message Body
 
-The event is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.
+With a JSON content type (the default) the event is sent as a JSON object, so the receiver gets an object and does not need to parse it. The body has to be one object: a [`template`](../serializers/template.md) that gives an array or a plain value makes the send fail. Every other content type is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.
 
 ### Dynamic Event Name (Templating)
 
@@ -128,7 +131,7 @@ kete.routes.socketio.destination.event-name=${realmLowerCase}-event
 # → master-event, myrealm-event
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
 
@@ -175,6 +178,9 @@ Use the current Keycloak instance as the OAuth server. Automatically registers a
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
+!!! warning "Before you use internal mode"
+    On Keycloak 26 the automatic registration does not work, so you have to create the client yourself, see [HTTP → Internal Mode](http.md#internal-mode). Exclude the `CLIENT_LOGIN*` events from the route, see [Token From the Same Keycloak](http.md#token-from-the-same-keycloak).
+
 ```bash
 kete.routes.socketio.destination.oauth.enabled=true
 kete.routes.socketio.destination.oauth.mode=internal
@@ -187,7 +193,8 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS — required for `tls.*` stores to be applied (otherwise the JVM default trust store is used) |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` settings below. The URL decides whether TLS is used: `https://` with TLS, `http://` without, whatever this is set to. When `false`, an `https://` URL uses the JVM's default trust store |
+| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. Only read when `tls.enabled=true`; set it to `true` then, because the check is on without `tls.enabled` and off with it |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 

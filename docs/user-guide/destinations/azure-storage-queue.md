@@ -76,11 +76,17 @@ Stream Keycloak events to Azure Storage Queue.
 | `destination.authentication-type` | _(empty)_ | Authentication method: `connection-string`, `managed-identity`, `default-azure-credential` | `managed-identity` |
 | `destination.managed-identity-client-id` | _(empty)_ | Client ID for user-assigned managed identity | `your-client-id` |
 | `destination.message-ttl` | `0` | Message TTL in seconds (`0` = Azure default 7 days, `-1` = no expiry) | `3600` |
-| `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting and for each read or write. It does not limit the wait for an answer from a service that accepts the request and then stays silent: there the Azure SDK's own limit of 60 seconds applies. The SDK tries up to four times before the send fails, and only then KETE's [retry](../retry.md) starts. When `message-ttl` is set, this value limits the whole send instead | `30` |
 | `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
 | `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
 
 The message body is text. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) and `content-encoding` therefore need `content-transfer-encoding=base64`; without it the body is corrupted.
+
+The Azure SDK always stores the message text as Base64, which is also what Azure Functions expect. With `content-transfer-encoding=base64` the body is therefore encoded twice, and the consumer has to decode it twice.
+
+### Start-Up Check
+
+At start-up KETE only checks that the service can be reached. A wrong key, a missing role or a missing queue is not noticed there; it shows up as a failed send in the Keycloak log with the first event. KETE does not create queues.
 
 ### Dynamic Queue Name (Templating)
 
@@ -96,9 +102,11 @@ kete.routes.asq.destination.queue=keycloak-${eventTypeKebabCase}
 
 Azure queue names allow only lowercase letters, digits and hyphens, so use the kebab-case variables: `${eventTypeLowerCase}` gives names with an underscore, such as `keycloak-login_error`, which Azure rejects.
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
+
+Set either the key or connection string, or an `authentication-type` for a managed identity. Both together stop the route from starting.
 
 Authentication can be configured via `connection-string` (default) or via `authentication-type` for managed identity scenarios.
 
@@ -210,11 +218,11 @@ kete.routes.local.destination.queue=keycloak-events
 kete.routes.env.destination.kind=azure-storage-queue
 kete.routes.env.realm-matchers.realm=list:master
 kete.routes.env.event-matchers.filter=glob:*
-kete.routes.env.destination.connection-string=${AZURE_STORAGE_CONNECTION_STRING}
+kete.routes.env.destination.connection-string=${env:AZURE_STORAGE_CONNECTION_STRING}
 kete.routes.env.destination.queue=keycloak-events
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:AZURE_STORAGE_CONNECTION_STRING}` makes KETE read the value from the environment variable `AZURE_STORAGE_CONNECTION_STRING`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${AZURE_STORAGE_CONNECTION_STRING}`; Docker Compose or a shell does that.
 
 
 

@@ -85,9 +85,13 @@ Stream Keycloak events to Azure Web PubSub.
 | `destination.authentication-type` | _(empty)_ | Authentication method: `connection-string`, `managed-identity`, or `default-azure-credential` | `managed-identity` |
 | `destination.managed-identity-client-id` | _(empty)_ | Client ID for user-assigned managed identity (only for `managed-identity` auth) | `12345678-...` |
 | `destination.group` | _(empty)_ | Group to send messages to — if empty, sends to all clients (supports templating) | `admin-events` |
-| `destination.timeout-seconds` | `10` | HTTP request timeout in seconds | `30` |
-| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
-| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting and for each read or write. It does not limit the wait for an answer from a service that accepts the request and then stays silent: there the Azure SDK's own limit of 60 seconds applies. The SDK tries up to four times before the send fails, and only then KETE's [retry](../retry.md) starts | `30` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). The clients receive a binary message | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md). With the `json` serializer the message is still announced as JSON although Base64 text is not valid JSON, so use it only with a text serializer such as `xml` or `template` | `base64` |
+
+### Start-Up Check
+
+At start-up KETE only checks that the service can be reached. A wrong key, a missing role or a missing permission is not noticed there; it shows up as a failed send in the Keycloak log with the first event. A hub does not have to be created first.
 
 ### Dynamic Hub / Group (Templating)
 
@@ -101,7 +105,7 @@ kete.routes.wps.destination.hub=keycloak_events_${realmLowerCase}
 kete.routes.wps.destination.group=${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
 
@@ -166,7 +170,7 @@ kete.routes.prod.destination.timeout-seconds=30
 ```bash
 kete.routes.admin.destination.kind=azure-webpubsub
 kete.routes.admin.realm-matchers.realm=list:master
-# admin event types are RESOURCETYPE_OPERATIONTYPE; this also matches the user events CLIENT_UPDATE and CLIENT_DELETE
+# admin event types are RESOURCETYPE_OPERATIONTYPE; this also matches the user events CLIENT_UPDATE, CLIENT_DELETE and CUSTOM_REQUIRED_ACTION
 kete.routes.admin.event-matchers.filter=regex:.+_(CREATE|UPDATE|DELETE|ACTION)
 kete.routes.admin.destination.connection-string=Endpoint=https://my-webpubsub.webpubsub.azure.com;AccessKey=your-key;Version=1.0;
 kete.routes.admin.destination.hub=keycloak_events
@@ -190,11 +194,11 @@ kete.routes.mi.destination.hub=keycloak_events
 kete.routes.env.destination.kind=azure-webpubsub
 kete.routes.env.realm-matchers.realm=list:master
 kete.routes.env.event-matchers.filter=glob:*
-kete.routes.env.destination.connection-string=${AZURE_WEBPUBSUB_CONNECTION_STRING}
+kete.routes.env.destination.connection-string=${env:AZURE_WEBPUBSUB_CONNECTION_STRING}
 kete.routes.env.destination.hub=keycloak_events
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:AZURE_WEBPUBSUB_CONNECTION_STRING}` makes KETE read the value from the environment variable `AZURE_WEBPUBSUB_CONNECTION_STRING`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${AZURE_WEBPUBSUB_CONNECTION_STRING}`; Docker Compose or a shell does that.
 
 
 

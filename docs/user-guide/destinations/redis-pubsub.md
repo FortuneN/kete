@@ -17,7 +17,7 @@ Stream Keycloak events to Redis using Pub/Sub messaging.
 | **Valkey** | Linux Foundation Redis fork, 100% compatible |
 | **Redis Stack** | Redis with additional modules |
 | **Amazon ElastiCache** | AWS-managed Redis/Valkey |
-| **Azure Cache for Redis** | Azure-managed Redis |
+| **Azure Cache for Redis** | Azure-managed Redis; closed to new customers since April 2026 and retired on September 30, 2028. [Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/overview) is the successor |
 | **Google Cloud Memorystore** | GCP-managed Redis/Valkey |
 | **Upstash** | Serverless Redis |
 | **Dragonfly** | Redis-compatible, multi-threaded |
@@ -110,7 +110,7 @@ kete.routes.redis.destination.channel=keycloak-${realmLowerCase}-events
 kete.routes.redis.destination.channel=keycloak-${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Optional Properties
 
@@ -119,14 +119,14 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `port` | `6379` (TCP) / `6380` (TLS) | Redis server port | `6380` |
 | `database` | `0` | Redis database number (ignored in `cluster` mode) | `1` |
 | `username` | `""` | Redis username (Redis 6+) | `default` |
-| `password` | `""` | Redis password | `secret123` |
+| `password` | `""` | Redis password. In `sentinel` mode it goes to the Redis servers only; Sentinels that need a password themselves are not supported | `secret123` |
 | `mode` | `standalone` | Connection mode: `standalone`, `sentinel`, or `cluster` | `sentinel` |
 | `sentinel-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `sentinel` mode) | `sentinel1:26379,sentinel2:26379` |
 | `sentinel-master-id` | _(empty)_ | Sentinel master name (required for `sentinel` mode) | `mymaster` |
 | `cluster-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `cluster` mode) | `node1:6379,node2:6379,node3:6379` |
 | `client-name` | `kete` | Client name for connection | `keycloak-events` |
 | `connection-timeout-seconds` | `10` | TCP connect timeout in seconds (`0` keeps the Lettuce default of 10 seconds) | `30` |
-| `command-timeout-seconds` | `10` | Command timeout in seconds (always applied; bounds each send when a connection dies mid-command) | `30` |
+| `command-timeout-seconds` | `10` | Command timeout in seconds (always applied; bounds each send when a connection dies mid-command; `0` means no limit) | `30` |
 
 ### Message Body
 

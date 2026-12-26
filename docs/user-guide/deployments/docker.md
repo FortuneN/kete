@@ -146,6 +146,12 @@ For production, use `start` instead of `start-dev`. Keycloak then needs an HTTPS
 
 
 
+## Certificate and Credential Files
+
+A path such as `kete.routes.<name>.destination.tls.trust-store.loader.path=/certs/ca.pem` is a path inside the container. Mount the file or build it into your image, or pass its content as a setting; see [Where the Files Come From](../certificate-loaders/overview.md#where-the-files-come-from).
+
+
+
 ## Upgrades
 
 To upgrade KETE:

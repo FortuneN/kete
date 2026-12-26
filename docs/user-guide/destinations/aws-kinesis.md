@@ -88,7 +88,7 @@ Stream Keycloak events to Amazon Kinesis Data Streams.
 | `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline, with real line breaks | See [Credentials File](aws-eventbridge.md#credentials-file) |
 | `destination.credentials-file-base64` | _(empty)_ | Base64-encoded AWS credentials file | `W2RlZmF1bHRd...` |
 | `destination.credentials-profile` | _(`AWS_PROFILE` env var, else the SDK default profile)_ | Profile name within credentials file | `production` |
-| `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting, for each request and for the whole call. Within it the AWS SDK repeats a failed request on its own, before KETE's [retry](../retry.md) | `30` |
 
 ### Dynamic Stream Name (Templating)
 
@@ -106,13 +106,13 @@ The `partition-key` property supports template variables for shard distribution:
 kete.routes.kinesis.destination.partition-key=${realmLowerCase}-${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
 
 Authentication is selected with `destination.authentication-type`; when it is not set, requests are sent with **anonymous** credentials (suitable only for emulators such as LocalStack). Use `default-credentials-chain` for the AWS SDK provider chain (environment, profile, instance/container roles). See [AWS EventBridge Authentication](aws-eventbridge.md#authentication) for the full list of authentication methods — they are identical across all AWS destinations.
 
-At start-up KETE lists the streams, so the identity needs `kinesis:ListStreams` as well as `kinesis:PutRecord`.
+At start-up and for every new pooled connection KETE lists the streams, so the identity needs `kinesis:ListStreams` as well as `kinesis:PutRecord`. The list is not compared with `stream`: a wrong name shows only when an event is sent.
 
 ### TLS Properties
 

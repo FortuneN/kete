@@ -4,6 +4,11 @@
 
 This provider implements **transaction-aware event processing**. Events are only published after Keycloak transactions commit successfully. Events are discarded if a transaction rolls back.
 
+!!! note "Error events are the exception"
+    Keycloak reports a failure, such as `LOGIN_ERROR`, in a transaction of its own, so that it is not lost when the request itself is rolled back. KETE therefore sends error events even if the surrounding transaction rolls back.
+
+This keeps events of rolled-back operations away from other systems. It is not a guarantee in the other direction: delivery is best-effort, and an event that cannot be delivered is dropped after the route's retries (see [Delivery Semantics](../user-guide/routes.md#delivery-semantics)).
+
 ## Implementation
 
 ### EventListenerTransaction Pattern
@@ -97,7 +102,7 @@ public class Provider implements EventListenerProvider {
 4. Transaction rolls back
 5.  Profile update event NOT published
 6.  Avatar upload event NOT published
-7. External systems stay consistent with database
+7. External systems do not hear of a change that never happened
 ```
 
 ## Testing Transaction Behavior

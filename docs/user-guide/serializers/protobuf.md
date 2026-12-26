@@ -84,6 +84,8 @@ message AuthDetails {
 
 Unset fields use proto3 defaults — empty string for `string`, `0` for `int64`, empty for `map`. There is no distinction between "not set" and "default value" in proto3.
 
+The schema has the fields that all supported Keycloak versions share. The admin event fields `details` (Keycloak 26.0 and later) and `resourceId` (26.4 and later) are not included; use the [JSON](json.md) serializer if you need them.
+
 ## Decoding Example (Python)
 
 ```python

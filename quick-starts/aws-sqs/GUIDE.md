@@ -25,6 +25,12 @@ aws sqs create-queue \
   --attributes FifoQueue=true,ContentBasedDeduplication=true
 ```
 
+A FIFO queue needs a message group. Add this line to the `environment` of [docker-compose.yml](docker-compose.yml), and use `keycloak-events.fifo` as the queue name:
+
+```yaml
+kete.routes.quick-start.destination.message-group-id: keycloak
+```
+
 ### 2. Create an IAM User (or Use Existing Credentials)
 
 ```bash

@@ -11,7 +11,7 @@ These systems provide JMS client libraries that can be integrated with minimal e
 !!! tip "Why These Are Easy Wins"
     The current `Amqp1Destination` code is JMS, apart from `isHealthy()`. Adding these would only require:
     
-    1. A new `*DestinationConfig` class with the system-specific `ConnectionFactory`
+    1. A new `*DestinationConfig` class with the system-specific `ConnectionFactory`, and a small `Destination` class of its own that uses it
     2. Adding the client library dependency to `pom.xml` (with shade relocation)
     3. Documentation and quick-start examples
 
@@ -36,8 +36,8 @@ kete.routes.ibm.destination.password=secret
 
 **ConnectionFactory:**
 ```java
-import com.ibm.mq.jms.MQConnectionFactory;
-import com.ibm.msg.client.wmq.WMQConstants;
+import com.ibm.mq.jakarta.jms.MQConnectionFactory;
+import com.ibm.msg.client.jakarta.wmq.WMQConstants;
 
 var factory = new MQConnectionFactory();
 factory.setHostName(host);
@@ -49,7 +49,7 @@ connectionFactory = factory;
 ```
 
 **Dependencies Required:**
-- `com.ibm.mq:com.ibm.mq.allclient`
+- `com.ibm.mq:com.ibm.mq.jakarta.client` (the variant for `jakarta.jms`; `com.ibm.mq.allclient` uses the older `javax.jms`)
 
 ---
 

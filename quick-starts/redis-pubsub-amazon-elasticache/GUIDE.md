@@ -77,8 +77,8 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Connect to your Redis cluster and subscribe:
+3. Connect to your Redis cluster and subscribe as shown below, and leave it running. Redis Pub/Sub does not keep messages for a client that subscribes later
+4. Perform actions (create users, login, etc.)
 
 ```bash
 redis-cli -h <endpoint> -p 6379 --tls -a <auth-token>

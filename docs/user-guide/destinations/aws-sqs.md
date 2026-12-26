@@ -81,7 +81,7 @@ Stream Keycloak events to Amazon Simple Queue Service (SQS).
 | Property | Default | Description | Example |
 |----------|---------|-------------|---------|
 | `destination.region` | _(from env)_ | AWS region (falls back to `AWS_REGION` / `AWS_DEFAULT_REGION`) | `us-east-1` |
-| `destination.account-id` | _(required for real AWS; `000000000000` when `endpoint-url` is set)_ | AWS account ID used to build the queue URL | `123456789012` |
+| `destination.account-id` | _(required for real AWS; `000000000000` when `endpoint-url` is set)_ | AWS account ID used to build the queue URL. Set it for a VPC endpoint too: the default fits emulators only | `123456789012` |
 | `destination.endpoint-url` | _(empty)_ | Custom endpoint URL (for LocalStack or VPC endpoints) | `http://localstack:4566` |
 | `destination.authentication-type` | _(empty)_ | Authentication type (see [EventBridge Authentication](aws-eventbridge.md#authentication)) | `access-key` |
 | `destination.access-key-id` | _(empty)_ | AWS access key ID (required when `authentication-type=access-key`) | `AKIAIOSFODNN7EXAMPLE` |
@@ -90,9 +90,9 @@ Stream Keycloak events to Amazon Simple Queue Service (SQS).
 | `destination.credentials-file-text` | _(empty)_ | AWS credentials file content inline, with real line breaks | See [Credentials File](aws-eventbridge.md#credentials-file) |
 | `destination.credentials-file-base64` | _(empty)_ | Base64-encoded AWS credentials file | `W2RlZmF1bHRd...` |
 | `destination.credentials-profile` | _(`AWS_PROFILE` env var, else the SDK default profile)_ | Profile name within credentials file | `production` |
-| `destination.timeout-seconds` | `10` | HTTP connect and request timeout in seconds | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting, for each request and for the whole call. Within it the AWS SDK repeats a failed request on its own, before KETE's [retry](../retry.md) | `30` |
 | `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). Needs `content-transfer-encoding=base64`: the body is sent as text, which would corrupt compressed bytes. | `gzip` |
-| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md). No attribute tells the receiver about either encoding; add one under `headers.*` if it needs to know | `base64` |
 | `destination.message-group-id` | _(empty)_ | Message group ID (supports templating; required for `.fifo` queues, rejected for non-FIFO queues) | `keycloak` |
 | `destination.message-deduplication-id` | _(empty)_ | Message deduplication ID for `.fifo` queues (supports templating). Usually left empty, see [FIFO Deduplication](#fifo-deduplication) | _(empty)_ |
 
@@ -104,7 +104,7 @@ The `queue` property supports template variables:
 kete.routes.sqs.destination.queue=keycloak-events-${realmLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Custom Attributes
 
@@ -130,6 +130,10 @@ Both `attributes.*` and `headers.*` entries are sent as SQS message attributes. 
 
 The message body is text. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) and `content-encoding` therefore need `content-transfer-encoding=base64`; without it the body is corrupted.
 
+### FIFO Order
+
+KETE sends the events of a route at the same time, so a `.fifo` queue keeps the order in which the events reach AWS, not the order in which they happened. See [Delivery Semantics](../routes.md#delivery-semantics).
+
 ### FIFO Deduplication
 
 AWS accepts but does not deliver a message whose deduplication ID it has seen in the last 5 minutes. No template variable is unique per event, so an ID such as `${eventTypeLowerCase}` would drop every `LOGIN` after the first one. Leave `message-deduplication-id` empty and turn on content-based deduplication on the queue.
@@ -138,7 +142,7 @@ AWS accepts but does not deliver a message whose deduplication ID it has seen in
 
 Authentication is selected with `destination.authentication-type`; when it is not set, requests are sent with **anonymous** credentials (suitable only for emulators such as LocalStack). Use `default-credentials-chain` for the AWS SDK provider chain (environment, profile, instance/container roles). See [AWS EventBridge Authentication](aws-eventbridge.md#authentication) for the full list of authentication methods — they are identical across all AWS destinations.
 
-At start-up KETE lists the queues, so the identity needs `sqs:ListQueues` as well as `sqs:SendMessage`.
+At start-up and for every new pooled connection KETE lists the queues, so the identity needs `sqs:ListQueues` as well as `sqs:SendMessage`. The list is not compared with `queue`: a wrong name shows only when an event is sent.
 
 ### TLS Properties
 

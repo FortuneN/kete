@@ -70,7 +70,7 @@ This destination uses AMQP 0.9.1 (RabbitMQ's native protocol). For AMQP 1 broker
 - TLS/SSL support with mutual TLS (mTLS)
 - Persistent and non-persistent delivery modes
 - Message priority and TTL configuration
-- Automatic reconnection and topology recovery
+- Automatic reconnection
 - Custom headers on messages
 - Virtual host support
 - Dynamic exchange and routing key (templating)
@@ -85,6 +85,9 @@ This destination uses AMQP 0.9.1 (RabbitMQ's native protocol). For AMQP 1 broker
 |----------|-------------|---------|
 | `host` | RabbitMQ server hostname | `rabbitmq.example.com` |
 | `exchange` | Exchange name (supports templating) | `keycloak-${realmLowerCase}` |
+
+!!! warning "Exchange, queue and binding must exist"
+    KETE creates none of them. When the exchange is missing, the send fails. When no queue is bound for the routing key, the broker drops the event but still confirms it, so KETE counts it as delivered. An [alternate exchange](https://www.rabbitmq.com/docs/ae) catches such events.
 
 ### Optional Properties
 
@@ -106,7 +109,7 @@ This destination uses AMQP 0.9.1 (RabbitMQ's native protocol). For AMQP 1 broker
 | `requested-heartbeat-seconds` | Heartbeat interval in seconds | `30` | `60` |
 | `automatic-recovery-enabled` | Enable automatic connection recovery | `true` | `false` |
 | `network-recovery-interval-seconds` | Network recovery interval in seconds | `5` | `10` |
-| `topology-recovery-enabled` | Enable topology recovery | Same as `automatic-recovery-enabled` | `true` |
+| `topology-recovery-enabled` | Topology recovery of the RabbitMQ client. It has no effect, because KETE declares no exchanges, queues or bindings | Same as `automatic-recovery-enabled` | `true` |
 | `pool.min-idle` | Minimum idle connections in pool | `1` | `5` |
 | `pool.max-idle` | Maximum idle connections in pool | `10` | `20` |
 | `pool.max-total` | Maximum total connections in pool | `20` | `50` |
@@ -127,7 +130,7 @@ kete.routes.rabbitmq.destination.exchange=keycloak-events
 kete.routes.rabbitmq.destination.routing-key=${realmLowerCase}.${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Custom Headers
 
@@ -351,7 +354,7 @@ kete.routes.auth-events.destination.host=rabbitmq
 kete.routes.auth-events.destination.exchange=auth-events
 kete.routes.auth-events.destination.routing-key=auth
 
-# Admin events (RESOURCETYPE_OPERATIONTYPE); this also matches the user events CLIENT_UPDATE and CLIENT_DELETE
+# Admin events (RESOURCETYPE_OPERATIONTYPE); this also matches the user events CLIENT_UPDATE, CLIENT_DELETE and CUSTOM_REQUIRED_ACTION
 kete.routes.example-admin.destination.kind=amqp-0.9.1
 kete.routes.example-admin.realm-matchers.realm=list:master
 kete.routes.example-admin.event-matchers.filter=regex:.+_(CREATE|UPDATE|DELETE|ACTION)

@@ -57,3 +57,9 @@ Nested objects are flattened with dot notation:
 - `authDetails.realmId` instead of nested structure
 
 
+
+## Character Encoding
+
+The output uses the traditional encoding of Java properties files, ISO-8859-1, not UTF-8: `ë` is one byte, and characters above U+00FF are written as `\uXXXX`. Java's `Properties.load(InputStream)` reads it correctly. Destinations that send text, such as WebSocket, SignalR, Socket.IO or Azure Storage Queue, replace characters such as `ë` with `�`. Use another serializer there when names can contain them.
+
+

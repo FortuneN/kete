@@ -80,7 +80,7 @@ Stream Keycloak events to Google Cloud Pub/Sub.
 - Three credential loading methods (file path, inline text, Base64)
 - Emulator support for local development and testing
 - Topic templating with variables
-- Message ordering key support
+- Message ordering key support (see [Ordering](#ordering))
 - Event metadata sent as Pub/Sub message attributes
 - Custom user-defined Pub/Sub message attributes
 - TLS/mTLS support
@@ -121,7 +121,11 @@ kete.routes.pubsub.destination.topic=keycloak-${eventTypeLowerCase}
 kete.routes.pubsub.destination.ordering-key=${realmLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
+
+### Ordering
+
+With an `ordering-key`, Pub/Sub delivers messages in the order in which it received them. KETE sends the events of a route at the same time, so this is not always the order in which they happened. See [Delivery Semantics](../routes.md#delivery-semantics).
 
 ### Message Attributes
 
@@ -169,6 +173,10 @@ The three `credentials-file-*` properties are mutually exclusive, and none of th
 2. The auth library signs a JWT (RS256) and exchanges it at Google's token endpoint for an OAuth 2.0 access token
 3. The auth library caches and automatically refreshes the access token
 4. KETE attaches the access token as a `Bearer` token to every Pub/Sub API request
+
+#### Start-Up Check
+
+At start-up and for every new pooled connection KETE looks up the topic (`pubsub.topics.get`), or lists the topics when `topic` is a template (`pubsub.topics.list`). A topic that does not exist fails route initialization. A missing permission for the lookup does not: an identity that may only publish works, but wrong permissions then show only when an event is sent.
 
 ### TLS Properties
 
@@ -244,10 +252,10 @@ kete.routes.k8s.event-matchers.filter=glob:*
 kete.routes.k8s.destination.project=my-gcp-project
 kete.routes.k8s.destination.topic=keycloak-events
 kete.routes.k8s.destination.authentication-type=service-account-file-base64
-kete.routes.k8s.destination.credentials-file-base64=${GCP_SA_KEY_BASE64}
+kete.routes.k8s.destination.credentials-file-base64=${env:GCP_SA_KEY_BASE64}
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:GCP_SA_KEY_BASE64}` makes KETE read the value from the environment variable `GCP_SA_KEY_BASE64`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${GCP_SA_KEY_BASE64}`; Docker Compose or a shell does that.
 
 
 

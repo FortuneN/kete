@@ -91,7 +91,7 @@ XREVRANGE keycloak-events + - COUNT 10
 | Connection refused | Ensure you're in the same VPC |
 | Authentication failed | Verify AUTH string |
 | Network unreachable | Memorystore is VPC-only — use VPN or Compute Engine |
-| Streams not supported | Use Redis version 6.2 or higher |
+| Streams not supported | Use Redis version 5.0 or higher |
 
 ## Cleanup
 

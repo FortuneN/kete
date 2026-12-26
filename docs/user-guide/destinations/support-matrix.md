@@ -7,9 +7,9 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | Broker | AMQP 0.9.1 | AMQP 1.0 | MQTT 3 | MQTT 5 | STOMP | Kafka | Redis | NATS | Pulsar | HTTP | WebSocket | ZeroMQ | GCP Pub/Sub |
 |--------|:----------:|:--------:|:------:|:------:|:-----:|:-----:|:-----:|:----:|:------:|:----:|:---------:|:------:|:-----------:|
 | **RabbitMQ** | ✅ | ✅ 4.0+ | ✅ Plugin | ✅ Plugin | ✅ Plugin | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ Plugin | ❌ | ❌ |
-| **CloudAMQP** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Amazon MQ for RabbitMQ** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **LavinMQ** | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **CloudAMQP** | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **Amazon MQ for RabbitMQ** | ✅ | ✅ 4.2+ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **LavinMQ** | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **Redis** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Valkey** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Dragonfly** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -22,7 +22,7 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | **ActiveMQ Artemis** | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **ActiveMQ Classic** | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Amazon MQ for ActiveMQ** | ❌ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **Eclipse Mosquitto** | ❌ | ❌ | ✅ | ✅ 2.0+ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
+| **Eclipse Mosquitto** | ❌ | ❌ | ✅ | ✅ 1.6+ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **HiveMQ** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **HiveMQ Cloud** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
 | **EMQX** | ❌ | ❌ | ✅ | ✅ | ✅ Gateway | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ |
@@ -37,8 +37,8 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | **StreamNative Cloud** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **DataStax Astra Streaming** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | **DataStax Luna Streaming** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
-| **Azure Service Bus** | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
-| **Azure Event Hubs** | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
+| **Azure Service Bus** | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| **Azure Event Hubs** | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Azure Event Grid** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Google Cloud Pub/Sub** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
 | **Apache Kafka** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
@@ -51,7 +51,7 @@ This page provides a comprehensive cross-reference of message brokers and the de
 | **Instaclustr** | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Solace PubSub+** | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Apache RocketMQ** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **AWS IoT Core** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
+| **AWS IoT Core** | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ | ❌ | ❌ |
 | **Azure IoT Hub** | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ |
 | **Any ZeroMQ peer** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ |
 
@@ -147,12 +147,15 @@ Use `destination.kind=amqp-1`:
 
 - **Apache ActiveMQ Artemis** - Primary target
 - **RabbitMQ 4.0+** - Native AMQP 1.0 support
+- **CloudAMQP** - Managed RabbitMQ (RabbitMQ plans)
+- **Amazon MQ for RabbitMQ 4.2+** - AWS managed
 - **Azure Service Bus** - TLS required
 - **Azure Event Hubs** - Event streaming
 - **Apache Qpid** - Reference implementation
 - **ActiveMQ Classic** - Native
-- **Amazon MQ** - Managed ActiveMQ
+- **Amazon MQ for ActiveMQ** - Managed ActiveMQ
 - **Solace PubSub+** - Multi-protocol
+- **IBM MQ** - Via its AMQP channel
 
 **Quickstarts available:** [amqp-1-activemq](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-activemq/), [amqp-1-azure-event-hubs](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-azure-event-hubs/), [amqp-1-azure-event-hubs-emulator](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-azure-event-hubs-emulator/), [amqp-1-azure-service-bus](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-azure-service-bus/), [amqp-1-azure-service-bus-emulator](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-azure-service-bus-emulator/), [amqp-1-qpid](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-qpid/), [amqp-1-rabbitmq](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-rabbitmq/), [amqp-1-amazon-mq](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-amazon-mq/), [amqp-1-solace](https://github.com/FortuneN/kete/tree/release/quick-starts/amqp-1-solace/)
 
@@ -169,6 +172,8 @@ Use `destination.kind=mqtt-3`:
 - **VerneMQ** - Distributed
 - **NanoMQ** - Lightweight
 - **RabbitMQ** - Via plugin
+- **LavinMQ** - Lightweight, QoS 0 and 1
+- **CloudAMQP** - Managed RabbitMQ
 - **ActiveMQ Artemis** - Multi-protocol broker
 - **ActiveMQ Classic** - Native
 - **Azure Event Grid** - MQTT Broker feature
@@ -188,11 +193,12 @@ Use `destination.kind=mqtt-5`:
 
 - **HiveMQ** - Full MQTT 5
 - **EMQX** - Full MQTT 5
-- **Eclipse Mosquitto 2.0+** - MQTT 5 since v2.0
+- **Eclipse Mosquitto 1.6+** - MQTT 5 since v1.6
 - **VerneMQ** - Full MQTT 5
 - **NanoMQ** - Lightweight
 - **RabbitMQ** - Via plugin (3.13+)
-- **ActiveMQ Artemis** - Multi-protocol broker (v2.28+)
+- **ActiveMQ Artemis** - Multi-protocol broker (v2.21+)
+- **AWS IoT Core** - Managed
 - **Azure Event Grid** - MQTT Broker
 - **Solace PubSub+** - Native
 
@@ -208,8 +214,9 @@ Use `destination.kind=stomp`:
 - **ActiveMQ Classic** - Native, widely deployed
 - **ActiveMQ Artemis** - Native
 - **RabbitMQ** - Via plugin
+- **CloudAMQP** - Managed RabbitMQ (RabbitMQ plans)
 - **EMQX** - Via gateway
-- **Amazon MQ** - Managed ActiveMQ
+- **Amazon MQ for ActiveMQ** - Managed ActiveMQ
 - **TIBCO EMS** - Native
 
 **Quickstarts available:** [stomp-activemq](https://github.com/FortuneN/kete/tree/release/quick-starts/stomp-activemq/), [stomp-artemis](https://github.com/FortuneN/kete/tree/release/quick-starts/stomp-artemis/), [stomp-rabbitmq](https://github.com/FortuneN/kete/tree/release/quick-starts/stomp-rabbitmq/), [stomp-emqx](https://github.com/FortuneN/kete/tree/release/quick-starts/stomp-emqx/), [stomp-amazon-mq](https://github.com/FortuneN/kete/tree/release/quick-starts/stomp-amazon-mq/)
@@ -247,7 +254,7 @@ Use `destination.kind=redis-pubsub` or `destination.kind=redis-stream`:
 - **KeyDB** - Redis-compatible, multi-threaded
 - **Microsoft Garnet** - Redis-compatible, .NET-based (Pub/Sub only, no Streams)
 - **Amazon ElastiCache** - AWS-managed Redis
-- **Azure Cache for Redis** - Azure-managed Redis
+- **Azure Cache for Redis** - Azure-managed Redis. New customers have not been able to create one since April 2026, and Microsoft retires it on September 30, 2028; [Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/overview) is the successor
 - **Google Cloud Memorystore** - GCP-managed Redis
 - **Upstash** - Serverless Redis
 
@@ -480,8 +487,8 @@ See: [WebSocket Destination](websocket.md)
 
 Use `destination.kind=signalr`:
 
-- **ASP.NET Core SignalR** — Self-hosted SignalR hubs
-- **Azure SignalR Service** — Managed real-time messaging
+- **ASP.NET Core SignalR** — [Built-in hub](signalr.md#built-in-hub) in your own application
+- **Azure SignalR Service** — Managed, in [Default or Serverless mode](signalr.md#azure-signalr-service)
 
 **Quickstarts available:** [signalr](https://github.com/FortuneN/kete/tree/release/quick-starts/signalr/)
 
@@ -516,17 +523,18 @@ See: [Socket.IO Destination](socketio.md)
 ### Decision Guide
 
 ```
-Is your broker RabbitMQ or LavinMQ?
+Is your broker RabbitMQ, LavinMQ, CloudAMQP or Amazon MQ for RabbitMQ?
 ├── Yes → Use amqp-0.9.1 (native protocol, best performance)
 └── No → Continue...
 
-Is your broker Kafka, Redpanda, or Event Hubs (Kafka mode)?
+Is your broker Kafka or Kafka-compatible (Redpanda, Confluent, MSK, Aiven, WarpStream)?
 ├── Yes → Use kafka
 └── No → Continue...
 
-Is your broker Redis, ElastiCache, Azure Cache for Redis, Dragonfly, KeyDB, or Upstash?
+Is your broker Redis or Redis-compatible (Valkey, Dragonfly, KeyDB, Garnet, ElastiCache,
+Azure Cache for Redis, Memorystore, Upstash)?
 ├── Yes → Do you need message persistence?
-│   ├── Yes → Use redis-stream (persistent, consumer groups, headers)
+│   ├── Yes → Use redis-stream (persistent, consumer groups, headers; not Garnet)
 │   └── No → Use redis-pubsub (fire-and-forget, lower latency)
 └── No → Continue...
 
@@ -540,17 +548,18 @@ Is your broker Apache Pulsar, StreamNative, or DataStax?
 ├── Yes → Use pulsar
 └── No → Continue...
 
-Is your broker ActiveMQ Artemis, Azure Service Bus, or Qpid?
+Is your broker ActiveMQ Artemis, Qpid, Solace PubSub+ or IBM MQ?
 ├── Yes → Use amqp-1
 └── No → Continue...
 
-Is your broker an MQTT broker (Mosquitto, HiveMQ, EMQX, VerneMQ)?
+Is your broker an MQTT broker (Mosquitto, HiveMQ, EMQX, VerneMQ, NanoMQ, AWS IoT Core,
+Azure IoT Hub, RocketMQ with its MQTT gateway)?
 ├── Yes → Does it support MQTT 5?
 │   ├── Yes → Use mqtt-5 (for user properties/headers)
 │   └── No → Use mqtt-3
 └── No → Continue...
 
-Is your broker ActiveMQ Classic or needs STOMP?
+Is your broker ActiveMQ Classic, Amazon MQ for ActiveMQ, or does it need STOMP?
 ├── Yes → Use stomp
 └── No → Continue...
 

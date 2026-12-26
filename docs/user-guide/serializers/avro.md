@@ -83,7 +83,9 @@ The `.avsc` schema files needed to decode messages are in the [`schemas/avro/`](
 
 ## Nullable Fields
 
-All fields use Avro unions (`["null", "type"]`) with a default of `null`. Unset fields serialize as `null` — there is a clear distinction between "not set" and "empty string", unlike Protobuf's proto3 defaults. Entries of `details` without a value are left out.
+All fields use Avro unions (`["null", "type"]`) with a default of `null`. Unset fields serialize as `null` — there is a clear distinction between "not set" and "empty string", unlike Protobuf's proto3 defaults. The exception is `time`, which is `0` when Keycloak has not set it. Entries of `details` without a value are left out.
+
+The schema has the fields that all supported Keycloak versions share. The admin event fields `details` (Keycloak 26.0 and later) and `resourceId` (26.4 and later) are not included; use the [JSON](json.md) serializer if you need them.
 
 ## Decoding Example (Python)
 

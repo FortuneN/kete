@@ -40,7 +40,7 @@ KETE uses [Apache Commons Pool 2](https://commons.apache.org/proper/commons-pool
 |----------|---------|-------------|
 | `destination.pool.min-idle` | `1` | Minimum number of idle connections maintained in the pool |
 | `destination.pool.max-idle` | `10` | Maximum number of idle connections allowed in the pool |
-| `destination.pool.max-total` | `20` | Maximum total connections (active + idle) allowed in the pool |
+| `destination.pool.max-total` | `20` | Maximum total connections (active + idle) allowed in the pool. A connection sends one event at a time, so this is also the highest number of events the route sends at the same time |
 | `destination.pool.max-wait-seconds` | `30` | Maximum seconds to wait when borrowing from an exhausted pool (`-1` = wait indefinitely; the finite default converts overload into visible, retryable failures) |
 | `destination.pool.block-when-exhausted` | `true` | Whether to block when the pool is exhausted (if false, throws exception) |
 
@@ -63,9 +63,9 @@ KETE uses [Apache Commons Pool 2](https://commons.apache.org/proper/commons-pool
 
 ```bash
 # Basic pool configuration for high-volume route
-kete.routes.high-volume.destination.kind=kafka
-kete.routes.high-volume.destination.bootstrap.servers=kafka:9092
-kete.routes.high-volume.destination.topic=keycloak-events
+kete.routes.high-volume.destination.kind=mqtt-5
+kete.routes.high-volume.destination.host=mqtt.example.com
+kete.routes.high-volume.destination.topic=keycloak/events
 kete.routes.high-volume.destination.pool.min-idle=10
 kete.routes.high-volume.destination.pool.max-idle=25
 kete.routes.high-volume.destination.pool.max-total=50
@@ -84,14 +84,14 @@ kete.routes.production.destination.pool.max-total=30
 | Scenario | Recommendation |
 |----------|----------------|
 | **Low volume** (< 10 events/sec) | Default values are sufficient (`min-idle=1`, `max-idle=10`, `max-total=20`) |
-| **Medium volume** (10-100 events/sec) | Per-connection clients (MQTT, STOMP, AMQP 0.9.1 channels, ZeroMQ with `CONNECT`): `min-idle=10`, `max-idle=20`, `max-total=30`. Multiplexing clients: leave the defaults or lower `max-total` — see below |
-| **High volume** (> 100 events/sec) | Per-connection clients: `min-idle=20`, `max-idle=50`, `max-total=100`. Multiplexing clients: `max-total` no higher than the number of sends you want in flight at once (typically `2`–`4`) |
+| **Medium volume** (10-100 events/sec) | Light clients (MQTT, STOMP, AMQP 0.9.1, ZeroMQ with `CONNECT`): `min-idle=10`, `max-idle=20`, `max-total=30`. Expensive clients: leave the defaults or lower `max-total` — see below |
+| **High volume** (> 100 events/sec) | Light clients: `min-idle=20`, `max-idle=50`, `max-total=100`. Expensive clients: `max-total` as high as the number of events in flight, but no higher — see below |
 | **Fixed pool size** | Set `min-idle=max-idle=max-total` (e.g., all to `15`) |
 | **Production environments** | Defaults are production-ready: create/borrow/return/idle validation and idle eviction are all on by default |
 | **Unstable networks** | Keep the default validation on; consider a shorter `time-between-eviction-runs-seconds` for faster idle culling |
 
 !!! warning "Match the pool to the client"
-    Every pooled instance is a complete client. For **multiplexing** clients that is expensive and unnecessary: a `KafkaProducer` (own I/O thread and 32 MiB buffer), a `PulsarClient`, a Lettuce Redis connection, a Java `HttpClient` (HTTP, SOAP, Azure and GCP REST clients), a NATS connection or a gRPC channel already pipelines many concurrent sends over one connection, so 20 of them per route only multiply threads, buffers and broker connections. Keep `pool.max-total` small (`2`–`4`) for those destinations. **Per-connection** clients — MQTT (Paho serialises publishes), STOMP, ZeroMQ, AMQP 0.9.1 channels — do gain throughput from more instances.
+    Every pooled instance sends one event at a time, so `pool.max-total` limits how many events a route sends at once. Every instance is also a complete client, and some of them are expensive: a `KafkaProducer` (own I/O thread and 32 MiB buffer), a `PulsarClient`, a Redis connection, an HTTP client (HTTP, SOAP, Azure and GCP), a NATS connection or a gRPC channel. For those, use as many as you need and no more: **events per second × seconds per send**. When a send takes 20 ms, `4` instances carry about 200 events per second; when it takes 200 ms, they carry only about 20. MQTT, STOMP, ZeroMQ and AMQP 0.9.1 connections are light, and a larger pool costs little there.
 
 !!! tip "Performance vs. Reliability"
     **Validation is on by default** for create, borrow, return, and idle instances. Health checks read client state only (no network I/O), so the cost is negligible; for AMQP, MQTT, NATS, Redis, SignalR, Socket.IO, STOMP (when idle for longer than the heart-beat) and non-templated Pulsar and WebSocket routes, broken connections are destroyed and replaced before they can fail a send. The other destinations report a broken connection when a send fails; the instance is then discarded and the route retries. The evictor (every 60 seconds) proactively culls dead idle connections and recycles excess connections idle for 30+ minutes. To tune:
@@ -146,6 +146,20 @@ In a Docker Compose file write `$${realmLowerCase}`, with two dollar signs: Comp
 | `${resultKebabCase}` | Event result (kebab-case) | `success`, `error` |
 | `${resultPascalCase}` | Event result (PascalCase) | `Success`, `Error` |
 | `${resultCamelCase}` | Event result (camelCase) | `success`, `error` |
+
+### Variables Without a Value
+
+User events have no resource type and no operation type, so `${resourceType…}` and `${operationType…}` have a value only for admin events. A variable without a value is not replaced, and neither is a misspelled one: the text `${resourceTypeLowerCase}` itself becomes part of the topic, queue or URL. Most servers refuse such a name, and the event is lost. Use these variables only in a route whose [event matchers](../matchers/overview.md) accept nothing but admin events. In the text of the [`template` serializer](../serializers/template.md) it is different: there an unknown variable becomes empty.
+
+Values are inserted as they are, without URL encoding. A realm named `my realm` therefore gives a URL or a NATS subject with a space in it, and the send fails.
+
+The kebab-case, PascalCase and camelCase forms find the words of a name by its underscores only:
+
+| Realm name | Kebab-case | PascalCase | camelCase |
+|------------|------------|------------|-----------|
+| `my_realm` | `my-realm` | `MyRealm` | `myRealm` |
+| `my-realm` | `my-realm` | `My-realm` | `my-realm` |
+| `MyRealm` | `myrealm` | `Myrealm` | `myrealm` |
 
 ### Understanding Event Types
 
@@ -246,6 +260,7 @@ Header names are **all lowercase with no dashes or underscores** for maximum com
 Most destinations support TLS encryption via the standard `tls.*` configuration properties. Exceptions:
 
 - **Azure Event Hubs** and **Azure Service Bus** — TLS is handled internally by the Azure SDK (always enabled, no `tls.*` config needed)
+- **OAuth token requests** — `tls.*` applies to the destination only, see [HTTP → OAuth 2.0 Properties](http.md#oauth-20-properties)
 - **ZeroMQ** — uses CurveZMQ for encryption instead of TLS (see [ZeroMQ](zeromq.md))
 
 ### TLS Properties Reference
@@ -253,7 +268,7 @@ Most destinations support TLS encryption via the standard `tls.*` configuration 
 | Property | Default | Description |
 |----------|---------|-------------|
 | `destination.tls.enabled` | `false` | Enable TLS |
-| `destination.tls.version` | `TLS` | TLS protocol version (e.g., `TLSv1.2`, `TLSv1.3`) |
+| `destination.tls.version` | `TLS` | TLS protocol version (e.g., `TLSv1.2`, `TLSv1.3`). No effect on AWS, Azure, Pulsar and Redis destinations, whose client libraries choose the version themselves |
 | `destination.tls.verify-hostname` | `false` | Verify the server's hostname against the certificate. Read by AMQP 1.0, MQTT, NATS, Pulsar, Redis, SignalR, Socket.IO and STOMP; the other destinations always verify the hostname, whatever this is set to. For Redis, `false` turns off certificate validation completely |
 | `destination.tls.trust-store.loader.kind` | — | Certificate loader kind (see below) |
 | `destination.tls.trust-store.loader.*` | — | Loader-specific properties |
@@ -335,8 +350,8 @@ For detailed information about each loader and their properties, see **[Certific
 | **[kafka](kafka.md)** | Kafka Protocol | Kafka, Redpanda, Confluent, Azure Event Hubs, Amazon MSK, Aiven, Strimzi, WarpStream, Instaclustr |
 | **[amqp-0.9.1](amqp-0.9.1.md)** | AMQP 0-9-1 | RabbitMQ, LavinMQ, CloudAMQP, Amazon MQ |
 | **[amqp-1](amqp-1.md)** | AMQP 1 | ActiveMQ Artemis, Azure Service Bus, Azure Event Hubs, Qpid, RabbitMQ 4.0+, Solace PubSub+, Amazon MQ |
-| **[mqtt-3](mqtt-3.md)** | MQTT 3 | Mosquitto, HiveMQ, HiveMQ Cloud, EMQX, EMQX Cloud, VerneMQ, NanoMQ, RabbitMQ, ActiveMQ Artemis, Solace PubSub+, Azure Event Grid, Apache RocketMQ, AWS IoT Core, Azure IoT Hub |
-| **[mqtt-5](mqtt-5.md)** | MQTT 5 | HiveMQ, HiveMQ Cloud, EMQX, EMQX Cloud, VerneMQ, NanoMQ, Mosquitto 2.0+, RabbitMQ, ActiveMQ Artemis, Solace PubSub+, Azure Event Grid |
+| **[mqtt-3](mqtt-3.md)** | MQTT 3 | Mosquitto, LavinMQ, CloudAMQP, HiveMQ, HiveMQ Cloud, EMQX, EMQX Cloud, VerneMQ, NanoMQ, RabbitMQ, ActiveMQ Artemis, Solace PubSub+, Azure Event Grid, Apache RocketMQ, AWS IoT Core, Azure IoT Hub |
+| **[mqtt-5](mqtt-5.md)** | MQTT 5 | HiveMQ, HiveMQ Cloud, EMQX, EMQX Cloud, VerneMQ, NanoMQ, Mosquitto 1.6+, RabbitMQ, ActiveMQ Artemis, Solace PubSub+, Azure Event Grid, AWS IoT Core |
 | **[redis-pubsub](redis-pubsub.md)** | Redis RESP | Redis, Valkey, Dragonfly, KeyDB, Garnet, ElastiCache, Azure Cache for Redis, Google Memorystore, Upstash |
 | **[redis-stream](redis-stream.md)** | Redis RESP | Redis 5.0+, Valkey, Dragonfly, KeyDB, ElastiCache, Azure Cache for Redis, Google Memorystore, Upstash |
 | **[nats](nats.md)** | NATS Protocol | NATS Server, Synadia Cloud |
@@ -370,16 +385,15 @@ KETE works with major cloud messaging services through protocol compatibility:
 |---------------|-----------------|---------------|
 | **Azure Event Hubs** | `azure-eventhubs`, `kafka`, or `amqp-1` | [Azure Event Hubs](azure-eventhubs.md) / [Kafka](kafka.md) / [AMQP 1](amqp-1.md) |
 | **Azure Service Bus** | `azure-servicebus` or `amqp-1` | [Azure Service Bus](azure-servicebus.md) / [AMQP 1](amqp-1.md) |
-| **Azure Event Grid** | `azure-eventgrid`, `http`, or `mqtt-5` | [Azure Event Grid](azure-eventgrid.md) / [HTTP](http.md) / [MQTT 5](mqtt-5.md) |
+| **Azure Event Grid** | `azure-eventgrid`, `http`, `mqtt-3`, or `mqtt-5` | [Azure Event Grid](azure-eventgrid.md) / [HTTP](http.md) / [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **Azure Cache for Redis** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Azure Storage Queue** | `azure-storage-queue` | [Azure Storage Queue](azure-storage-queue.md) |
 | **Amazon ElastiCache** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Amazon MSK** | `kafka` | [Kafka](kafka.md) |
-| **Amazon MQ (Artemis)** | `amqp-1` or `stomp` | [AMQP 1](amqp-1.md) / [STOMP](stomp.md) |
 | **Amazon MQ (ActiveMQ)** | `amqp-1` or `stomp` | [AMQP 1](amqp-1.md) / [STOMP](stomp.md) |
-| **Amazon MQ (RabbitMQ)** | `amqp-0.9.1` or `amqp-1` | [AMQP 0.9.1](amqp-0.9.1.md) / [AMQP 1](amqp-1.md) |
+| **Amazon MQ (RabbitMQ)** | `amqp-0.9.1`, or `amqp-1` from RabbitMQ 4.2 on | [AMQP 0.9.1](amqp-0.9.1.md) / [AMQP 1](amqp-1.md) |
 | **Confluent Cloud** | `kafka` | [Kafka](kafka.md) |
-| **AWS IoT Core** | `mqtt-3` | [MQTT 3](mqtt-3.md) |
+| **AWS IoT Core** | `mqtt-3` or `mqtt-5` | [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **Azure IoT Hub** | `mqtt-3` | [MQTT 3](mqtt-3.md) |
 | **Google Cloud Memorystore** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Google Cloud Pub/Sub** | `gcp-pubsub` | [GCP Pub/Sub](gcp-pubsub.md) |
@@ -396,7 +410,7 @@ KETE works with major cloud messaging services through protocol compatibility:
 | **DataStax Astra Streaming** | `pulsar` | [Pulsar](pulsar.md) |
 | **DataStax Luna Streaming** | `pulsar` | [Pulsar](pulsar.md) |
 | **Synadia Cloud** | `nats` or `nats-jetstream` | [NATS](nats.md) / [NATS JetStream](nats-jetstream.md) |
-| **CloudAMQP** | `amqp-0.9.1` | [AMQP 0.9.1](amqp-0.9.1.md) |
+| **CloudAMQP** | `amqp-0.9.1`; with RabbitMQ also `amqp-1`, `mqtt-3`, `mqtt-5` or `stomp` | [AMQP 0.9.1](amqp-0.9.1.md) / [AMQP 1](amqp-1.md) / [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) / [STOMP](stomp.md) |
 | **HiveMQ Cloud** | `mqtt-3` or `mqtt-5` | [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **EMQX Cloud** | `mqtt-3` or `mqtt-5` | [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 
@@ -463,7 +477,7 @@ kete.routes.events.destination.authentication-type=default-credentials-chain
 ```bash
 kete.routes.events.destination.kind=azure-webpubsub
 kete.routes.events.destination.connection-string=Endpoint=https://my-webpubsub.webpubsub.azure.com;AccessKey=your-key;Version=1.0;
-kete.routes.events.destination.hub=keycloak-events
+kete.routes.events.destination.hub=keycloak_events
 ```
 
 **GCP Cloud Tasks:**
@@ -606,6 +620,7 @@ kete.routes.events.destination.kind=aws-kinesis
 kete.routes.events.destination.region=us-east-1
 kete.routes.events.destination.stream=keycloak-events
 kete.routes.events.destination.partition-key=keycloak
+kete.routes.events.destination.authentication-type=default-credentials-chain
 ```
 
 **AWS SNS:**
@@ -614,6 +629,7 @@ kete.routes.events.destination.kind=aws-sns
 kete.routes.events.destination.region=us-east-1
 kete.routes.events.destination.account-id=123456789012
 kete.routes.events.destination.topic=keycloak-events
+kete.routes.events.destination.authentication-type=default-credentials-chain
 ```
 
 **AWS SQS:**
@@ -622,4 +638,5 @@ kete.routes.events.destination.kind=aws-sqs
 kete.routes.events.destination.region=us-east-1
 kete.routes.events.destination.account-id=123456789012
 kete.routes.events.destination.queue=keycloak-events
+kete.routes.events.destination.authentication-type=default-credentials-chain
 ```

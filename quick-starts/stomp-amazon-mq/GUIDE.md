@@ -16,7 +16,7 @@ This quick start demonstrates forwarding Keycloak events to **Amazon MQ for Acti
 aws mq create-broker \
   --broker-name keycloak-mq \
   --engine-type ACTIVEMQ \
-  --engine-version "5.17" \
+  --engine-version "5.19" \
   --deployment-mode SINGLE_INSTANCE \
   --host-instance-type mq.t3.micro \
   --publicly-accessible \

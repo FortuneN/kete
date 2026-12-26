@@ -2,6 +2,8 @@
 
 This quick start demonstrates forwarding Keycloak events to **Azure Cache for Redis** using Redis Pub/Sub.
 
+> **Note**: Microsoft retires Azure Cache for Redis on September 30, 2028, and new customers have not been able to create one since April 1, 2026. The successor is [Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/overview). This guide is for existing customers.
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose
@@ -22,8 +24,7 @@ az redis create \
   --resource-group keycloak-events-rg \
   --location eastus \
   --sku Basic \
-  --vm-size c0 \
-  --enable-non-ssl-port false
+  --vm-size c0
 ```
 
 > **Note**: Production workloads should use Standard or Premium tiers.
@@ -80,18 +81,12 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Check Azure Cache for Redis for received messages:
+3. Subscribe as shown below, and leave it running. Redis Pub/Sub does not keep messages for a client that subscribes later
+4. Perform actions (create users, login, etc.)
 
-### Using Azure CLI
+### Using the Azure Portal
 
-```bash
-# Connect to your Redis instance
-az redis console --name <your-cache-name> --resource-group keycloak-events-rg
-
-# Subscribe to the channel
-SUBSCRIBE keycloak-events
-```
+Open your cache in the [Azure Portal](https://portal.azure.com), choose **Console**, and enter `SUBSCRIBE keycloak-events`.
 
 ### Using redis-cli with TLS
 
@@ -121,7 +116,6 @@ For production, consider:
 
 - **Premium tier**: For clustering, geo-replication, and data persistence
 - **Private endpoints**: For network isolation
-- **Managed Identity**: For password-less authentication (requires Premium tier)
 
 ## Cleanup
 

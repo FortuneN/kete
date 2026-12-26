@@ -81,7 +81,11 @@ One of the following authentication configurations is also required — see [Aut
 | `destination.subject` | _(empty)_ | Message subject/label (supports templating) | `keycloak/${eventTypeLowerCase}` |
 | `destination.session-id` | _(empty)_ | Session ID for session-enabled queues/topics (supports templating) | `${realmLowerCase}` |
 | `destination.custom-endpoint-address` | _(empty)_ | Custom endpoint for emulators. Must be a valid URL if set. | `http://localhost:5672` |
-| `destination.timeout-seconds` | `10` | TCP connection timeout in seconds for the start-up check. When set explicitly it is also used as the AMQP try timeout of every send | `30` |
+| `destination.timeout-seconds` | `10` | TCP connection timeout in seconds for the start-up check. When you set it, it also limits every attempt to send; otherwise the Azure SDK's 60 seconds apply to sends. The SDK tries up to four times before a send fails | `30` |
+
+### Start-Up Check
+
+At start-up KETE only checks that the service can be reached. A wrong key, a missing role or a missing queue or topic is not noticed there; it shows up as a failed send in the Keycloak log with the first event. KETE does not create queues or topics.
 
 ### Dynamic Queue, Topic, Subject, and Session ID (Templating)
 
@@ -101,7 +105,7 @@ kete.routes.sb.destination.subject=keycloak/${realmLowerCase}/${eventTypeLowerCa
 kete.routes.sb.destination.session-id=${realmLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 !!! note "Dynamic Queue/Topic Names"
     When `queue` or `topic` uses template variables, a separate sender client is lazily created and cached for each resolved entity name. This enables routing events to different queues or topics based on event properties.
@@ -234,11 +238,11 @@ kete.routes.dynamic.destination.queue=keycloak-${realmLowerCase}-events
 kete.routes.env.destination.kind=azure-servicebus
 kete.routes.env.realm-matchers.realm=list:master
 kete.routes.env.event-matchers.filter=glob:*
-kete.routes.env.destination.connection-string=${SERVICEBUS_CONNECTION_STRING}
+kete.routes.env.destination.connection-string=${env:SERVICEBUS_CONNECTION_STRING}
 kete.routes.env.destination.queue=keycloak-events
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:SERVICEBUS_CONNECTION_STRING}` makes KETE read the value from the environment variable `SERVICEBUS_CONNECTION_STRING`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${SERVICEBUS_CONNECTION_STRING}`; Docker Compose or a shell does that.
 
 
 
