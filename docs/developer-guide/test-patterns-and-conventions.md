@@ -1175,7 +1175,7 @@ assertThat(thrown).hasMessageContaining("AWS_WEB_IDENTITY_TOKEN_FILE");
 
 When KETE adds a library's text to its own, check KETE's part: `.hasMessageStartingWith("Malformed PEM content: ")`. Never settle for `Exception`, `Throwable` or `isNotNull()`.
 
-A test that expects an error which makes no sense to a user is a sign of a bug, not something to write down: a test that expected `STS client must not be null` hid that `web-identity-token` could not work.
+A test that expects an error which makes no sense to a user is a sign of a bug, not something to write down.
 
 ### 19.5 AssertJ Expressiveness
 

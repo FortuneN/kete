@@ -143,9 +143,6 @@ AWS authentication is controlled by the `authentication-type` property:
 | `web-identity-token` | OIDC Web Identity Token (EKS IRSA) | `AWS_WEB_IDENTITY_TOKEN_FILE` and `AWS_ROLE_ARN` env vars |
 | _(not set)_ | Anonymous credentials, for emulators such as LocalStack only | — |
 
-!!! note "Versions up to 2026.12.26.16.34"
-    In these versions a route with `web-identity-token` does not start (`STS client must not be null`). Use `default-credentials-chain` there, which finds the same token.
-
 At start-up and for every new pooled connection KETE looks up the event bus, so the identity needs `events:DescribeEventBus` as well as `events:PutEvents`. The lookup is skipped for a templated `event-bus` and when `endpoint-url` is set.
 
 Credential properties must match the selected `authentication-type`: for example `access-key-id` is rejected when `authentication-type=credentials-file-path`, and the `credentials-file-*` properties are rejected when `authentication-type=access-key`. `access-key-id` and `secret-access-key` must be set together.

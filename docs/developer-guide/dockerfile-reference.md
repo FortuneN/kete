@@ -7,7 +7,7 @@ mvn package -DskipTests
 docker build -f 'quick-starts/$images/keycloak/Dockerfile' -t keycloak:kete .
 ```
 
-The root `.dockerignore` sends nothing but `target/kete.jar` to the daemon, so the image ships exactly the jar that was tested and released rather than a second build from source (which used to stamp `Implementation-Version: 0.0.0` and download every dependency again).
+The root `.dockerignore` sends nothing but `target/kete.jar` to the daemon, so the image ships exactly the jar that was tested and released rather than a second build from source.
 
 
 
