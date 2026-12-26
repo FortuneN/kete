@@ -66,8 +66,6 @@ jobs:
     permissions:
       contents: write
       packages: write
-      pages: write
-      id-token: write
       actions: read
     steps:
       - name: Checkout
@@ -121,13 +119,25 @@ jobs:
             [ -f "site/$badge.json" ] || cp "$badge.json" "site/$badge.json"
           done
 
-      - name: Setup Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site
+          # kept for 30 days instead of 1, because running the docs job again needs it
+          retention-days: 30
+
+  # a job of its own: running it again after a failure must not run the release job, which would publish a second release
+  docs:
+    name: Deploy Docs
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Setup Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Deploy to GitHub Pages
         id: deployment
