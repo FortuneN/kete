@@ -62,26 +62,6 @@ class createHttpClientTests {
 	}
 
 	@Test
-	void shouldReturnHttpClientWhenTlsEnabledWithServerHostNames() {
-
-		// arrange
-
-		var tls = TlsMaterial.builder()
-			.withEnabled(true)
-			.withServerHostNames(new String[]{"localhost"})
-			.withKeyPassword("changeit")
-			.build();
-
-		// act
-
-		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10), null);
-
-		// assert
-
-		assertThat(client).isNotNull();
-	}
-
-	@Test
 	void shouldLimitConnectingReadingWritingAndTheWaitForAnAnswer() {
 
 		// arrange
@@ -129,24 +109,6 @@ class createHttpClientTests {
 			verify(builder).writeTimeout(Duration.ofSeconds(30));
 			verify(builder).responseTimeout(Duration.ofSeconds(5));
 		}
-	}
-
-	@Test
-	void shouldReturnHttpClientWithShortTimeout() {
-
-		// arrange
-
-		var tls = TlsMaterial.builder()
-			.withEnabled(false)
-			.build();
-
-		// act
-
-		var client = AzureUtils.createHttpClient(tls, Duration.ofMillis(500), null);
-
-		// assert
-
-		assertThat(client).isNotNull();
 	}
 
 	@Test

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.logging.LogRecord;
 
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.admin.AdminEvent;
@@ -22,6 +24,7 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.ProviderFactory;
 import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.SerializerRoutes;
+import io.github.fortunen.kete.utils.MetricsUtils;
 
 class acceptAdminEventTests extends TestBase {
 
@@ -127,5 +130,79 @@ class acceptAdminEventTests extends TestBase {
 		assertThat(getLoggedMessages()).contains(
 			"AdminEvent has null resourceType or operationType, skipping: event-1",
 			"AdminEvent has null resourceType or operationType, skipping: event-2");
+	}
+
+	@Test
+	void shouldSendOnlyToRoutesThatAcceptTheRealmAndTheEvent() {
+
+		// arrange
+
+		var serializer = mock(Serializer.class);
+		var acceptingRoute = createRoute("accepting-route", serializer);
+		var otherRealmRoute = createRoute("other-realm-route", serializer);
+		when(otherRealmRoute.acceptRealm("master")).thenReturn(false);
+		var otherEventRoute = createRoute("other-event-route", serializer);
+		when(otherEventRoute.acceptEvent("USER_CREATE")).thenReturn(false);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(otherRealmRoute, otherEventRoute, acceptingRoute)) });
+
+		// act
+
+		factory.accept(createAdminEvent("event-1"), true);
+
+		// assert
+
+		verify(acceptingRoute).send(any());
+		verify(otherRealmRoute, never()).send(any());
+		verify(otherEventRoute, never()).send(any());
+	}
+
+	@Test
+	void shouldCountAndLogEventsThatCannotBeSent() {
+
+		// arrange
+
+		MetricsUtils.configure(true);
+		var failure = new IllegalStateException("broker is gone");
+		var route = createRoute("test-route", mock(Serializer.class));
+		doThrow(failure).when(route).send(any());
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
+
+		// act
+
+		factory.accept(createAdminEvent("event-1"), true);
+
+		// assert
+
+		verify(route).send(any());
+		assertThat(getCount(".events.failed.total", "route", "test-route", "event_type", "USER_CREATE", "realm", "master", "error_type", "IllegalStateException")).isEqualTo(1);
+		assertThat(logRecords)
+			.extracting(LogRecord::getMessage, LogRecord::getThrown)
+			.containsExactly(tuple("Failed to send USER_CREATE : event-1 : to route : test-route", failure));
+	}
+
+	@Test
+	void shouldCountAndLogEventsThatCannotBeSerialized() {
+
+		// arrange
+
+		MetricsUtils.configure(true);
+		var failure = new IllegalArgumentException("cannot write event");
+		var serializer = mock(Serializer.class);
+		when(serializer.serialize(any(AdminEvent.class))).thenThrow(failure);
+		var serializerName = serializer.getClass().getSimpleName();
+		var route = createRoute("test-route", serializer);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(route)) });
+
+		// act
+
+		factory.accept(createAdminEvent("event-1"), true);
+
+		// assert
+
+		verify(route, never()).send(any());
+		assertThat(getCount(".events.serialization.failed.total", "serializer", serializerName, "event_type", "USER_CREATE", "realm", "master", "error_type", "IllegalArgumentException")).isEqualTo(1);
+		assertThat(logRecords)
+			.extracting(LogRecord::getMessage, LogRecord::getThrown)
+			.containsExactly(tuple("Failed to serialize USER_CREATE : event-1 : with " + serializerName, failure));
 	}
 }

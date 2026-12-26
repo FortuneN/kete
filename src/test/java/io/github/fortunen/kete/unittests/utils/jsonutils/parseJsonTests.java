@@ -3,6 +3,7 @@ package io.github.fortunen.kete.unittests.utils.jsonutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.fasterxml.jackson.core.JsonParseException;
 import io.github.fortunen.kete.utils.JsonUtils;
 import org.junit.jupiter.api.Test;
 
@@ -109,11 +110,11 @@ public class parseJsonTests {
 
 		// assert
 
-		assertThat(thrown).isNotNull();
+		assertThat(thrown).isInstanceOf(JsonParseException.class);
 	}
 
 	@Test
-	public void shouldReturnNullNodeWhenJsonIsEmpty() {
+	public void shouldReturnMissingNodeWhenJsonIsEmpty() {
 
 		// act
 
@@ -121,6 +122,6 @@ public class parseJsonTests {
 
 		// assert
 
-		assertThat(result).isNotNull();
+		assertThat(result.isMissingNode()).isTrue();
 	}
 }

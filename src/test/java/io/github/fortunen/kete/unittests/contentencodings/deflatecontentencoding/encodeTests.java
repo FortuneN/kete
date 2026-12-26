@@ -104,7 +104,8 @@ public class encodeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class);
-		assertThat(thrown).hasMessageContaining("bytes is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("bytes is required");
 	}
 }

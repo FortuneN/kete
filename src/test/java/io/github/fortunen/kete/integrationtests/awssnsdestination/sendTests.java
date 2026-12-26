@@ -13,7 +13,7 @@ public class sendTests extends TestBase {
 	@Test
 	public void shouldSend_NonTls() throws Exception {
 
-		// arrange — create topic, SQS queue, subscribe queue to topic (SNS is push-only)
+		// arrange - create topic, SQS queue, subscribe queue to topic (SNS is push-only)
 
 		startLocalStack();
 		var topicArn = createTopic("my-topic");
@@ -32,7 +32,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read from the SQS queue subscribed to the SNS topic
+		// assert - read from the SQS queue subscribed to the SNS topic
 
 		var body = receiveMessageFromQueue("my-verify-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");
@@ -66,7 +66,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack SQS (plain HTTP) to verify
+		// assert - read directly from LocalStack SQS (plain HTTP) to verify
 
 		var body = receiveMessageFromQueue("my-verify-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");
@@ -100,7 +100,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack SQS (plain HTTP) to verify
+		// assert - read directly from LocalStack SQS (plain HTTP) to verify
 
 		var body = receiveMessageFromQueue("my-verify-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");

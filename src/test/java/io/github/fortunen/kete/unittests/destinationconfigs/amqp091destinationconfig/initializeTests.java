@@ -233,7 +233,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("port");
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	@Test
@@ -257,7 +257,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("port");
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	@Test
@@ -281,7 +281,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("port");
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	// =========================================================================
@@ -515,7 +515,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("priority");
+			.hasMessage("priority must be between 0 and 9");
 	}
 
 	@Test
@@ -539,7 +539,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("priority");
+			.hasMessage("priority must be between 0 and 9");
 	}
 
 	// =========================================================================
@@ -635,7 +635,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("delivery-mode");
+			.hasMessage("delivery-mode must be 'persistent' or 'non-persistent'");
 	}
 
 	// =========================================================================
@@ -654,6 +654,9 @@ public class initializeTests {
 			"exchange", "test-exchange",
 			"time-to-live-seconds", 60L
 		)));
+
+		// act
+
 		config.initialize();
 
 		// assert
@@ -683,7 +686,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("time-to-live");
+			.hasMessage("time-to-live-seconds must be non-negative");
 	}
 
 	// =========================================================================
@@ -737,7 +740,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("handshake-timeout-seconds");
+			.hasMessage("handshake-timeout-seconds must be non-negative");
 	}
 
 	@Test
@@ -761,7 +764,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("connection-timeout-seconds");
+			.hasMessage("connection-timeout-seconds must be non-negative");
 	}
 
 	@Test
@@ -785,7 +788,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("channel-rpc-timeout-seconds");
+			.hasMessage("channel-rpc-timeout-seconds must be non-negative");
 	}
 
 	// =========================================================================
@@ -841,7 +844,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("requested-heartbeat-seconds");
+			.hasMessage("requested-heartbeat-seconds must be non-negative");
 	}
 
 	@Test
@@ -865,7 +868,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("network-recovery-interval-seconds");
+			.hasMessage("network-recovery-interval-seconds must be positive");
 	}
 
 	@Test
@@ -889,7 +892,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("network-recovery-interval-seconds");
+			.hasMessage("network-recovery-interval-seconds must be positive");
 	}
 
 	// =========================================================================
@@ -941,7 +944,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("min-idle");
+			.hasMessage("min-idle must be greater than 0");
 	}
 
 	@Test
@@ -966,7 +969,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("max-total");
+			.hasMessage("max-total must be >= min-idle");
 	}
 
 	// =========================================================================

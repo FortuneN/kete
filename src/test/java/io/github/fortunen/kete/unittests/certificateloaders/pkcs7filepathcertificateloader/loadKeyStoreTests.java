@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.Pkcs7FilePathCertificateLoader;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.security.KeyStore;
+import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.List;
 import java.util.Map;
@@ -143,7 +145,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw when file does not exist")
-			.isNotNull();
+			.isInstanceOf(FileNotFoundException.class);
 	}
 
 	@Test
@@ -169,7 +171,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw when file content is not valid PKCS#7")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 
 	@Test

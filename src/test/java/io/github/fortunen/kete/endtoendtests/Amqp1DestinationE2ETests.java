@@ -59,7 +59,7 @@ class Amqp1DestinationE2ETests extends EndToEndTestBase {
 		var brokerUrl = String.format("amqp://%s:%d", "127.0.0.1", artemis.getMappedPort(AMQP_PORT));
 		var receivedMessage = new AtomicReference<String>();
 
-		JmsConnectionFactory factory = new JmsConnectionFactory(brokerUrl);
+		var factory = new JmsConnectionFactory(brokerUrl);
 		factory.setUsername("admin");
 		factory.setPassword("admin");
 

@@ -37,7 +37,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify the REST API request sent to MockWebServer
+		// assert - verify the REST API request sent to MockWebServer
 
 		mockServer.takeRequest(1, TimeUnit.MINUTES); // skip connection test GET
 		var request = mockServer.takeRequest(1, TimeUnit.MINUTES);

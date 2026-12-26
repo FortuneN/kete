@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.utils.CertificateUtils;
+import java.security.cert.CertificateException;
 import okhttp3.tls.HeldCertificate;
 import org.junit.jupiter.api.Test;
 
@@ -118,7 +119,7 @@ public class parseDerCertificateTests {
 
 		assertThat(thrown)
 			.as("Should throw for invalid DER data")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 
 	@Test
@@ -132,6 +133,6 @@ public class parseDerCertificateTests {
 
 		assertThat(thrown)
 			.as("Should throw for empty byte array")
-			.isNotNull();
+			.isInstanceOf(CertificateException.class);
 	}
 }

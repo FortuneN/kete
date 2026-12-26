@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
+import org.awaitility.core.ConditionTimeoutException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.GenericContainer;
@@ -24,16 +25,14 @@ import io.github.fortunen.kete.DestinationPooledObjectFactory;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.utils.DestinationUtils;
 
-/**
- * Broker-outage resilience: while the broker is down the destination must report
- * unhealthy (so the pool stops serving it), and once the broker returns publishing
- * must resume without restarting anything - either via the client's own reconnect
- * or via the pool culling the dead instance and creating a fresh one.
- *
- * The outage is induced with docker pause/unpause: the container and its mapped
- * host port stay alive while all processing freezes, so clients detect a dead
- * connection and can later reconnect to the same address.
- */
+// Broker-outage resilience: while the broker is down the destination must report
+// unhealthy (so the pool stops serving it), and once the broker returns publishing
+// must resume without restarting anything - either via the client's own reconnect
+// or via the pool culling the dead instance and creating a fresh one.
+// The outage is induced with docker pause/unpause: the container and its mapped
+// host port stay alive while all processing freezes, so clients detect a dead
+// connection and can later reconnect to the same address.
+
 public class isHealthyTests {
 
 	private static final int BROKER_PORT = 1883;
@@ -124,7 +123,7 @@ public class isHealthyTests {
 				return false;
 			}
 			});
-		} catch (org.awaitility.core.ConditionTimeoutException timeoutException) {
+		} catch (ConditionTimeoutException timeoutException) {
 			throw new AssertionError("no successful send within " + timeout + "; last error: " + lastError.get(), lastError.get());
 		}
 
@@ -146,7 +145,7 @@ public class isHealthyTests {
 
 		assertThat(first.isHealthy()).isTrue();
 
-		// act: freeze the broker (docker pause keeps the container and its port mapping
+		// act - freeze the broker (docker pause keeps the container and its port mapping
 		// alive but stops all processing); the client's keepalive declares the connection
 		// dead and the idle instance must report unhealthy
 
@@ -154,10 +153,9 @@ public class isHealthyTests {
 
 		await().atMost(Duration.ofMinutes(3)).pollInterval(Duration.ofSeconds(1)).until(() -> !first.isHealthy());
 
-		// unfreeze; same container, same mapped port - publishing must resume via
-		// client reconnect or pool cull-and-recreate, either path counts
-
 		resumeBrokerProcess();
+
+		// assert - publishing resumes: the client reconnects, or the pool replaces the instance
 
 		awaitSuccessfulSend("evt-resumed", Duration.ofMinutes(3));
 	}

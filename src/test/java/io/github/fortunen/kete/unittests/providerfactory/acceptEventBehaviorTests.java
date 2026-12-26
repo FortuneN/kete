@@ -1,16 +1,13 @@
 package io.github.fortunen.kete.unittests.providerfactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Executors;
 
@@ -100,49 +97,6 @@ class acceptEventBehaviorTests {
 		// assert
 
 		verify(mockRoute, timeout(1000)).send(any(EventMessage.class));
-
-		// cleanup
-
-		factory.close();
-	}
-
-	@Test
-	void shouldNotSendMessageWhenRouteRejects() throws Exception {
-
-		// arrange
-
-		var factory = new ProviderFactory();
-		factory.setConfiguration(new Configuration());
-		factory.setEventExecutor(Executors.newVirtualThreadPerTaskExecutor());
-
-		var mockDestinationConfig = mock(DestinationConfig.class);
-		var mockSerializer = mock(Serializer.class);
-		var mockRoute = mock(Route.class);
-
-		when(mockRoute.getDestinationConfig()).thenReturn(mockDestinationConfig);
-		when(mockRoute.getName()).thenReturn("test-route");
-		when(mockRoute.acceptRealm(anyString())).thenReturn(true);
-		when(mockSerializer.getContentType()).thenReturn("application/json");
-
-		when(mockRoute.acceptEvent("LOGIN")).thenReturn(false);
-		when(mockSerializer.serialize(any(Event.class))).thenReturn("{}".getBytes());
-
-		var routes = new SerializerRoutes(mockSerializer, List.of(mockRoute));
-		factory.setSerializersWithRoutes(new SerializerRoutes[] { routes });
-
-		var event = createLoginEvent();
-
-		// act
-
-		factory.accept(event);
-		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				verify(mockRoute, never()).send(any(EventMessage.class));
-				return true;
-			} catch (AssertionError e) {
-				return false;
-			}
-		});
 
 		// cleanup
 

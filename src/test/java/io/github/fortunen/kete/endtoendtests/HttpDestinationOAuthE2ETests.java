@@ -239,13 +239,13 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 					.as("Should receive a POST request to /admin-events with a USER admin event")
 					.isNotNull();
 
-				String authHeader = request.getHeader("Authorization");
+				var authHeader = request.getHeader("Authorization");
 				assertThat(authHeader)
 					.as("Authorization header should be present with Bearer token")
 					.isNotNull()
 					.startsWith("Bearer ");
 
-				String token = authHeader.substring("Bearer ".length());
+				var token = authHeader.substring("Bearer ".length());
 				assertThat(token.split("\\."))
 					.as("Token should be a valid JWT")
 					.hasSize(3);
@@ -299,7 +299,7 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 
 				// assert
 
-				int eventsWithValidTokens = 0;
+				var eventsWithValidTokens = 0;
 				String previousToken = null;
 
 				for (int i = 0; i < 3; i++) {
@@ -308,11 +308,11 @@ class HttpDestinationOAuthE2ETests extends EndToEndTestBase {
 						break;
 					}
 
-					String authHeader = request.getHeader("Authorization");
+					var authHeader = request.getHeader("Authorization");
 					if (authHeader != null && authHeader.startsWith("Bearer ")) {
 						eventsWithValidTokens++;
 
-						String token = authHeader.substring("Bearer ".length());
+						var token = authHeader.substring("Bearer ".length());
 						assertThat(token.split("\\."))
 							.as("Each token should be a valid JWT")
 							.hasSize(3);

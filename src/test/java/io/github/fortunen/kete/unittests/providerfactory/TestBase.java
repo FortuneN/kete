@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ScheduledExecutorService;
@@ -30,6 +31,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import io.github.fortunen.kete.Configuration;
 import io.github.fortunen.kete.Constants;
+import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.Matcher;
 import io.github.fortunen.kete.ProviderFactory;
 import io.github.fortunen.kete.Route;
@@ -37,6 +39,8 @@ import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.ExecutorUtils;
 import io.github.fortunen.kete.utils.MetricsUtils;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -163,6 +167,26 @@ public class TestBase {
 		when(route.getDestinationPool()).thenReturn(mock(GenericObjectPool.class));
 		when(route.acceptRealm("master")).thenReturn(true);
 		when(route.acceptEvent(anyString())).thenReturn(true);
+
+		return route;
+	}
+
+	// a real route with one destination; maxAttempts 0 means a route without retry
+
+	@SuppressWarnings("unchecked")
+	protected Route createRouteWithRetry(String name, int maxAttempts, Destination<?> destination) throws Exception {
+
+		var pool = mock(GenericObjectPool.class);
+		when(pool.borrowObject()).thenReturn(destination);
+
+		var route = new Route();
+		route.setName(name);
+		route.setDestinationPool(pool);
+		route.setSerializer(mock(Serializer.class));
+
+		if (maxAttempts > 0) {
+			route.setRetry(Retry.of(name, RetryConfig.custom().maxAttempts(maxAttempts).waitDuration(Duration.ofMillis(1)).build()));
+		}
 
 		return route;
 	}

@@ -13,7 +13,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLSocketFactory;
 
 import org.apache.activemq.transport.stomp.StompConnection;
-import org.apache.activemq.transport.stomp.StompFrame;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -254,7 +253,7 @@ public class TestBase {
 			readerThread = new Thread(() -> {
 				while (running.get()) {
 					try {
-						StompFrame frame = connection.receive(1000);
+						var frame = connection.receive(1000);
 						if (frame != null && "MESSAGE".equals(frame.getAction())) {
 							receivedMessages.offer(new String(frame.getContent()));
 						}

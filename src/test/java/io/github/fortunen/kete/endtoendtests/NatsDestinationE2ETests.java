@@ -15,7 +15,6 @@ import org.keycloak.admin.client.Keycloak;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.utility.DockerImageName;
 
-import io.nats.client.Connection;
 import io.nats.client.Nats;
 import io.nats.client.Options;
 
@@ -69,7 +68,7 @@ class NatsDestinationE2ETests extends EndToEndTestBase {
 			.connectionTimeout(Duration.ofSeconds(10))
 			.build();
 
-		Connection connection = Nats.connect(options);
+		var connection = Nats.connect(options);
 		var dispatcher = connection.createDispatcher((msg) -> {
 			var body = new String(msg.getData(), StandardCharsets.UTF_8);
 			receivedMessages.offer(body);
@@ -92,7 +91,6 @@ class NatsDestinationE2ETests extends EndToEndTestBase {
 
 				var body = receivedMessages.poll(1, TimeUnit.SECONDS);
 
-				// JSON serializer assertions
 				assertThat(body).isNotEmpty();
 				assertThat(body).satisfiesAnyOf(
 					b -> assertThat(b).contains("\"type\""),

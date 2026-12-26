@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Properties;
 
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -21,7 +22,7 @@ import io.github.fortunen.kete.testutils.KafkaTestContainer;
 class KafkaDestinationE2ETests extends EndToEndTestBase {
 
 	private static final String KAFKA_TOPIC_TEMPLATE = "keycloak-events-${realmLowerCase}";
-	private static final String KAFKA_TOPIC_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase();
+	private static final String KAFKA_TOPIC_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase(Locale.ROOT);
 	private static final List<String> NATIVE_COMPRESSION_TYPES = List.of("snappy", "zstd");
 	private KafkaContainer kafka;
 

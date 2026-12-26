@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.fortunen.kete.utils.ExecutorUtils;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
 import org.junit.jupiter.api.Test;
 
 public class forEach_ArrayTests {
@@ -29,7 +28,7 @@ public class forEach_ArrayTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		try {
 
@@ -52,7 +51,7 @@ public class forEach_ArrayTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		String[] items = {"a", "b", "c"};
 
 		try {
@@ -76,7 +75,7 @@ public class forEach_ArrayTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		String[] items = {"a", "b", "c"};
 		var processed = ConcurrentHashMap.newKeySet();
 
@@ -103,7 +102,7 @@ public class forEach_ArrayTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		String[] items = {};
 		var processed = ConcurrentHashMap.newKeySet();
 
@@ -130,7 +129,7 @@ public class forEach_ArrayTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		Integer[] items = {1, 2, 3, 4, 5};
 		var processed = ConcurrentHashMap.newKeySet();
 

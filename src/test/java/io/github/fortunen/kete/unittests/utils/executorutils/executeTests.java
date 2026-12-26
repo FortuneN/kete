@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.fortunen.kete.utils.ExecutorUtils;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -28,7 +27,7 @@ public class executeTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		try {
 
@@ -51,7 +50,7 @@ public class executeTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		var taskExecuted = new AtomicBoolean(false);
 		var latch = new CountDownLatch(1);
 
@@ -83,7 +82,7 @@ public class executeTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		var counter = new AtomicInteger(0);
 		var latch = new CountDownLatch(3);
 

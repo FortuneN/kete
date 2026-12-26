@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.JksFilePathCertificateLoader;
+import java.io.IOException;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.nio.file.Files;

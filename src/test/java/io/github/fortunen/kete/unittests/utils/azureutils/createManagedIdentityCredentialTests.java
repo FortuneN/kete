@@ -37,67 +37,79 @@ class createManagedIdentityCredentialTests {
 	}
 
 	@Test
-	void shouldReturnTokenCredentialWhenClientIdIsProvided() {
+	void shouldUseTheConfiguredClientId() {
 
 		// arrange
 
 		var config = new MapConfiguration(Map.of("managed-identity-client-id", "test-client-id-123"));
 
-		// act
+		try (var builders = mockConstruction(ManagedIdentityCredentialBuilder.class)) {
 
-		var credential = AzureUtils.createManagedIdentityCredential(config);
+			// act
 
-		// assert
+			AzureUtils.createManagedIdentityCredential(config);
 
-		assertThat(credential).isNotNull();
+			// assert
+
+			verify(builders.constructed().getFirst()).clientId("test-client-id-123");
+		}
 	}
 
 	@Test
-	void shouldReturnTokenCredentialWhenClientIdIsBlank() {
+	void shouldUseTheIdentityOfTheSystemWhenClientIdIsBlank() {
 
 		// arrange
 
 		var config = new MapConfiguration(Map.of("managed-identity-client-id", "   "));
 
-		// act
+		try (var builders = mockConstruction(ManagedIdentityCredentialBuilder.class)) {
 
-		var credential = AzureUtils.createManagedIdentityCredential(config);
+			// act
 
-		// assert
+			AzureUtils.createManagedIdentityCredential(config);
 
-		assertThat(credential).isNotNull();
+			// assert
+
+			verify(builders.constructed().getFirst(), never()).clientId(any());
+		}
 	}
 
 	@Test
-	void shouldReturnTokenCredentialWhenClientIdIsEmpty() {
+	void shouldUseTheIdentityOfTheSystemWhenClientIdIsEmpty() {
 
 		// arrange
 
 		var config = new MapConfiguration(Map.of("managed-identity-client-id", ""));
 
-		// act
+		try (var builders = mockConstruction(ManagedIdentityCredentialBuilder.class)) {
 
-		var credential = AzureUtils.createManagedIdentityCredential(config);
+			// act
 
-		// assert
+			AzureUtils.createManagedIdentityCredential(config);
 
-		assertThat(credential).isNotNull();
+			// assert
+
+			verify(builders.constructed().getFirst(), never()).clientId(any());
+		}
 	}
 
 	@Test
-	void shouldReturnTokenCredentialWhenClientIdIsMissing() {
+	void shouldUseTheIdentityOfTheSystemWhenClientIdIsMissing() {
 
 		// arrange
 
 		var config = new MapConfiguration(Map.of("some-other-key", "value"));
 
-		// act
+		try (var builders = mockConstruction(ManagedIdentityCredentialBuilder.class)) {
 
-		var credential = AzureUtils.createManagedIdentityCredential(config);
+			// act
 
-		// assert
+			AzureUtils.createManagedIdentityCredential(config);
 
-		assertThat(credential).isNotNull();
+			// assert
+
+			verify(builders.constructed().getFirst(), never()).clientId(any());
+		}
 	}
 
 	@Test

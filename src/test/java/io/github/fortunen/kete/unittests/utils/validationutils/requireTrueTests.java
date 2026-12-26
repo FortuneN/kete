@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.unittests.utils.validationutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -18,7 +19,7 @@ public class requireTrueTests {
 
 		// act & assert
 
-		ValidationUtils.requireTrue(condition, "test message");
+		assertThatCode(() -> ValidationUtils.requireTrue(condition, "test message")).doesNotThrowAnyException();
 	}
 
 	@Test
@@ -50,7 +51,7 @@ public class requireTrueTests {
 
 		// act & assert
 
-		ValidationUtils.requireTrue(value > 0 && value < 100, "value out of range");
+		assertThatCode(() -> ValidationUtils.requireTrue(value > 0 && value < 100, "value out of range")).doesNotThrowAnyException();
 	}
 
 	@Test

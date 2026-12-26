@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.Pkcs12FilePathCertificateLoader;
+import java.io.IOException;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyStore;
@@ -32,7 +34,6 @@ public class loadKeyStoreTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create and save a PKCS12 keystore
 		var pkcs12File = tempDir.resolve("test.p12");
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, TEST_PASSWORD.toCharArray());
@@ -87,7 +88,6 @@ public class loadKeyStoreTests {
 			.commonName("End Entity")
 			.build();
 
-		// Create and save a PKCS12 keystore with chain
 		var pkcs12File = tempDir.resolve("chain.p12");
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, TEST_PASSWORD.toCharArray());
@@ -170,7 +170,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for invalid PKCS12 data")
-			.isNotNull();
+			.isInstanceOf(IOException.class);
 	}
 
 	@Test
@@ -210,7 +210,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for incorrect password")
-			.isNotNull();
+			.isInstanceOf(IOException.class);
 	}
 
 	@Test

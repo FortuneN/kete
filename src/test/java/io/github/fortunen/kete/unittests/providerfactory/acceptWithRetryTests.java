@@ -1,240 +1,109 @@
 package io.github.fortunen.kete.unittests.providerfactory;
 
-import static org.awaitility.Awaitility.await;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
-import io.github.fortunen.kete.Configuration;
-import io.github.fortunen.kete.EventMessage;
-import io.github.fortunen.kete.ProviderFactory;
-import io.github.fortunen.kete.Route;
-import io.github.fortunen.kete.Serializer;
-import io.github.fortunen.kete.SerializerRoutes;
-import java.time.Duration;
 import java.util.List;
-import java.util.concurrent.Executors;
+import java.util.logging.LogRecord;
+
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventType;
-import org.mockito.ArgumentMatchers;
 
-class acceptWithRetryTests {
+import io.github.fortunen.kete.Destination;
+import io.github.fortunen.kete.SerializerRoutes;
+import io.github.fortunen.kete.utils.MetricsUtils;
+
+class acceptWithRetryTests extends TestBase {
 
 	@Test
-	void shouldExecuteWithRetryWhenRetryIsConfigured() throws Exception {
+	void shouldDeliverAnEventThatSucceedsAtTheSecondAttempt() throws Exception {
 
 		// arrange
 
-		var factory = new ProviderFactory();
-
-		var serializer = mock(Serializer.class);
-
-		when(serializer.getContentType()).thenReturn("application/json");
-		when(serializer.serialize(ArgumentMatchers.<Event>any())).thenReturn("{}".getBytes());
-
-		var route = mock(Route.class);
-		when(route.getName()).thenReturn("retry-route");
-		when(route.acceptRealm("master")).thenReturn(true);
-		when(route.acceptEvent("LOGIN")).thenReturn(true);
-
-		var config = new Configuration();
-		config.setRoutes(new Route[] { route });
-
-		factory.setConfiguration(config);
-		factory.setEventExecutor(Executors.newFixedThreadPool(2));
-
-		var routes = new SerializerRoutes(serializer, List.of(route));
-		factory.setSerializersWithRoutes(
-			new SerializerRoutes[] { routes }
-		);
-
-		var event = new Event();
-		event.setId("event-with-retry");
-		event.setRealmId("master");
-		event.setRealmName("master");
-		event.setType(EventType.LOGIN);
-		event.setTime(System.currentTimeMillis());
+		MetricsUtils.configure(true);
+		var failure = new IllegalStateException("broker is gone");
+		var destination = mock(Destination.class);
+		doThrow(failure).doNothing().when(destination).send(any());
+		var route = createRouteWithRetry("test-route", 3, destination);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
 
 		// act
 
-		factory.accept(event);
-		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				verify(route, atLeastOnce()).send(any(EventMessage.class));
-				return true;
-			} catch (AssertionError e) {
-				return false;
-			}
-		});
+		factory.accept(createLoginEvent());
 
-		// cleanup
+		// assert
 
-		factory.close();
+		verify(destination, times(2)).send(any());
+		assertThat(getCount(".events.forwarded.total", "route", "test-route", "event_type", "LOGIN", "realm", "master")).isEqualTo(1);
+		assertThat(meterRegistry.find("kete.events.failed.total").counter()).isNull();
+		assertThat(logRecords).isEmpty();
 	}
 
 	@Test
-	void shouldRetryOnFailureWhenRetryConfigured() throws Exception {
+	void shouldReportAnEventOnceWhenEveryAttemptFails() throws Exception {
 
 		// arrange
 
-		var factory = new ProviderFactory();
-
-		var serializer = mock(Serializer.class);
-
-		when(serializer.getContentType()).thenReturn("application/json");
-		when(serializer.serialize(ArgumentMatchers.<Event>any())).thenReturn("{}".getBytes());
-
-		var route = mock(Route.class);
-		when(route.getName()).thenReturn("retry-route");
-		when(route.acceptRealm("master")).thenReturn(true);
-		when(route.acceptEvent("LOGIN")).thenReturn(true);
-
-		doThrow(new RuntimeException("First attempt failed"))
-			.doNothing()
-			.when(route).send(any());
-
-		var config = new Configuration();
-		config.setRoutes(new Route[] { route });
-
-		factory.setConfiguration(config);
-		factory.setEventExecutor(Executors.newFixedThreadPool(2));
-
-		var routes = new SerializerRoutes(serializer, List.of(route));
-		factory.setSerializersWithRoutes(
-			new SerializerRoutes[] { routes }
-		);
-
-		var event = new Event();
-		event.setId("retry-event");
-		event.setRealmId("master");
-		event.setRealmName("master");
-		event.setType(EventType.LOGIN);
-		event.setTime(System.currentTimeMillis());
+		MetricsUtils.configure(true);
+		var failure = new IllegalStateException("broker is gone");
+		var destination = mock(Destination.class);
+		doThrow(failure).when(destination).send(any());
+		var route = createRouteWithRetry("test-route", 3, destination);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
 
 		// act
 
-		factory.accept(event);
-		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				verify(route, atLeastOnce()).send(any(EventMessage.class));
-				return true;
-			} catch (AssertionError e) {
-				return false;
-			}
-		});
+		factory.accept(createLoginEvent());
 
-		// cleanup
+		// assert
 
-		factory.close();
+		verify(destination, times(3)).send(any());
+		assertThat(getCount(".events.failed.total", "route", "test-route", "event_type", "LOGIN", "realm", "master", "error_type", "IllegalStateException")).isEqualTo(1);
+		assertThat(meterRegistry.find("kete.events.forwarded.total").counter()).isNull();
+		assertThat(logRecords)
+			.extracting(LogRecord::getMessage, LogRecord::getThrown)
+			.containsExactly(tuple("Failed to send LOGIN : event-1 : to route : test-route", failure));
 	}
 
 	@Test
-	void shouldSendWithoutRetryWhenRetryIsNull() throws Exception {
+	void shouldNotRepeatAnEventWhenTheRouteHasNoRetry() throws Exception {
 
 		// arrange
 
-		var factory = new ProviderFactory();
-
-		var serializer = mock(Serializer.class);
-
-		when(serializer.getContentType()).thenReturn("application/json");
-		when(serializer.serialize(ArgumentMatchers.<Event>any())).thenReturn("{}".getBytes());
-
-		var route = mock(Route.class);
-		when(route.getName()).thenReturn("no-retry-route");
-		when(route.acceptRealm("master")).thenReturn(true);
-		when(route.acceptEvent("LOGOUT")).thenReturn(true);
-
-		var config = new Configuration();
-		config.setRoutes(new Route[] { route });
-
-		factory.setConfiguration(config);
-		factory.setEventExecutor(Executors.newFixedThreadPool(2));
-
-		var routes = new SerializerRoutes(serializer, List.of(route));
-		factory.setSerializersWithRoutes(
-			new SerializerRoutes[] { routes }
-		);
-
-		var event = new Event();
-		event.setId("no-retry-event");
-		event.setRealmId("master");
-		event.setRealmName("master");
-		event.setType(EventType.LOGOUT);
-		event.setTime(System.currentTimeMillis());
+		MetricsUtils.configure(true);
+		var failure = new IllegalStateException("broker is gone");
+		var destination = mock(Destination.class);
+		doThrow(failure).when(destination).send(any());
+		var route = createRouteWithRetry("test-route", 0, destination);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(route.getSerializer(), List.of(route)) });
 
 		// act
 
-		factory.accept(event);
-		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				verify(route, atLeastOnce()).send(any(EventMessage.class));
-				return true;
-			} catch (AssertionError e) {
-				return false;
-			}
-		});
+		factory.accept(createLoginEvent());
 
-		// cleanup
+		// assert
 
-		factory.close();
+		verify(destination, times(1)).send(any());
+		assertThat(getCount(".events.failed.total", "route", "test-route", "event_type", "LOGIN", "realm", "master", "error_type", "IllegalStateException")).isEqualTo(1);
+		assertThat(meterRegistry.find("kete.events.forwarded.total").counter()).isNull();
+		assertThat(logRecords)
+			.extracting(LogRecord::getMessage, LogRecord::getThrown)
+			.containsExactly(tuple("Failed to send LOGIN : event-1 : to route : test-route", failure));
 	}
 
-	@Test
-	void shouldHandleSendFailureGracefully() throws Exception {
-
-		// arrange
-
-		var factory = new ProviderFactory();
-
-		var serializer = mock(Serializer.class);
-
-		when(serializer.getContentType()).thenReturn("application/json");
-		when(serializer.serialize(ArgumentMatchers.<Event>any())).thenReturn("{}".getBytes());
-
-		var route = mock(Route.class);
-		when(route.getName()).thenReturn("failing-route");
-		when(route.acceptRealm("master")).thenReturn(true);
-		when(route.acceptEvent("LOGIN")).thenReturn(true);
-
-		doThrow(new RuntimeException("Send failed")).when(route).send(any());
-
-		var config = new Configuration();
-		config.setRoutes(new Route[] { route });
-
-		factory.setConfiguration(config);
-		factory.setEventExecutor(Executors.newFixedThreadPool(2));
-
-		var routes = new SerializerRoutes(serializer, List.of(route));
-		factory.setSerializersWithRoutes(
-			new SerializerRoutes[] { routes }
-		);
+	private static Event createLoginEvent() {
 
 		var event = new Event();
-		event.setId("failing-event");
-		event.setRealmId("master");
+		event.setId("event-1");
 		event.setRealmName("master");
 		event.setType(EventType.LOGIN);
-		event.setTime(System.currentTimeMillis());
 
-		// act
-
-		factory.accept(event);
-		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
-			try {
-				verify(route).send(any(EventMessage.class));
-				return true;
-			} catch (AssertionError e) {
-				return false;
-			}
-		});
-
-		// cleanup
-
-		factory.close();
+		return event;
 	}
 }

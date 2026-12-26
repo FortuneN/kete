@@ -8,10 +8,12 @@ import java.nio.channels.ByteChannel;
 import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 
+import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -115,7 +117,7 @@ public class TestBase {
 			return tls.getServerKeyStoreSSLContext();
 		}
 
-		var serverKeyManagerFactory = javax.net.ssl.KeyManagerFactory.getInstance(javax.net.ssl.KeyManagerFactory.getDefaultAlgorithm());
+		var serverKeyManagerFactory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
 		
 		serverKeyManagerFactory.init(tls.getServerKeyStore(), tls.getKeyPassword() != null ? tls.getKeyPassword().toCharArray() : null);
 
@@ -223,7 +225,7 @@ public class TestBase {
 		}
 
 		@Override
-		public WebSocketImpl createWebSocket(WebSocketAdapter a, java.util.List<Draft> d) {
+		public WebSocketImpl createWebSocket(WebSocketAdapter a, List<Draft> d) {
 			return new WebSocketImpl(a, d);
 		}
 

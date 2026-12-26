@@ -278,7 +278,7 @@ public class loadKeyStoreTests {
 		// assert - @SneakyThrows allows exception from certificate parsing
 
 		assertThat(thrown)
-			.as("Should throw exception via Lombok @SneakyThrows for corrupted PEM content")
-			.isNotNull();
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("Malformed PEM content: problem parsing certificate: org.bouncycastle.asn1.ASN1Exception: corrupted stream - out of bounds length found: 510 > 9");
 	}
 }

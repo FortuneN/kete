@@ -96,6 +96,7 @@ public class getDestinationTests {
 		// act
 
 		var result = IocUtils.get("mqtt-5", Destination.class);
+
 		// assert
 
 		assertThat(result)

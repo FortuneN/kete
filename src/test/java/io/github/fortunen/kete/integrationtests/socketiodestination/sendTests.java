@@ -34,7 +34,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's /events endpoint to verify the event was received
+		// assert - query the server's /events endpoint to verify the event was received
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedEvents().isEmpty());
 
@@ -69,7 +69,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's plain HTTP endpoint to verify
+		// assert - query the server's plain HTTP endpoint to verify
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedEvents().isEmpty());
 
@@ -104,7 +104,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's plain HTTP endpoint to verify
+		// assert - query the server's plain HTTP endpoint to verify
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedEvents().isEmpty());
 

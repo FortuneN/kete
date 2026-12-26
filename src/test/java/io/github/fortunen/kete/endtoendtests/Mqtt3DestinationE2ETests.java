@@ -57,7 +57,7 @@ class Mqtt3DestinationE2ETests extends EndToEndTestBase {
 
 		var receivedMessage = new AtomicReference<String>();
 
-		MqttClient subscriber = new MqttClient(brokerUrl, "test-subscriber", new MemoryPersistence());
+		var subscriber = new MqttClient(brokerUrl, "test-subscriber", new MemoryPersistence());
 		try {
 			var options = new MqttConnectOptions();
 			options.setCleanSession(true);

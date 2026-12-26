@@ -18,10 +18,9 @@ import io.github.fortunen.kete.DestinationPooledObjectFactory;
 import io.github.fortunen.kete.destinations.signalr.SignalRDestinationConfig;
 import io.github.fortunen.kete.testutils.SilentServer;
 
-/**
- * A hub or OAuth token server that accepts the connection and never answers must count as
- * unreachable, so the route is logged as failed and retried in the background.
- */
+// A hub or OAuth token server that accepts the connection and never answers must count as
+// unreachable, so the route is logged as failed and retried in the background.
+
 public class initializeTests {
 
 	private SilentServer server;

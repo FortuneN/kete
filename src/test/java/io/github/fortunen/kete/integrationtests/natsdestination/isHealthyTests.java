@@ -3,9 +3,11 @@ package io.github.fortunen.kete.integrationtests.natsdestination;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.regex.Pattern;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.commons.pool2.impl.GenericObjectPool;
@@ -29,12 +31,11 @@ import io.nats.client.Connection;
 import io.nats.client.Nats;
 import io.nats.client.Options;
 
-/**
- * Repro scenario for the issue behind PR #31: a NATS connection that reaches the
- * terminal CLOSED state (repeated authorization failures during reconnect) must not
- * leave the pool serving a dead sender. isHealthy() plus test-on-borrow culls the
- * instance and publishing resumes without any restart.
- */
+// Repro scenario for the issue behind PR #31: a NATS connection that reaches the
+// terminal CLOSED state (repeated authorization failures during reconnect) must not
+// leave the pool serving a dead sender. isHealthy() plus test-on-borrow culls the
+// instance and publishing resumes without any restart.
+
 public class isHealthyTests extends TestBase {
 
 	private static final String USERNAME = "test-user";
@@ -75,10 +76,10 @@ public class isHealthyTests extends TestBase {
 
 		var url = "http://127.0.0.1:" + authContainer.getMappedPort(NATS_MONITORING_PORT) + "/connz";
 
-		try (var stream = java.net.URI.create(url).toURL().openStream()) {
+		try (var stream = URI.create(url).toURL().openStream()) {
 
 			var body = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
-			var matcher = java.util.regex.Pattern.compile("\"num_connections\"\\s*:\\s*(\\d+)").matcher(body);
+			var matcher = Pattern.compile("\"num_connections\"\\s*:\\s*(\\d+)").matcher(body);
 
 			if (!matcher.find()) {
 				throw new IllegalStateException("num_connections not found in " + url + " response");
@@ -142,7 +143,7 @@ public class isHealthyTests extends TestBase {
 	@Test
 	public void shouldCullTerminallyClosedConnectionAndResumePublishing() throws Exception {
 
-		// arrange: NATS with auth on a fixed host port, pool with test-on-borrow
+		// arrange - NATS with auth on a fixed host port, pool with test-on-borrow
 
 		var hostPort = PortUtils.findFreePort();
 
@@ -160,7 +161,7 @@ public class isHealthyTests extends TestBase {
 
 		await().atMost(Duration.ofMinutes(1)).pollInterval(Duration.ofMillis(500)).until(() -> collector.getMessages().size() == 1);
 
-		// act: rotate credentials on the same port; the client's reconnect attempts hit
+		// act - rotate credentials on the same port; the client's reconnect attempts hit
 		// repeated authorization violations and jnats closes the connection terminally
 
 		ValidationUtils.tryClose(subscriber, "subscriber");
@@ -182,7 +183,7 @@ public class isHealthyTests extends TestBase {
 		var restoredCollector = new MessageCollector();
 		try (var restoredSubscriber = createAuthSubscriber(hostPort, restoredCollector)) {
 
-			// assert: test-on-borrow culls the dead instance, a fresh one is created,
+			// assert - test-on-borrow culls the dead instance, a fresh one is created,
 			// and publishing resumes
 
 			var second = pool.borrowObject();

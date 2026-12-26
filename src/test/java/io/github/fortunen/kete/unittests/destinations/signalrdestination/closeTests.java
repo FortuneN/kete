@@ -1,11 +1,12 @@
 package io.github.fortunen.kete.unittests.destinations.signalrdestination;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.signalr.HubConnection;
@@ -16,15 +17,15 @@ import io.reactivex.rxjava3.core.Completable;
 
 public class closeTests {
 
-	private static SignalRDestination destination;
+	private SignalRDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new SignalRDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -55,8 +56,8 @@ public class closeTests {
 		destination.setHubConnection(null);
 		destination.setTimeoutSeconds(5);
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.unittests.utils.validationutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -17,7 +18,7 @@ public class requireFalseTests {
 
 		// act & assert
 
-		ValidationUtils.requireFalse(condition, "must be false");
+		assertThatCode(() -> ValidationUtils.requireFalse(condition, "must be false")).doesNotThrowAnyException();
 	}
 
 	@Test
@@ -47,7 +48,7 @@ public class requireFalseTests {
 
 		// act & assert
 
-		ValidationUtils.requireFalse(value < 0, "value cannot be negative");
+		assertThatCode(() -> ValidationUtils.requireFalse(value < 0, "value cannot be negative")).doesNotThrowAnyException();
 	}
 
 	@Test
@@ -97,7 +98,7 @@ public class requireFalseTests {
 
 		// act & assert
 
-		ValidationUtils.requireFalse(text == null || text.isEmpty(), "text is empty");
+		assertThatCode(() -> ValidationUtils.requireFalse(text == null || text.isEmpty(), "text is empty")).doesNotThrowAnyException();
 	}
 
 	@Test
@@ -109,6 +110,6 @@ public class requireFalseTests {
 
 		// act & assert
 
-		ValidationUtils.requireFalse(!isValid, "must be invalid");
+		assertThatCode(() -> ValidationUtils.requireFalse(!isValid, "must be invalid")).doesNotThrowAnyException();
 	}
 }

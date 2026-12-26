@@ -47,18 +47,6 @@ public class getTokenTests {
 	}
 
 	@Test
-	public void shouldCreateNewInstanceSuccessfully() {
-
-		// act
-
-		var holder = new JwtUtils.CachedTokenHolder();
-
-		// assert
-
-		assertThat(holder).isNotNull();
-	}
-
-	@Test
 	public void shouldReuseTokenUntilItExpires() throws Exception {
 
 		// arrange

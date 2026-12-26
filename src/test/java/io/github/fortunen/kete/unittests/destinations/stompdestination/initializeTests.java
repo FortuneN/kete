@@ -100,7 +100,7 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).hasMessageContaining("access refused");
+		assertThat(thrown).hasMessage("Not connected: access refused");
 	}
 
 	@Test

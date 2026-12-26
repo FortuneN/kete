@@ -18,11 +18,12 @@ import io.lettuce.core.RedisURI;
 import io.lettuce.core.StreamMessage;
 
 import java.util.List;
+import java.util.Locale;
 
 class RedisStreamDestinationE2ETests extends EndToEndTestBase {
 
 	private static final String REDIS_STREAM_TEMPLATE = "keycloak-events-${realmLowerCase}";
-	private static final String REDIS_STREAM_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase();
+	private static final String REDIS_STREAM_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase(Locale.ROOT);
 	private GenericContainer<?> redis;
 
 	@AfterEach
@@ -74,7 +75,6 @@ class RedisStreamDestinationE2ETests extends EndToEndTestBase {
 				var message = messages.get(0);
 				var body = message.getBody().get("body");
 
-				// YAML serializer assertions
 				assertThat(body).satisfiesAnyOf(
 					b -> assertThat(b).contains("type:"),
 					b -> assertThat(b).contains("operationType:")

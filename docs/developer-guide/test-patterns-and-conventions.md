@@ -1,9 +1,7 @@
 # Test Patterns and Conventions
 
-> **Analysis Date:** January 13, 2026  
-> **Updated:** December 26, 2026 (names and counts brought in line with the code)  
-> **Total Unit Test Files:** 450  
-> **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito
+> **Framework:** JUnit 6 (Jupiter) + AssertJ + Mockito  
+> **When a rule and a good test disagree:** a rule must never make a test weaker. If following it would, change the rule here in the same pull request.
 
 
 
@@ -29,6 +27,7 @@
 2. **Create test file:** `{methodName}Tests.java` (camelCase)
 3. **All tests in that file** test ONLY that method
 4. **Different scenarios** for the same method go in the SAME file
+5. **A method with several separate concerns** may have one file for each: `{methodName}{Concern}Tests.java`. The name still starts with the method, e.g. `initializeHeadersTests` and `initializeTlsTests` for `DestinationConfig.initialize()`, or `acceptWithRetryTests` for `ProviderFactory.accept()`
 
 
 ###  DO NOT TEST: Constants, Abstract Classes, or Lombok-Generated Code
@@ -139,14 +138,14 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── jksfilepathcertificateloader/
 │   ├── pemfilebase64certificateloader/
 │   ├── pemfilepathcertificateloader/
-│   └── ... (11 folders in total)
+│   └── ... (one folder per class)
 ├── contentencodings/
 │   ├── deflatecontentencoding/
 │   └── gzipcontentencoding/
 ├── contenttransferencodings/
 │   └── base64contenttransferencoding/
-├── destination/  (3 files)
-├── destinationconfig/  (5 files)
+├── destination/
+├── destinationconfig/
 ├── destinationconfigs/
 │   ├── amqp091destinationconfig/
 │   ├── amqp1destinationconfig/
@@ -154,8 +153,8 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── awskinesisdestinationconfig/
 │   ├── awssnsdestinationconfig/
 │   ├── awssqsdestinationconfig/
-│   └── ... (29 folders in total)
-├── destinationpooledobjectfactory/  (4 files)
+│   └── ... (one folder per class)
+├── destinationpooledobjectfactory/
 ├── destinations/
 │   ├── amqp091destination/
 │   ├── amqp1destination/
@@ -163,19 +162,19 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── awskinesisdestination/
 │   ├── awssnsdestination/
 │   ├── awssqsdestination/
-│   └── ... (29 folders in total)
-├── eventmessage/  (37 files)
+│   └── ... (one folder per class)
+├── eventmessage/
 ├── matchers/
 │   ├── globmatcher/
 │   ├── listmatcher/
 │   ├── regexmatcher/
 │   └── sqlmatcher/
-├── natsauthmaterial/  (2 files)
-├── oauthmaterial/  (9 files)
-├── provider/  (4 files)
-├── providerfactory/  (16 files)
-├── route/  (10 files)
-├── serializerroutes/  (1 files)
+├── natsauthmaterial/
+├── oauthmaterial/
+├── provider/
+├── providerfactory/
+├── route/
+├── serializerroutes/
 ├── serializers/
 │   ├── avroserializer/
 │   ├── cborserializer/
@@ -183,8 +182,8 @@ src/test/java/io/github/fortunen/kete/unittests/
 │   ├── jsonserializer/
 │   ├── multipartformserializer/
 │   ├── propertiesserializer/
-│   └── ... (13 folders in total)
-├── tlsmaterial/  (7 files)
+│   └── ... (one folder per class)
+├── tlsmaterial/
 └── utils/
     ├── awsutils/
     ├── azureutils/
@@ -192,7 +191,7 @@ src/test/java/io/github/fortunen/kete/unittests/
     ├── certificateutils/
     ├── configurationutils/
     ├── destinationutils/
-    └── ... (34 folders in total)
+    └── ... (one folder per class)
 ```
 
 
@@ -201,7 +200,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 
 ### 2.1 Pattern
 
-**RULE:** `{methodName}Tests.java` (camelCase, suffix `Tests`)
+**RULE:** `{methodName}Tests.java` (camelCase, suffix `Tests`), or `{methodName}{Concern}Tests.java` when one method has several separate concerns
 
 ### 2.2 Examples
 
@@ -221,6 +220,7 @@ src/test/java/io/github/fortunen/kete/unittests/
 | `isNullOrEmpty()` for Collection | `isNullOrEmpty_CollectionTests.java` |
 | `requireGreaterThan()` for int | `requireGreaterThan_intTests.java` |
 | `requireGreaterThan()` for long | `requireGreaterThan_longTests.java` |
+| `initialize()`, only its TLS part | `initializeTlsTests.java` |
 
 ### 2.3 Overloaded Method Naming
 
@@ -388,7 +388,7 @@ public class acceptTests { }
 
 ### 5.3 No Class Annotations
 
-**RULE:** Test classes have NO annotations, except `@SuppressWarnings` where it is needed. No `@ToString`, no `@DisplayName`, no `@TestInstance`.
+**RULE:** Test classes have NO annotations, except `@SuppressWarnings` where it is needed and `@Slf4j` on a `TestBase`. No `@ToString`, no `@DisplayName`, no `@TestInstance`.
 
 
 
@@ -465,7 +465,12 @@ shouldDisposeRouteOnInitializationFailure()
 
 ### 7.1 Required Sections
 
-**RULE:** Every test method MUST use AAA comments. This structure is MANDATORY and RELIGIOUSLY adhered to without exceptions.
+**RULE:** Every test method MUST use AAA comments.
+
+- Leave out a section that would be empty, for example `// arrange` when nothing has to be prepared, or `// act` when the test only looks at a constant.
+- A section comment may say more after a dash: `// arrange - a certificate that has expired`.
+- A test that walks through several steps, such as an outage and the recovery after it, may repeat `// act` and `// assert`.
+- When several tests differ in one value only, they may call one private method that holds the three sections.
 
 ### 7.2 Standard Structure
 
@@ -484,11 +489,11 @@ void shouldDoSomething() {
 
     // assert
 
-    assertThat(result).isNotNull();
+    assertThat(result).isEqualTo("expected");
 }
 ```
 
-### 7.3 Whitespace Rules (STRICT - NO EXCEPTIONS)
+### 7.3 Whitespace Rules
 
 | Location | Rule | Mandatory |
 |----------|------|:---------:|
@@ -518,13 +523,13 @@ public void shouldDescribeExpectedBehavior() {
                                            // ← blank line before // assert
     // assert
                                            // ← blank line after // assert
-    assertThat(result).isNotNull();
+    assertThat(result).isEqualTo("expected");
 }                                          // ← NO blank line before }
 ```
 
-### 7.4 Section Variations
+### 7.5 Section Variations
 
-**Arrange Only (for constructor tests without method call):**
+**Without `// arrange`:**
 ```java
 @Test
 void shouldCreateInstanceWithNoArgConstructor() {
@@ -535,7 +540,7 @@ void shouldCreateInstanceWithNoArgConstructor() {
 
     // assert
 
-    assertThat(instance).isNotNull();
+    assertThat(instance.getItems()).isEmpty();
 }
 ```
 
@@ -554,7 +559,7 @@ void shouldDisposeContainerOnClose() {
 }
 ```
 
-**Act & Assert for Exceptions:**
+**Exceptions:**
 ```java
 @Test
 public void shouldThrowWhenUrlMissing() {
@@ -570,11 +575,13 @@ public void shouldThrowWhenUrlMissing() {
 
     // assert
 
-    assertThat(thrown).isInstanceOf(Exception.class);
+    assertThat(thrown)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("url is required");
 }
 ```
 
-### 7.5 Cleanup Section (Rare)
+### 7.6 Cleanup Section (Rare)
 
 ```java
 @Test
@@ -582,11 +589,11 @@ void shouldCreateExecutor() {
 
     // act
 
-    ExecutorService executor = ExecutorUtils.createService();
+    var executor = ExecutorUtils.createService();
 
     // assert
 
-    assertThat(executor).isNotNull();
+    assertThat(executor.isShutdown()).isFalse();
 
     // cleanup
 
@@ -612,16 +619,13 @@ var thrown = catchThrowable(() -> { ... });
 
 ### 8.2 Explicit Type Exceptions
 
-**RULE:** Use explicit type when:
-1. Type cannot be inferred (null assignment)
-2. Explicit type provides clarity for complex generics
-3. Array initialization
+**RULE:** Use an explicit type only where `var` does not compile or would infer the wrong type:
 
 ```java
-String value = null;
-MapConfiguration config = null;
-ExecutorService executor = ExecutorUtils.createService();
-Event event = null;
+String value = null;                       // null
+String[] items = { "a", "b" };             // array initializer
+Closeable resource = () -> closed.set(true); // lambda
+List<String> items = Collections.emptyList(); // empty generic value
 ```
 
 ### 8.3 Static Fields
@@ -699,29 +703,31 @@ var thrown = catchThrowable(() -> {
     instance.methodThatThrows(badInput);
 });
 
-assertThat(thrown).isInstanceOf(IllegalStateException.class);
-assertThat(thrown.getMessage()).isEqualTo("expected message");
-assertThat(thrown.getMessage()).contains("partial text");
+assertThat(thrown)
+    .isInstanceOf(IllegalStateException.class)
+    .hasMessage("expected message");
 ```
 
 **Pattern 2: `assertThatThrownBy` (for concise exception + message)**
 ```java
 assertThatThrownBy(() -> factory.onEvent(null))
     .isInstanceOf(IllegalStateException.class)
-    .hasMessageContaining("providerEvent is required");
+    .hasMessage("providerEvent is required");
 ```
 
 **Pattern 3: `assertThatCode` for no-exception verification**
+
+A test that only calls the method checks nothing a reader can see. Say what is expected:
+
 ```java
 assertThatCode(() -> factory.close()).doesNotThrowAnyException();
 ```
 
-### 9.6 Compound Boolean in Assertions
+Which part of the message to check: see [19.4](#194-exception-message-assertion).
 
-```java
-assertThat(result.length > 0).isTrue();
-assertThat(json.contains("\\n") || json.contains("\\t")).isTrue();
-```
+### 9.6 No Compound Booleans
+
+`assertThat(result.length > 0).isTrue()` only reports "expected true". `assertThat(result).isNotEmpty()` shows the value when it fails.
 
 
 
@@ -905,24 +911,19 @@ public void shouldHaveCorrectEventTypeHeader() { ... }
 
 ## 13. Comments
 
-### 13.1 Allowed Comments
+**RULE:** A comment says what the code cannot: why something is done, or what unreadable data stands for. A comment that repeats the next line is removed.
 
-| Type | Example | Allowed |
-|------|---------|---------|
-| AAA section markers | `// arrange` |  YES (REQUIRED) |
-| Combined section | `// act & assert` |  YES |
-| Section dividers | `// =========` |  YES |
-| Cleanup section | `// cleanup` |  YES |
-| Brief clarification in assert | `// assert - Jackson serializes null to "null"` |  YES |
-
-### 13.2 Prohibited Comments
-
-| Type | Allowed |
+| Comment | Allowed |
 |------|---------|
-| Method-level Javadoc |  NO |
-| Inline explanatory comments |  NO |
+| AAA section markers, `// act & assert`, `// cleanup` |  YES (REQUIRED) |
+| Section marker with an explanation: `// assert - Jackson serializes null to "null"` |  YES |
+| Section dividers in large files: `// =========` or `// region` |  YES |
+| The reason: `// every pooled destination opens with a GET, so the number of requests before the event varies` |  YES |
+| What data stands for: `// LOGOUT = LOG + OUT (3 characters) matches` |  YES |
+| Steps of a long integration or end-to-end test: `// create the SNS topic` |  YES |
+| A comment that repeats the code: `// create the keystore` above `createKeyStore()` |  NO |
+| Javadoc |  NO, use `//` |
 | TODO comments |  NO |
-| Implementation detail comments |  NO |
 
 
 
@@ -946,7 +947,9 @@ public void shouldThrowWhenNameNull() {
 
     // assert
 
-    assertThat(thrown).isInstanceOf(IllegalStateException.class);
+    assertThat(thrown)
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessage("name is required");
 }
 ```
 
@@ -970,14 +973,7 @@ public void shouldThrowWhenNameBlank() {
 
 ### 14.3 Exception Message Verification
 
-```java
-// Exact message
-assertThat(thrown.getMessage()).isEqualTo("name is required");
-
-// Contains
-assertThat(thrown.getMessage()).contains("required");
-assertThatThrownBy(() -> ...).hasMessageContaining("is required");
-```
+See [19.4](#194-exception-message-assertion).
 
 
 
@@ -991,8 +987,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import io.github.fortunen.kete.{ClassUnderTest};
 import org.junit.jupiter.api.Test;
+
+import io.github.fortunen.kete.{ClassUnderTest};
 
 public class {methodName}Tests {
 
@@ -1010,7 +1007,6 @@ public class {methodName}Tests {
 
         // assert
 
-        assertThat(result).isNotNull();
         assertThat(result).isEqualTo("expected");
     }
 
@@ -1029,8 +1025,9 @@ public class {methodName}Tests {
 
         // assert
 
-        assertThat(thrown).isInstanceOf(IllegalStateException.class);
-        assertThat(thrown.getMessage()).contains("input is required");
+        assertThat(thrown)
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessage("input is required");
     }
 
     @Test
@@ -1059,43 +1056,43 @@ public class {methodName}Tests {
 |--------------|--------|
 | `@Mock` annotations | Use `mock()` method instead |
 | `@InjectMocks` | Manual dependency injection |
-| `@BeforeEach` / `@AfterEach` | Inline setup in each test (for unit tests) |
+| `@BeforeAll`, or a `static` instance that all tests change | One test can hide or cause the failure of another; see [18](#18-set-up-methods) |
 | `@DisplayName` | Method name is self-documenting |
 | `@ToString` on test class | Not needed |
 | `@Nested` classes | One file per method |
 | JUnit assertions | Use AssertJ |
-| Shared mutable state | Each test independent |
+| `assertThat(result).isNotNull()` as the only check | It passes for every wrong result; see [19.3](#193-assertion-completeness) |
+| Checking that nothing happened while another thread is still working | The check runs too early and can never fail; see [19.6](#196-tests-that-can-fail) |
 | Test fixtures / builders | Inline data creation |
 | `@ParameterizedTest` | Separate explicit tests |
-| Comments explaining code | Self-documenting tests |
+| Comments that repeat the code | See [13](#13-comments) |
 | Testing constants/static fields | No utility - values are self-evident |
 | Testing abstract classes directly | Test concrete implementations instead |
 | Testing Lombok-generated constructors | Only test manually-written constructors with logic |
 | Testing Lombok-generated getters/setters | Only test manually-written accessors with logic |
-| Fully-qualified class names inline | Use import statements instead |
-| Testcontainers `waitingFor()` / `withStartupTimeout()` | Use Awaitility-based readiness probes |
-| Testcontainers `Wait.forLogMessage()` / `Wait.forHttp()` / any `WaitStrategy` | Use SDK/HTTP/Socket readiness probes via Awaitility |
+| Fully-qualified class names inline | Use import statements instead, unless two classes have the same name |
+| Testcontainers `waitingFor()` with a `WaitStrategy` | Use SDK/HTTP/Socket readiness probes via Awaitility. Exception: HiveMQ and Pulsar in the outage tests, which open their port before they are ready and need the log message on slow CI runners |
 | Setting `kete.enabled=true` in tests | `true` is the default; only set when testing `false` |
 | Calling `.getMappedPort()` before `.start()` | Unstarted containers have no port mappings |
 | `new ServerSocket(0)` for a port that is released and used again later | Docker or a reconnecting client can take it in between; use `PortUtils.findFreePort()` from `testutils/` |
 | `new KafkaContainer(...)` | It can run its start script while Docker is still writing it (`Text file busy`); use `KafkaTestContainer` from `testutils/` |
 | Readiness probes that ignore a lazy SDK result (e.g. `getPartitionIds()`) | Nothing is sent until the result is read, so the probe always passes; read it, e.g. with `.stream().toList()` |
 | `toLowerCase()` / `toUpperCase()` without `Locale.ROOT` | It follows the language of the computer; `run-unit-tests.ps1 -Locale tr-TR` fails on it |
-| Calling `destination.send()` without `destination.initialize()` first | Initialize sets up the connection and catches config errors early |
+| Calling `destination.send()` without `destination.initialize()` first, in integration and end-to-end tests | Initialize sets up the connection and catches config errors early |
 
 
 
 ## 17. Checklist for New Test Files
 
 - [ ] Package matches folder structure
-- [ ] File name: `{methodName}Tests.java`
+- [ ] File name: `{methodName}Tests.java` or `{methodName}{Concern}Tests.java`
 - [ ] Class name matches file name
 - [ ] Static imports for AssertJ and Mockito
 - [ ] Each test uses AAA comments
 - [ ] Blank line after each section comment
 - [ ] Use `var` for local variables
 - [ ] Method name starts with `should`
-- [ ] No `@BeforeEach` / `@AfterEach` (inline setup)
+- [ ] No `@BeforeAll` and no `static` instance shared by the tests
 - [ ] No class-level annotations
 - [ ] Use `catchThrowable` for exception testing
 - [ ] Use `assertThat()` from AssertJ
@@ -1104,27 +1101,12 @@ public class {methodName}Tests {
 
 
 
-## 18. File Count by Category
+## 18. Set-up Methods
 
-| Category | Files |
-|----------|-------|
-| utils/ | 135 |
-| destinations/ | 118 |
-| eventmessage/ | 37 |
-| serializers/ | 30 |
-| destinationconfigs/ | 29 |
-| certificateloaders/ | 22 |
-| providerfactory/ | 16 |
-| matchers/ | 12 |
-| route/ | 10 |
-| oauthmaterial/ | 9 |
-| tlsmaterial/ | 7 |
-| destinationconfig/ | 5 |
-| contentencodings/, destinationpooledobjectfactory/, provider/ | 4 each |
-| destination/ | 3 |
-| contenttransferencodings/, natsauthmaterial/ | 2 each |
-| serializerroutes/ | 1 |
-| **Total** | **450** |
+Prefer to create what a test needs in its `// arrange` section. `@BeforeEach` and `@AfterEach` are right in unit tests in two cases:
+
+- Every test in the file needs the same mocks. They are created again for each test, so nothing carries over.
+- The test changes something shared by the whole JVM, such as the metrics registry, a logger or a class loader. `@AfterEach` puts it back even when the test fails. The same goes for a static cache: clear it before each test, otherwise a value that another test left there hides a fault.
 
 
 
@@ -1169,7 +1151,7 @@ assertThat(result.getItems()).containsExactly("item1", "item2", "item3");
 
 ### 19.4 Exception Message Assertion
 
-**RULE:** EXACT exception messages MUST be asserted. This documents the API contract.
+**RULE:** For a message that KETE writes, assert the exact type and the EXACT message. This documents the API contract.
 
 ```java
 //  BAD - Only checking exception type
@@ -1183,6 +1165,17 @@ assertThat(thrown)
     .isInstanceOf(IllegalStateException.class)
     .hasMessage("url is required");
 ```
+
+**Messages of Java or a library** change with their version and with the operating system (`The system cannot find the path specified` is Windows only). Assert the most specific type that is the same everywhere, and a part of the message only when it names the cause:
+
+```java
+assertThat(thrown).isInstanceOf(FileNotFoundException.class);
+assertThat(thrown).hasMessageContaining("AWS_WEB_IDENTITY_TOKEN_FILE");
+```
+
+When KETE adds a library's text to its own, check KETE's part: `.hasMessageStartingWith("Malformed PEM content: ")`. Never settle for `Exception`, `Throwable` or `isNotNull()`.
+
+A test that expects an error which makes no sense to a user is a sign of a bug, not something to write down: a test that expected `STS client must not be null` hid that `web-identity-token` could not work.
 
 ### 19.5 AssertJ Expressiveness
 
@@ -1206,6 +1199,27 @@ assertThat(exception)
     .hasMessage("bootstrap.servers is required")
     .hasNoCause();
 ```
+
+
+
+### 19.6 Tests That Can Fail
+
+**RULE:** Before you trust a new test, make the code wrong and see the test fail.
+
+The usual trap is "nothing was sent" while another thread is still working. This passes even if the event is sent a moment later:
+
+```java
+//  BAD - runs before the other thread does
+factory.accept(event);
+verify(route, never()).send(any());
+
+//  GOOD - the events are delivered on the calling thread, so the answer is final
+factory.setEventExecutor(MoreExecutors.newDirectExecutorService());
+factory.accept(event);
+verify(route, never()).send(any());
+```
+
+`providerfactory/TestBase` sets this executor up. `run-mutation-tests.ps1` puts faults into the code and lists those that no unit test notices.
 
 
 
@@ -1340,7 +1354,7 @@ public void shouldSendMessageToSubject() throws Exception {
 
 ### 21.2 Integration & E2E Test Policy
 
-**MANDATORY RULE:** Tests requiring containers or external services are **expensive**. Strict limits apply per destination.
+**RULE:** Tests requiring containers or external services are **expensive**, so each destination has a small fixed set. Add one only for behaviour that a unit test cannot prove, such as a real login, a silent server or a broker outage, and list it here.
 
 #### Integration Tests — 3 Per Destination
 
@@ -1362,7 +1376,7 @@ integrationtests/<destination>/
                             amqp091, mqtt3, mqtt5, nats, natsjetstream, pulsar, redispubsub, redisstream)
 ```
 
-**No other integration test files.** No `initializeTests`, `closeTests`, or extra send tests. Exceptions: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; AWS SQS adds one with a web identity token (LocalStack's STS); Azure Event Grid, Storage Queue and Web PubSub add one with a service that accepts the event and never answers (`MockWebServer`); Socket.IO adds one with several routes to one server; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
+**No other integration test files** without a reason of this kind. The additions so far: Kafka, MQTT 3, MQTT 5 and SignalR have a container-free `initializeTests` that connects to a server that never answers (`SilentServer` from `testutils/`); Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; AWS SQS adds one with a web identity token (LocalStack's STS); Azure Event Grid, Storage Queue and Web PubSub add one with a service that accepts the event and never answers (`MockWebServer`); Socket.IO adds one with several routes to one server; Redis Streams adds a cluster test; NATS adds `credentialsFileTests`; and ZeroMQ, whose `sendTests` covers its socket patterns (`PushPull`, `PublishSubscribe`, `PublishSubscribeWithEnvelope`, `CurveSecurity`, `ConnectMode`) instead of the TLS pair, because ZeroMQ uses CurveZMQ rather than TLS.
 
 #### TLS Test Pattern (Emulator + Nginx)
 
@@ -1393,7 +1407,7 @@ public void shouldSend_Tls() throws Exception {
 
     destination.send(message);
 
-    // assert — read back from emulator (plain HTTP) to verify delivery
+    // assert - read back from emulator (plain HTTP) to verify delivery
 
     var received = readFromEmulator();
     assertThat(received).contains(expectedContent);
@@ -1552,10 +1566,8 @@ Tests MUST be written so that a reader can understand the system's expected beha
 ```java
 @Test
 public void shouldRejectEventWhenAllMatchersReject() {
-    // This test documents: With the default match mode (any), one accepting matcher
-    // is enough. The event is rejected only when ALL matchers reject.
 
-    // arrange
+    // arrange - with the default match mode (any), one accepting matcher would be enough
 
     var rejectMatcher1 = mock(Matcher.class);
     var rejectMatcher2 = mock(Matcher.class);
@@ -1609,14 +1621,12 @@ Tests exist to **protect against future corruption**. Every test should:
 ```java
 @Test
 public void shouldMaintainBackwardCompatibleDefaults() {
-    // This test protects the default configuration contract.
-    // Changing these defaults would break existing deployments.
 
     // act
 
     var config = new Configuration();
 
-    // assert - These are the documented defaults. DO NOT CHANGE.
+    // assert - the documented defaults: changing them would break existing deployments
 
     assertThat(config.isMetricsEnabled())
         .as("Metrics must be disabled by default")
@@ -1641,7 +1651,8 @@ public void shouldMaintainBackwardCompatibleDefaults() {
 - [ ] `// assert` with blank line before and after
 - [ ] No blank line before closing `}`
 - [ ] Full state of outcome is asserted
-- [ ] Exact exception messages are verified
+- [ ] Exact messages of KETE's own exceptions are verified
+- [ ] The test fails when the code is wrong
 - [ ] AssertJ fluent API is leveraged for expressiveness
 
 ### 25.2 Per-Class Checklist
@@ -1667,4 +1678,4 @@ public void shouldMaintainBackwardCompatibleDefaults() {
 - [ ] Configuration validation tests
 - [ ] Unconnected/unreachable broker tests
 - [ ] Connection failure handling tests
-- [ ] HTTP: MockWebServer tests for full request/response verification
+- [ ] HTTP: MockWebServer integration tests for full request/response verification

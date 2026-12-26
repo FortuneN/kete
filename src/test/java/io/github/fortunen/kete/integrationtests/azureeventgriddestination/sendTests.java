@@ -20,7 +20,7 @@ public class sendTests extends TestBase {
 	@Test
 	public void shouldSend_NonTls() throws Exception {
 
-		// arrange — Event Grid SDK requires HTTPS, so use MockWebServer in HTTPS mode
+		// arrange - Event Grid SDK requires HTTPS, so use MockWebServer in HTTPS mode
 
 		var tls = TlsMaterial.builder()
 			.withEnabled(true)

@@ -131,7 +131,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("region is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
 	}
 
 	// =========================================================================
@@ -176,7 +178,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("account-id is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("account-id is required when connecting to real AWS (endpoint-url not set)");
 	}
 
 	@Test
@@ -428,7 +432,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("does not end in '.fifo'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'message-group-id' is set but queue 'test-queue' does not end in '.fifo' — FIFO properties require a FIFO queue");
 	}
 
 	@Test
@@ -447,7 +453,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("FIFO queues require a message group ID");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("queue 'test-queue.fifo' is a FIFO queue but 'message-group-id' is not set — FIFO queues require a message group ID");
 	}
 
 	@Test
@@ -697,7 +705,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
 	}
 
 	@Test
@@ -716,7 +726,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
 	}
 
 	// =========================================================================
@@ -739,7 +751,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("'credentials-file-path' cannot be set when authentication-type is 'access-key'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'access-key'");
 	}
 
 	@Test
@@ -758,7 +772,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("'access-key-id' cannot be set when authentication-type is 'environment-variables'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'environment-variables'");
 	}
 
 	// =========================================================================
@@ -783,7 +799,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown authentication-type: 'unknown-auth'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Unknown authentication-type: 'unknown-auth'");
 	}
 
 	// =========================================================================

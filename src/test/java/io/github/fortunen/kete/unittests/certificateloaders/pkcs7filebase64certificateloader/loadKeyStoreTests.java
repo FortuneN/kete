@@ -131,7 +131,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw when Base64 content is not valid PKCS#7")
-			.isNotNull();
+			.isInstanceOf(IllegalArgumentException.class);
 	}
 
 	@Test

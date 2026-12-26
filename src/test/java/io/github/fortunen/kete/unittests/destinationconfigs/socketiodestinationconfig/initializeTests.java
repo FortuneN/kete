@@ -398,7 +398,7 @@ public class initializeTests {
 
 		config.initialize();
 
-		// assert — the socket URL should have /events appended
+		// assert - the socket URL should have /events appended
 
 		assertThat(config.getSocketUrl()).endsWith("/events");
 	}

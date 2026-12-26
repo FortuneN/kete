@@ -1,11 +1,12 @@
 package io.github.fortunen.kete.unittests.destinations.stompdestination;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.apache.activemq.transport.stomp.StompConnection;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.stomp.StompDestination;
@@ -13,15 +14,15 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 
 public class closeTests {
 
-	private static StompDestination destination;
+	private StompDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new StompDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -49,8 +50,8 @@ public class closeTests {
 
 		destination.setConnection(null);
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

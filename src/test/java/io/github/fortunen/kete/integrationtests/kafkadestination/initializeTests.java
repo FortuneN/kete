@@ -19,10 +19,9 @@ import io.github.fortunen.kete.destinations.kafka.KafkaDestination;
 import io.github.fortunen.kete.destinations.kafka.KafkaDestinationConfig;
 import io.github.fortunen.kete.testutils.SilentServer;
 
-/**
- * Keycloak waits for this connection while it starts, so a broker that accepts the
- * connection and never answers must not hold it for much longer than the check itself.
- */
+// Keycloak waits for this connection while it starts, so a broker that accepts the
+// connection and never answers must not hold it for much longer than the check itself.
+
 public class initializeTests {
 
 	private SilentServer server;

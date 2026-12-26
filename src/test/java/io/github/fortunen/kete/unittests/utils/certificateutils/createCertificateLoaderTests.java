@@ -82,7 +82,6 @@ public class createCertificateLoaderTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create a PKCS12 keystore
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, "test".toCharArray());
 		pkcs12KeyStore.setKeyEntry(

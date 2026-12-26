@@ -34,7 +34,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read from LocalStack SQS to verify the message was sent
+		// assert - read from LocalStack SQS to verify the message was sent
 
 		var body = receiveMessage("my-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");
@@ -65,7 +65,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack (plain HTTP) to verify
+		// assert - read directly from LocalStack (plain HTTP) to verify
 
 		var body = receiveMessage("my-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");
@@ -96,7 +96,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read directly from LocalStack (plain HTTP) to verify
+		// assert - read directly from LocalStack (plain HTTP) to verify
 
 		var body = receiveMessage("my-queue");
 		assertThat(body).isEqualTo("{\"type\":\"LOGIN\"}");

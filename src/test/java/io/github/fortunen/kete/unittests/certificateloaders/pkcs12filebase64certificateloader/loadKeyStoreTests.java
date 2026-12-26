@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.Pkcs12FileBase64CertificateLoader;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.security.KeyStore;
 import java.security.cert.Certificate;
 import java.util.Base64;
@@ -26,7 +27,6 @@ public class loadKeyStoreTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create a PKCS12 keystore with the certificate and private key
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, TEST_PASSWORD.toCharArray());
 		pkcs12KeyStore.setKeyEntry(
@@ -36,7 +36,6 @@ public class loadKeyStoreTests {
 			new Certificate[] { heldCert.certificate() }
 		);
 
-		// Export to base64
 		var baos = new ByteArrayOutputStream();
 		pkcs12KeyStore.store(baos, TEST_PASSWORD.toCharArray());
 		var base64 = Base64.getEncoder().encodeToString(baos.toByteArray());
@@ -82,7 +81,6 @@ public class loadKeyStoreTests {
 			.commonName("End Entity")
 			.build();
 
-		// Create a PKCS12 keystore with the chain
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, TEST_PASSWORD.toCharArray());
 		pkcs12KeyStore.setKeyEntry(
@@ -92,7 +90,6 @@ public class loadKeyStoreTests {
 			new Certificate[] { endEntity.certificate(), rootCa.certificate() }
 		);
 
-		// Export to base64
 		var baos = new ByteArrayOutputStream();
 		pkcs12KeyStore.store(baos, TEST_PASSWORD.toCharArray());
 		var base64 = Base64.getEncoder().encodeToString(baos.toByteArray());
@@ -140,7 +137,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for invalid PKCS12 data")
-			.isNotNull();
+			.isInstanceOf(IOException.class);
 	}
 
 	@Test
@@ -180,7 +177,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception for incorrect password")
-			.isNotNull();
+			.isInstanceOf(IOException.class);
 	}
 
 	@Test
@@ -192,7 +189,6 @@ public class loadKeyStoreTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create a PKCS12 keystore with no password
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, null);
 		pkcs12KeyStore.setKeyEntry(
@@ -233,7 +229,6 @@ public class loadKeyStoreTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create a PKCS12 keystore with no password
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, null);
 		pkcs12KeyStore.setKeyEntry(
@@ -274,7 +269,6 @@ public class loadKeyStoreTests {
 			.commonName("test-cert")
 			.build();
 
-		// Create a PKCS12 keystore with no password
 		var pkcs12KeyStore = KeyStore.getInstance("PKCS12");
 		pkcs12KeyStore.load(null, null);
 		pkcs12KeyStore.setKeyEntry(

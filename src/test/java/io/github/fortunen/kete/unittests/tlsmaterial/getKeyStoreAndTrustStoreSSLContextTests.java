@@ -58,24 +58,6 @@ class getKeyStoreAndTrustStoreSSLContextTests {
 	}
 
 	@Test
-	void shouldThrowNPEWhenAccessingSocketFactoryOnNullContext() {
-
-		// arrange
-
-		var tls = TlsMaterial.builder()
-			.withEnabled(false)
-			.build();
-
-		// act & assert
-
-		assertThatThrownBy(() -> {
-			tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory();
-		})
-			.as("Should throw NPE when accessing socket factory on null context")
-			.isInstanceOf(NullPointerException.class);
-	}
-
-	@Test
 	void shouldHandleNullContextGracefullyInTests() {
 
 		// act

@@ -85,7 +85,7 @@ public class serializeTests {
 		var detailsField = EVENT_DESCRIPTOR.findFieldByName("details");
 		var entryDesc = detailsField.getMessageType();
 		@SuppressWarnings("unchecked")
-		var entries = (java.util.List<DynamicMessage>) parsed.getField(detailsField);
+		var entries = (List<DynamicMessage>) parsed.getField(detailsField);
 		var roundTrippedDetails = new HashMap<String, String>();
 		for (var entry : entries) {
 			var k = (String) entry.getField(entryDesc.findFieldByName("key"));
@@ -131,7 +131,7 @@ public class serializeTests {
 		var bytes = serializer.serialize(original);
 		var parsed = DynamicMessage.parseFrom(ADMIN_EVENT_DESCRIPTOR, bytes);
 
-		// assert — top-level fields
+		// assert - top-level fields
 
 		assertThat(parsed.getField(ADMIN_EVENT_DESCRIPTOR.findFieldByName("id")))
 				.isEqualTo("adm-001");
@@ -152,7 +152,7 @@ public class serializeTests {
 		assertThat(parsed.getField(ADMIN_EVENT_DESCRIPTOR.findFieldByName("error")))
 				.isEqualTo("conflict");
 
-		// assert — nested AuthDetails round-trip
+		// assert - nested AuthDetails round-trip
 
 		var parsedAuth = (DynamicMessage) parsed.getField(
 				ADMIN_EVENT_DESCRIPTOR.findFieldByName("auth_details"));
@@ -209,7 +209,7 @@ public class serializeTests {
 				.isEqualTo("");
 
 		@SuppressWarnings("unchecked")
-		var entries = (java.util.List<DynamicMessage>) parsed.getField(
+		var entries = (List<DynamicMessage>) parsed.getField(
 				EVENT_DESCRIPTOR.findFieldByName("details"));
 		assertThat(entries).isEmpty();
 	}
@@ -258,14 +258,14 @@ public class serializeTests {
 		var bytes = serializer.serialize(original);
 		var parsed = DynamicMessage.parseFrom(EVENT_DESCRIPTOR, bytes);
 
-		// assert — populated fields
+		// assert - populated fields
 
 		assertThat(parsed.getField(EVENT_DESCRIPTOR.findFieldByName("type")))
 				.isEqualTo("LOGOUT");
 		assertThat(parsed.getField(EVENT_DESCRIPTOR.findFieldByName("realm_id")))
 				.isEqualTo("partial-realm");
 
-		// assert — unpopulated fields get proto3 defaults
+		// assert - unpopulated fields get proto3 defaults
 
 		assertThat(parsed.getField(EVENT_DESCRIPTOR.findFieldByName("id")))
 				.isEqualTo("");
@@ -368,7 +368,7 @@ public class serializeTests {
 	// =====================================================================
 
 	@Test
-	public void eventDescriptorShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheEventDescriptor() {
 
 		// assert
 
@@ -386,7 +386,7 @@ public class serializeTests {
 	}
 
 	@Test
-	public void adminEventDescriptorShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheAdminEventDescriptor() {
 
 		// assert
 
@@ -403,7 +403,7 @@ public class serializeTests {
 	}
 
 	@Test
-	public void authDetailsDescriptorShouldContainAllMappedFieldNames() {
+	public void shouldMapAllFieldNamesOfTheAuthDetailsDescriptor() {
 
 		// assert
 

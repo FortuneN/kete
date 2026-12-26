@@ -9,22 +9,6 @@ import org.junit.jupiter.api.Test;
 public class createServiceTests {
 
 	@Test
-	public void shouldReturnNonNullExecutorService() {
-
-		// act
-
-		var executor = ExecutorUtils.createService();
-
-		// assert
-
-		assertThat(executor).isNotNull();
-
-		// cleanup
-
-		executor.shutdownNow();
-	}
-
-	@Test
 	public void shouldReturnExecutorThatIsNotShutdown() {
 
 		// act

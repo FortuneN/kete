@@ -317,7 +317,6 @@ public class serializeTests {
 
 		var serializer = new JsonSerializer();
 		var event = new Event();
-		// Don't set any fields - all null
 
 		// act
 

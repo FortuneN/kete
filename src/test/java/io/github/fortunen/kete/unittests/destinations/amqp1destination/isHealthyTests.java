@@ -6,8 +6,8 @@ import static org.mockito.Mockito.when;
 
 import org.apache.qpid.jms.JmsConnection;
 import org.apache.qpid.jms.JmsSession;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.amqp1.Amqp1Destination;
@@ -18,15 +18,15 @@ import jakarta.jms.Session;
 
 public class isHealthyTests {
 
-	private static Amqp1Destination destination;
+	private Amqp1Destination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new Amqp1Destination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -131,7 +131,7 @@ public class isHealthyTests {
 	@Test
 	public void shouldReturnTrueForNonQpidConnection() {
 
-		// arrange (portability: a non-Qpid JMS provider exposes no state, so the probe passes)
+		// arrange - portability: a non-Qpid JMS provider exposes no state, so the probe passes
 
 		destination.setConnection(mock(Connection.class));
 		destination.setSession(mock(Session.class));

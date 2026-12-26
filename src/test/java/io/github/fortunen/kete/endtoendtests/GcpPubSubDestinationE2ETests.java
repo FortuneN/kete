@@ -6,8 +6,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -63,8 +68,6 @@ class GcpPubSubDestinationE2ETests extends EndToEndTestBase {
 		createTopic(emulatorUrl, PROJECT_ID, TOPIC_ID);
 		createSubscription(emulatorUrl, PROJECT_ID, TOPIC_ID, SUBSCRIPTION_ID);
 
-		// configure keycloak
-
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.pubsub-test.realm-matchers.filter", "list:" + TEST_REALM);
 		envVars.put("kete.routes.pubsub-test.destination.kind", "gcp-pubsub");
@@ -103,7 +106,7 @@ class GcpPubSubDestinationE2ETests extends EndToEndTestBase {
 		// require two consecutive successful probes; the emulator can answer once while
 		// still warming up and then fail the next call
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
@@ -159,7 +162,7 @@ class GcpPubSubDestinationE2ETests extends EndToEndTestBase {
 			.isIn(200, 409); // 409 = already exists
 	}
 
-	private java.util.List<String> pullMessages(String emulatorUrl, String projectId, String subscriptionId) throws Exception {
+	private List<String> pullMessages(String emulatorUrl, String projectId, String subscriptionId) throws Exception {
 
 		var client = HttpClient.newHttpClient();
 		var body = "{\"maxMessages\":10}";
@@ -172,21 +175,21 @@ class GcpPubSubDestinationE2ETests extends EndToEndTestBase {
 		var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
 		if (response.statusCode() != 200) {
-			return java.util.List.of();
+			return List.of();
 		}
 
 		var root = MAPPER.readTree(response.body());
 		var receivedMessages = root.get("receivedMessages");
 
 		if (receivedMessages == null || receivedMessages.isEmpty()) {
-			return java.util.List.of();
+			return List.of();
 		}
 
-		var messages = new java.util.ArrayList<String>();
+		var messages = new ArrayList<String>();
 
 		for (var receivedMessage : receivedMessages) {
 			var data = receivedMessage.get("message").get("data").asText();
-			var decoded = new String(java.util.Base64.getDecoder().decode(data), java.nio.charset.StandardCharsets.UTF_8);
+			var decoded = new String(Base64.getDecoder().decode(data), StandardCharsets.UTF_8);
 			messages.add(decoded);
 		}
 

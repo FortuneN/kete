@@ -10,6 +10,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -80,8 +81,6 @@ class AwsSnsDestinationE2ETests extends EndToEndTestBase {
 		var queueArn = getQueueArn(verificationQueue);
 		subscribeQueueToTopic(topicArn, queueArn);
 
-		// configure Keycloak
-
 		var envVars = new HashMap<String, String>();
 		envVars.put("kete.routes.sns-test.realm-matchers.filter", "list:" + TEST_REALM);
 		envVars.put("kete.routes.sns-test.destination.kind", "aws-sns");
@@ -101,7 +100,7 @@ class AwsSnsDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — poll SQS verification queue for the message sent via SNS
+				// assert - poll SQS verification queue for the message sent via SNS
 
 				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
 					var body = receiveMessageFromQueue(verificationQueue);
@@ -129,7 +128,7 @@ class AwsSnsDestinationE2ETests extends EndToEndTestBase {
 		// require two consecutive successful probes; the emulator can answer once while
 		// still warming up and then fail the next call
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		var baseUrl = getLocalStackBaseUrl();
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {

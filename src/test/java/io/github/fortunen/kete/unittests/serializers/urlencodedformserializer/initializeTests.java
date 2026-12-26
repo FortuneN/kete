@@ -100,8 +100,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class);
-		assertThat(thrown).hasMessageContaining("nesting-notation must be 'bracket' or 'dot'");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("nesting-notation must be 'bracket' or 'dot', got: invalid");
 	}
 
 	@Test
