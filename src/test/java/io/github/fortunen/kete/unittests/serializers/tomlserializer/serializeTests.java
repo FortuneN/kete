@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.serializers.TomlSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
@@ -12,7 +17,15 @@ import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.toml.TomlFactory;
+
+import lombok.SneakyThrows;
+
 public class serializeTests {
+
+	private static final ObjectMapper TOML_MAPPER = new ObjectMapper(new TomlFactory());
 
 	@Test
 	public void shouldSerializeEventToToml() {
@@ -281,5 +294,94 @@ public class serializeTests {
 
 		assertThat(result).isNotNull();
 		assertThat(result.length > 0).isTrue();
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new TomlSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new TomlSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharacters() {
+
+		// arrange
+
+		var serializer = new TomlSerializer();
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new TomlSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		var event = TOML_MAPPER.readTree(bytes);
+		var details = TOML_MAPPER.convertValue(event.get("details"), new TypeReference<Map<String, String>>() {});
+
+		return HostileTextUtils.collectTexts(event.get("error").asText(), details);
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var adminEvent = TOML_MAPPER.readTree(bytes);
+
+		return List.of(adminEvent.get("resourcePath").asText(), adminEvent.get("representation").asText(), adminEvent.get("authDetails").get("userId").asText());
 	}
 }

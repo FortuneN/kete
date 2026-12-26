@@ -13,7 +13,9 @@ import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Serializer;
+import io.github.fortunen.kete.utils.JacksonUtils;
 import io.github.fortunen.kete.utils.JsonUtils;
+import io.github.fortunen.kete.utils.TextUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -29,6 +31,7 @@ public class CsvSerializer extends Serializer {
 	// a CSV cell cannot hold an object, so details and authDetails are written as JSON text
 
 	private static final CsvMapper MAPPER = CsvMapper.builder()
+		.addModule(JacksonUtils.createReadableTextModule())
 		.addModule(new SimpleModule()
 			.addSerializer(Map.class, new JsonTextSerializer(Map.class))
 			.addSerializer(AuthDetails.class, new JsonTextSerializer(AuthDetails.class)))
@@ -67,7 +70,7 @@ public class CsvSerializer extends Serializer {
 
 		@Override
 		public String valueToString(Object value) {
-			return JsonUtils.toJson(value);
+			return TextUtils.replaceLoneSurrogates(JsonUtils.toJson(value));
 		}
 	}
 }

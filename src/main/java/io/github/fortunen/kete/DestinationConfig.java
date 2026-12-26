@@ -1,6 +1,7 @@
 package io.github.fortunen.kete;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -135,7 +136,7 @@ public abstract class DestinationConfig {
 
 		// authentication-type
 
-		authenticationType = configuration.getString(AUTHENTICATION_TYPE, "").trim().toLowerCase();
+		authenticationType = configuration.getString(AUTHENTICATION_TYPE, "").trim().toLowerCase(Locale.ROOT);
 		hasAuthenticationType = ValidationUtils.isNotBlank(authenticationType);
 
 		// headers (filter out reserved message header keys - message headers always take priority)
@@ -161,7 +162,7 @@ public abstract class DestinationConfig {
 
 		// content-transfer-encoding (optional)
 
-		var cteValue = configuration.getString(CONTENT_TRANSFER_ENCODING, "").trim().toLowerCase();
+		var cteValue = configuration.getString(CONTENT_TRANSFER_ENCODING, "").trim().toLowerCase(Locale.ROOT);
 
 		if (ValidationUtils.isNotBlank(cteValue)) {
 			contentTransferEncoding = IocUtils.get(cteValue, ContentTransferEncoding.class);
@@ -171,7 +172,7 @@ public abstract class DestinationConfig {
 
 		// content-encoding (optional)
 
-		var ceValue = configuration.getString(CONTENT_ENCODING, "").trim().toLowerCase();
+		var ceValue = configuration.getString(CONTENT_ENCODING, "").trim().toLowerCase(Locale.ROOT);
 
 		if (ValidationUtils.isNotBlank(ceValue)) {
 			contentEncoding = IocUtils.get(ceValue, ContentEncoding.class);

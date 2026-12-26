@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,10 +20,15 @@ import org.keycloak.events.admin.AuthDetails;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.github.fortunen.kete.serializers.JsonSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
+
+import lombok.SneakyThrows;
 
 public class serializeTests {
 
@@ -526,5 +533,95 @@ public class serializeTests {
 			return "array";
 		}
 		return "object";
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new JsonSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new JsonSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHalfCharactersAsEscapes() {
+
+		// arrange
+
+		var serializer = new JsonSerializer();
+		var event = new Event();
+		event.setError("a\uD800b");
+
+		// act
+
+		var result = new String(serializer.serialize(event), StandardCharsets.UTF_8);
+
+		// assert
+
+		assertThat(result).contains("\"error\":\"a\\uD800b\"");
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new JsonSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		var event = MAPPER.readTree(bytes);
+		var details = MAPPER.convertValue(event.get("details"), new TypeReference<Map<String, String>>() {});
+
+		return HostileTextUtils.collectTexts(event.get("error").asText(), details);
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var adminEvent = MAPPER.readTree(bytes);
+
+		return List.of(adminEvent.get("resourcePath").asText(), adminEvent.get("representation").asText(), adminEvent.get("authDetails").get("userId").asText());
 	}
 }

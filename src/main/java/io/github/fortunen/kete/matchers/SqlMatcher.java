@@ -1,5 +1,7 @@
 package io.github.fortunen.kete.matchers;
 
+import java.util.Locale;
+
 import com.hrakaroo.glob.GlobPattern;
 import com.hrakaroo.glob.MatchingEngine;
 
@@ -23,7 +25,9 @@ public class SqlMatcher extends Matcher {
 
 		ValidationUtils.requireNonNull(pattern, "pattern is required");
 
-		matcher = GlobPattern.compile(pattern, '%',  '_', GlobPattern.CASE_INSENSITIVE | GlobPattern.HANDLE_ESCAPES);
+		// the library ignores case by the rules of the server's language, and in Turkish "i" and "I" are different letters
+
+		matcher = GlobPattern.compile(pattern.toUpperCase(Locale.ROOT), '%',  '_', GlobPattern.CASE_INSENSITIVE | GlobPattern.HANDLE_ESCAPES);
 	}
 
 	@Override
@@ -32,6 +36,6 @@ public class SqlMatcher extends Matcher {
 		ValidationUtils.requireNonNull(eventType, "eventType is required");
 		ValidationUtils.requireNonNull(matcher, "matcher is required");
 
-		return matcher.matches(eventType);
+		return matcher.matches(eventType.toUpperCase(Locale.ROOT));
 	}
 }

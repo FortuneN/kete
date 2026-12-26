@@ -60,7 +60,12 @@ public final class AvroUtils {
 
 	public static void setMapIfPresent(GenericRecord record, String fieldName, Map<String, String> map) {
 		if (map != null && record.getSchema().getField(fieldName) != null) {
-			record.put(fieldName, new HashMap<>(map));
+
+			// an Avro map of strings cannot hold null
+
+			var values = new HashMap<>(map);
+			values.values().removeIf(ValidationUtils::isNull);
+			record.put(fieldName, values);
 		}
 	}
 }

@@ -21,6 +21,10 @@ mvn test -Dtest="io.github.fortunen.kete.unittests.**"
 .\run-unit-tests.ps1
 ```
 
+**Hostile input:** anybody can put text into events by failing to log in. The `serializeTests` of every serializer therefore send the texts of `HostileTextUtils` (control characters, half characters, markup, format syntax, very long names) and read the result back with an independent reader. `ThreadUtils` does the same with 16 threads on one shared serializer, matcher or encoding. Add new texts to `HostileTextUtils`, so that every format gets them.
+
+**Other languages:** `.\run-unit-tests.ps1 -Locale tr-TR` runs the unit tests as on a Turkish computer, see [run-unit-tests.ps1](scripts/run-unit-tests.md#why-turkish). CI does it for every pull request.
+
 ### Integration Tests
 
 **Location:** `src/test/java/io/github/fortunen/kete/integrationtests/<destination>destination/`  
@@ -374,7 +378,7 @@ GitHub Actions runs the PowerShell pipelines (see `.github/workflows/`):
 
 | Workflow | Trigger | Script | What runs |
 |----------|---------|--------|-----------|
-| `pull-request.yml` | PR to `develop` (a release pull request carries a tree the Develop workflow has already tested; `release.yml` re-checks that before publishing) | `run-unit-tests.ps1`, `run-integration-tests.ps1`, `run-end-to-end-tests.ps1` in parallel jobs, a `validate` job (package, `run-jar-check.ps1`, quick-start image, `mkdocs build --strict`); and a `mutation` job (`run-mutation-tests.ps1 -Enforce`); the final `Build & Test` job needs all of them and checks the merged coverage (`run-coverage-badge.ps1 -Enforce`) |
+| `pull-request.yml` | PR to `develop` (a release pull request carries a tree the Develop workflow has already tested; `release.yml` re-checks that before publishing) | `run-unit-tests.ps1`, `run-integration-tests.ps1`, `run-end-to-end-tests.ps1` in parallel jobs, a `unit-turkish` job (`run-unit-tests.ps1 -Locale tr-TR`), a `validate` job (package, `run-jar-check.ps1`, quick-start image, `mkdocs build --strict`); and a `mutation` job (`run-mutation-tests.ps1 -Enforce`); the final `Build & Test` job needs all of them and checks the merged coverage (`run-coverage-badge.ps1 -Enforce`) |
 | `develop.yml` | Push to `develop` | Same parallel jobs and checks; also uploads the `coverage-badge` and `mutation-badge` artifacts |
 | `quick-starts.yml` | Weekly (Monday 03:00 UTC) and manual dispatch | `run-quick-starts.ps1` boots every local quick-start against the published `:latest` images, triggers a login and checks that the event reached the destination (continues after a failing quick-start; optional `filter` input) |
 | `release.yml` | Push to `release` | `run-on-release-push.ps1` | `Verify Develop Run` job (refuses to release unless a successful Develop run tested an identical tree; manual dispatch offers `skip-develop-check`) → versioned JAR → versioned Docker push → docs build → tag + GitHub Release (generated notes) → `:latest` tags → `Deploy Docs` job: docs + coverage badges, can be run again on its own (tests are not re-run) |

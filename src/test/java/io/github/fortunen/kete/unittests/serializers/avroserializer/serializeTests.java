@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.io.ByteArrayInputStream;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.avro.Schema;
@@ -19,7 +21,11 @@ import org.keycloak.events.admin.AuthDetails;
 import org.keycloak.events.admin.OperationType;
 
 import io.github.fortunen.kete.serializers.AvroSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import io.github.fortunen.kete.utils.AvroUtils;
+
+import lombok.SneakyThrows;
 
 public class serializeTests {
 
@@ -366,5 +372,122 @@ public class serializeTests {
 		var reader = new GenericDatumReader<GenericRecord>(schema);
 		var decoder = DecoderFactory.get().binaryDecoder(new ByteArrayInputStream(bytes), null);
 		return reader.read(null, decoder);
+	}
+
+	@Test
+	public void shouldLeaveOutDetailsWithoutValue() {
+
+		// arrange
+
+		var serializer = new AvroSerializer();
+		var details = new HashMap<String, String>();
+		details.put("username", "alice");
+		details.put("without_value", null);
+		var event = new Event();
+		event.setDetails(details);
+
+		// act
+
+		var result = readDetails(serializer.serialize(event));
+
+		// assert
+
+		assertThat(result).isEqualTo(Map.of("username", "alice"));
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new AvroSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new AvroSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharactersWithQuestionMarks() {
+
+		// arrange
+
+		var serializer = new AvroSerializer();
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'))).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new AvroSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	@SuppressWarnings("unchecked")
+	private Map<String, String> readDetails(byte[] bytes) {
+
+		var details = new HashMap<String, String>();
+		((Map<CharSequence, CharSequence>) deserialize(bytes, EVENT_SCHEMA).get("details")).forEach((name, value) -> details.put(name.toString(), value.toString()));
+
+		return details;
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		return HostileTextUtils.collectTexts(deserialize(bytes, EVENT_SCHEMA).get("error").toString(), readDetails(bytes));
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var adminEvent = deserialize(bytes, ADMIN_EVENT_SCHEMA);
+
+		return List.of(adminEvent.get("resource_path").toString(), adminEvent.get("representation").toString(), ((GenericRecord) adminEvent.get("auth_details")).get("user_id").toString());
 	}
 }

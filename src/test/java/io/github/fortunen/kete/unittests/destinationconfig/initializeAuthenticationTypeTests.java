@@ -32,6 +32,23 @@ class initializeAuthenticationTypeTests {
 	}
 
 	@Test
+	void shouldIgnoreTheCaseOfTheAuthenticationType() {
+
+		// arrange
+
+		var config = new MapConfiguration(Map.of("kind", "test", "authentication-type", "BASIC"));
+		var destinationConfig = createTestDestinationConfig(config);
+
+		// act
+
+		destinationConfig.initialize();
+
+		// assert
+
+		assertThat(destinationConfig.getAuthenticationType()).isEqualTo("basic");
+	}
+
+	@Test
 	void shouldSetHasAuthenticationTypeToFalseWhenBlank() {
 
 		// arrange

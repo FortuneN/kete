@@ -898,4 +898,26 @@ public class initializeTests {
 
 		assertThat(((ClientBuilderImpl) config.getClientBuilder()).getClientConfigurationData().getListenerName()).isEqualTo("external");
 	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheCompressionType() {
+
+		// arrange
+
+		var config = new PulsarDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "pulsar",
+			"service-url", "pulsar://localhost:6650",
+			"topic", "persistent://public/default/events",
+			"compression-type", "zlib"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getCompressionType().name()).isEqualTo("ZLIB");
+	}
 }

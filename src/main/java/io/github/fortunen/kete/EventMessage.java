@@ -2,6 +2,7 @@ package io.github.fortunen.kete;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import com.google.common.base.CaseFormat;
@@ -60,7 +61,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(kind, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(kind, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	public String kindUpperCase() {
@@ -69,7 +70,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(kind, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(kind, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public byte[] kindBytes() {
@@ -87,7 +88,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return eventId.toLowerCase();
+		return eventId.toLowerCase(Locale.ROOT);
 	}
 
 	public String eventIdUpperCase() {
@@ -96,7 +97,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return eventId.toUpperCase();
+		return eventId.toUpperCase(Locale.ROOT);
 	}
 
 	public String realmLowerCase() {
@@ -105,7 +106,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(realm, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(realm, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	public String realmUpperCase() {
@@ -114,7 +115,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(realm, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(realm, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public String eventTypeLowerCase() {
@@ -123,7 +124,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(eventType, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(eventType, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	public String eventTypeUpperCase() {
@@ -132,7 +133,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(eventType, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(eventType, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public byte[] eventTypeBytes() {
@@ -159,7 +160,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(resourceType, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(resourceType, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	public String resourceTypeUpperCase() {
@@ -168,7 +169,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(resourceType, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(resourceType, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public String operationTypeLowerCase() {
@@ -177,7 +178,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(operationType, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(operationType, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	public String operationTypeUpperCase() {
@@ -186,7 +187,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(operationType, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(operationType, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public String resultUpperCase() {
@@ -195,7 +196,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return UPPERCASE_CACHE.computeIfAbsent(result, String::toUpperCase);
+		return UPPERCASE_CACHE.computeIfAbsent(result, value -> value.toUpperCase(Locale.ROOT));
 	}
 
 	public String resultLowerCase() {
@@ -204,7 +205,7 @@ public record EventMessage(String realm, String eventId, byte[] eventBody, Strin
 			return null;
 		}
 
-		return LOWERCASE_CACHE.computeIfAbsent(result, String::toLowerCase);
+		return LOWERCASE_CACHE.computeIfAbsent(result, value -> value.toLowerCase(Locale.ROOT));
 	}
 
 	// kebab-case

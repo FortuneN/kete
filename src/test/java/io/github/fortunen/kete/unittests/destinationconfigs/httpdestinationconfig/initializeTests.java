@@ -1192,4 +1192,46 @@ public class initializeTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
 	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheMethod() {
+
+		// arrange
+
+		var config = new HttpDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "http",
+			"host", "example.com",
+			"method", "options"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getMethod()).isEqualTo("OPTIONS");
+	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheContentEncoding() {
+
+		// arrange
+
+		var config = new HttpDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "http",
+			"host", "example.com",
+			"content-encoding", "GZIP"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getContentEncodingName()).isEqualTo("gzip");
+	}
 }

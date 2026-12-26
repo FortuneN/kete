@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.matchers.SqlMatcher;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import org.junit.jupiter.api.Test;
+import org.keycloak.events.EventType;
 
 class matchesTests {
 
@@ -161,5 +163,39 @@ class matchesTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("eventType is required");
+	}
+
+	@Test
+	void shouldGiveTheSameAnswersOnManyThreads() {
+
+		// arrange
+
+		var matcher = createAndInitialize("%log%_e_ror");
+		var eventTypes = EventType.values();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var eventType = eventTypes[index % eventTypes.length].name();
+			return matcher.matches(eventType) == (eventType.contains("LOG") && eventType.endsWith("_ERROR"));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@Test
+	void shouldIgnoreTheCaseOfEscapes() {
+
+		// arrange
+
+		var matcher = createAndInitialize("a\\u0062\\t\\%c");
+
+		// act & assert
+
+		assertThat(matcher.matches("AB\t%C")).isTrue();
+		assertThat(matcher.matches("ab\t%c")).isTrue();
+		assertThat(matcher.matches("AB\tXC")).isFalse();
 	}
 }

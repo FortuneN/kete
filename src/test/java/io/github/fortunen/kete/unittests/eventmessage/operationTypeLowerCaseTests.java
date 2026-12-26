@@ -39,4 +39,20 @@ class operationTypeLowerCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, null, null, "ACTION", null);
+
+		// act
+
+		var result = message.operationTypeLowerCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("action");
+	}
 }

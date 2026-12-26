@@ -83,7 +83,7 @@ The `.avsc` schema files needed to decode messages are in the [`schemas/avro/`](
 
 ## Nullable Fields
 
-All fields use Avro unions (`["null", "type"]`) with a default of `null`. Unset fields serialize as `null` — there is a clear distinction between "not set" and "empty string", unlike Protobuf's proto3 defaults.
+All fields use Avro unions (`["null", "type"]`) with a default of `null`. Unset fields serialize as `null` — there is a clear distinction between "not set" and "empty string", unlike Protobuf's proto3 defaults. Entries of `details` without a value are left out.
 
 ## Decoding Example (Python)
 

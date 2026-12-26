@@ -84,4 +84,23 @@ public class setMapIfPresentTests {
 		var msg = builder.build();
 		assertThat(msg).isNotNull();
 	}
+
+	@Test
+	public void shouldLeaveOutEntriesWithoutValue() {
+
+		// arrange
+
+		var desc = ProtobufUtils.findMessage("Event");
+		var builder = DynamicMessage.newBuilder(desc);
+		var map = new HashMap<String, String>();
+		map.put("k1", null);
+
+		// act
+
+		ProtobufUtils.setMapIfPresent(builder, desc, "details", map);
+
+		// assert
+
+		assertThat(builder.getRepeatedFieldCount(desc.findFieldByName("details"))).isZero();
+	}
 }
