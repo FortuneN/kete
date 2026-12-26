@@ -14,6 +14,7 @@ import lombok.ToString;
 import lombok.SneakyThrows;
 
 import java.util.List;
+import java.util.Locale;
 
 @Data
 @NoArgsConstructor(force = true)
@@ -66,7 +67,7 @@ public class RedisPubSubDestinationConfig extends DestinationConfig {
 
 		// mode (standalone, sentinel, cluster — default: standalone)
 
-		mode = configuration.getString(MODE, "standalone").trim().toLowerCase();
+		mode = configuration.getString(MODE, "standalone").trim().toLowerCase(Locale.ROOT);
 		isClusterMode = mode.equals("cluster");
 
 		// host (required for standalone, optional for sentinel/cluster)

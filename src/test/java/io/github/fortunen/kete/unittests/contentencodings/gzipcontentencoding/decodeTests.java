@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Random;
 import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.contentencodings.GzipContentEncoding;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 
 public class decodeTests {
 
@@ -111,5 +114,26 @@ public class decodeTests {
 		}
 
 		return outputStream.toByteArray();
+	}
+
+	@Test
+	public void shouldRoundTripRandomDataOnManyThreads() {
+
+		// arrange
+
+		var encoding = new GzipContentEncoding();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var random = new Random(index);
+			var original = new byte[random.nextInt(5000)];
+			random.nextBytes(original);
+			return Arrays.equals(original, encoding.decode(encoding.encode(original)));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
 	}
 }

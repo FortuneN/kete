@@ -71,4 +71,20 @@ class kindLowerCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, null, "ADMIN_EVENT", null, null);
+
+		// act
+
+		var result = message.kindLowerCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("admin_event");
+	}
 }

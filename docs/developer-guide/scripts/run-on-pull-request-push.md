@@ -1,6 +1,6 @@
 # run-on-pull-request-push.ps1
 
-PR validation pipeline: runs all tests, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`pull-request.yml`) runs the same work as parallel jobs (unit, integration, end-to-end, validate) and adds [mutation tests](run-mutation-tests.md); its final `Build & Test` job also checks the merged coverage against `coverage.minimum` ([`run-coverage-badge.ps1`](run-coverage-badge.md)). This script is the sequential local equivalent without those two checks.
+PR validation pipeline: runs all tests, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`pull-request.yml`) runs the same work as parallel jobs (unit, integration, end-to-end, validate) and adds the [unit tests in Turkish](run-unit-tests.md#why-turkish) and [mutation tests](run-mutation-tests.md); its final `Build & Test` job also checks the merged coverage against `coverage.minimum` ([`run-coverage-badge.ps1`](run-coverage-badge.md)). This script is the sequential local equivalent without those three checks.
 
 ## Usage
 

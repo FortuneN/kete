@@ -1,6 +1,6 @@
 # run-on-develop-push.ps1
 
-Develop branch pipeline: runs all tests with coverage, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`develop.yml`) runs the same work as parallel jobs (unit, integration, end-to-end, validate), adds [mutation tests](run-mutation-tests.md) and merges the coverage in a final `Build & Test` job; this script is the sequential local equivalent without the mutation tests.
+Develop branch pipeline: runs all tests with coverage, packages and checks the jar, builds the quick-start image, and validates the documentation site. CI (`develop.yml`) runs the same work as parallel jobs (unit, integration, end-to-end, validate), adds the [unit tests in Turkish](run-unit-tests.md#why-turkish) and [mutation tests](run-mutation-tests.md) and merges the coverage in a final `Build & Test` job; this script is the sequential local equivalent without those two.
 
 ## Usage
 

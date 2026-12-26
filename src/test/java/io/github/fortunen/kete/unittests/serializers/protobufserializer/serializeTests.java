@@ -3,7 +3,9 @@ package io.github.fortunen.kete.unittests.serializers.protobufserializer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -17,7 +19,11 @@ import com.google.protobuf.Descriptors.Descriptor;
 import com.google.protobuf.DynamicMessage;
 
 import io.github.fortunen.kete.serializers.ProtobufSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import io.github.fortunen.kete.utils.ProtobufUtils;
+
+import lombok.SneakyThrows;
 
 public class serializeTests {
 
@@ -406,5 +412,131 @@ public class serializeTests {
 		assertThat(AUTH_DETAILS_DESCRIPTOR.findFieldByName("client_id")).isNotNull();
 		assertThat(AUTH_DETAILS_DESCRIPTOR.findFieldByName("user_id")).isNotNull();
 		assertThat(AUTH_DETAILS_DESCRIPTOR.findFieldByName("ip_address")).isNotNull();
+	}
+
+	@Test
+	public void shouldLeaveOutDetailsWithoutValue() {
+
+		// arrange
+
+		var serializer = new ProtobufSerializer();
+		var details = new HashMap<String, String>();
+		details.put("username", "alice");
+		details.put("without_value", null);
+		var event = new Event();
+		event.setDetails(details);
+
+		// act
+
+		var result = readDetails(serializer.serialize(event));
+
+		// assert
+
+		assertThat(result).isEqualTo(Map.of("username", "alice"));
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new ProtobufSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new ProtobufSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharactersWithQuestionMarks() {
+
+		// arrange
+
+		var serializer = new ProtobufSerializer();
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'))).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new ProtobufSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	private String readField(DynamicMessage message, String name) {
+
+		return (String) message.getField(message.getDescriptorForType().findFieldByName(name));
+	}
+
+	@SneakyThrows
+	private Map<String, String> readDetails(byte[] bytes) {
+
+		var event = DynamicMessage.parseFrom(EVENT_DESCRIPTOR, bytes);
+		var details = new HashMap<String, String>();
+
+		for (var detail : (List<?>) event.getField(EVENT_DESCRIPTOR.findFieldByName("details"))) {
+			details.put(readField((DynamicMessage) detail, "key"), readField((DynamicMessage) detail, "value"));
+		}
+
+		return details;
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		return HostileTextUtils.collectTexts(readField(DynamicMessage.parseFrom(EVENT_DESCRIPTOR, bytes), "error"), readDetails(bytes));
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var adminEvent = DynamicMessage.parseFrom(ADMIN_EVENT_DESCRIPTOR, bytes);
+		var authDetails = (DynamicMessage) adminEvent.getField(ADMIN_EVENT_DESCRIPTOR.findFieldByName("auth_details"));
+
+		return List.of(readField(adminEvent, "resource_path"), readField(adminEvent, "representation"), readField(authDetails, "user_id"));
 	}
 }

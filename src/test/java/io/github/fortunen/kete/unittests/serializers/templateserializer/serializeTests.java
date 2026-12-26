@@ -3,9 +3,16 @@ package io.github.fortunen.kete.unittests.serializers.templateserializer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.io.ByteArrayInputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+
+import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
@@ -16,8 +23,16 @@ import org.keycloak.events.admin.AuthDetails;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvMapper;
+import com.fasterxml.jackson.dataformat.csv.CsvSchema;
+
 import io.github.fortunen.kete.serializers.JsonSerializer;
 import io.github.fortunen.kete.serializers.TemplateSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
+
+import lombok.SneakyThrows;
 
 public class serializeTests {
 
@@ -706,4 +721,189 @@ public class serializeTests {
 	}
 
 	// endregion
+
+	@Test
+	public void shouldKeepHostileTextInJson() {
+
+		// arrange
+
+		var serializer = createSerializer("{\"error\":\"${error:json}\",\"username\":\"${details.username:json}\"}");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readInJson(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInXml() {
+
+		// arrange
+
+		var serializer = createSerializer("<event><error>${error:xml}</error><username>${details.username:xml}</username></event>");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readInXml(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(asXmlText(text), asXmlText(text))).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInCsv() {
+
+		// arrange
+
+		var serializer = createSerializer("error,username\n${error:csv},${details.username:csv}\n");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readInCsv(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInUrl() {
+
+		// arrange
+
+		var serializer = createSerializer("${error:url}&${details.username:url}");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readInUrl(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInBase64() {
+
+		// arrange
+
+		var serializer = createSerializer("${error:base64}&${details.username:base64}");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readInBase64(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharactersInXml() {
+
+		// arrange
+
+		var serializer = createSerializer("<event><error>${error:xml}</error><username>${details.username:xml}</username></event>");
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readInXml(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharactersWithQuestionMarks() {
+
+		// arrange
+
+		var serializer = createSerializer("{\"error\":\"${error:json}\",\"username\":\"${details.username:json}\"}");
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readInJson(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'))).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = createSerializer("{\"error\":\"${error:json}\",\"username\":\"${details.username:json}\"}");
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	private List<String> readInJson(byte[] bytes) {
+
+		var event = new ObjectMapper().readTree(bytes);
+
+		return List.of(event.get("error").asText(), event.get("username").asText());
+	}
+
+	@SneakyThrows
+	private List<String> readInXml(byte[] bytes) {
+
+		var document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(bytes));
+
+		return List.of(document.getElementsByTagName("error").item(0).getTextContent(), document.getElementsByTagName("username").item(0).getTextContent());
+	}
+
+	@SneakyThrows
+	private List<String> readInCsv(byte[] bytes) {
+
+		try (var rows = new CsvMapper().readerForMapOf(String.class).with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(bytes)) {
+
+			var row = rows.next();
+			assertThat(rows.hasNext()).isFalse();
+
+			return List.of(row.get("error"), row.get("username"));
+		}
+	}
+
+	private List<String> readInUrl(byte[] bytes) {
+
+		return Arrays.stream(new String(bytes, StandardCharsets.UTF_8).split("&", -1)).map(value -> URLDecoder.decode(value, StandardCharsets.UTF_8)).toList();
+	}
+
+	private List<String> readInBase64(byte[] bytes) {
+
+		return Arrays.stream(new String(bytes, StandardCharsets.UTF_8).split("&", -1)).map(value -> new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8)).toList();
+	}
+
+	// XML forbids most control characters, and every XML reader turns all line breaks into "\n"
+
+	private String asXmlText(String text) {
+
+		return text.replaceAll("[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\uFFFE\\uFFFF]", "\uFFFD").replaceAll("\\r\\n?", "\n");
+	}
 }

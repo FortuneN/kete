@@ -3,15 +3,21 @@ package io.github.fortunen.kete.unittests.serializers.csvserializer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.csv.CsvMapper;
 import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import io.github.fortunen.kete.serializers.CsvSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import io.github.fortunen.kete.utils.JsonUtils;
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
@@ -21,7 +27,11 @@ import org.keycloak.events.admin.AuthDetails;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
+import lombok.SneakyThrows;
+
 public class serializeTests {
+
+	private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
 	private Map<String, String> parseCsvRow(byte[] csvData) throws Exception {
 		var reader = new BufferedReader(new InputStreamReader(new ByteArrayInputStream(csvData)));
@@ -389,5 +399,105 @@ public class serializeTests {
 		try (var rows = new CsvMapper().readerForMapOf(String.class).with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(csvData)) {
 			return rows.next();
 		}
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharacters() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new CsvSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	private Map<String, String> readRow(byte[] bytes) {
+
+		try (var rows = new CsvMapper().readerForMapOf(String.class).with(CsvSchema.emptySchema().withHeader()).<Map<String, String>>readValues(bytes)) {
+
+			var row = rows.next();
+			assertThat(rows.hasNext()).isFalse();
+
+			return row;
+		}
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		var row = readRow(bytes);
+
+		return HostileTextUtils.collectTexts(row.get("error"), JSON_MAPPER.readValue(row.get("details"), new TypeReference<Map<String, String>>() {}));
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var row = readRow(bytes);
+
+		return List.of(row.get("resourcePath"), row.get("representation"), JSON_MAPPER.readTree(row.get("authDetails")).get("userId").asText());
 	}
 }

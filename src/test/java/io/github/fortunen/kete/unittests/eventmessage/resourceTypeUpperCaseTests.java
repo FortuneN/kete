@@ -39,4 +39,20 @@ class resourceTypeUpperCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, "identity_provider", null, null, null);
+
+		// act
+
+		var result = message.resourceTypeUpperCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("IDENTITY_PROVIDER");
+	}
 }

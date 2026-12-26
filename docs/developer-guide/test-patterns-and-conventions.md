@@ -1080,6 +1080,7 @@ public class {methodName}Tests {
 | `new ServerSocket(0)` for a port that is released and used again later | Docker or a reconnecting client can take it in between; use `PortUtils.findFreePort()` from `testutils/` |
 | `new KafkaContainer(...)` | It can run its start script while Docker is still writing it (`Text file busy`); use `KafkaTestContainer` from `testutils/` |
 | Readiness probes that ignore a lazy SDK result (e.g. `getPartitionIds()`) | Nothing is sent until the result is read, so the probe always passes; read it, e.g. with `.stream().toList()` |
+| `toLowerCase()` / `toUpperCase()` without `Locale.ROOT` | It follows the language of the computer; `run-unit-tests.ps1 -Locale tr-TR` fails on it |
 | Calling `destination.send()` without `destination.initialize()` first | Initialize sets up the connection and catches config errors early |
 
 

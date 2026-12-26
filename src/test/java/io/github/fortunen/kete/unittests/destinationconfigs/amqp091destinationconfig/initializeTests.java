@@ -1307,4 +1307,26 @@ public class initializeTests {
 
 		assertThat(config.getStaticHeaders()).containsExactly(Map.entry("x-source", "keycloak"));
 	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheDeliveryMode() {
+
+		// arrange
+
+		var config = new Amqp091DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "amqp-0.9.1",
+			"host", "localhost",
+			"exchange", "test-exchange",
+			"delivery-mode", "NON-PERSISTENT"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getDeliveryModeString()).isEqualTo("non-persistent");
+	}
 }

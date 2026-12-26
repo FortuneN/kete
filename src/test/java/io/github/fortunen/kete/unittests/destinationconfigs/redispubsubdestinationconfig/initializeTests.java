@@ -959,4 +959,27 @@ public class initializeTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("cluster-nodes is required for cluster mode");
 	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheMode() {
+
+		// arrange
+
+		var config = new RedisPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "redis-pubsub",
+			"channel", "events",
+			"mode", "SENTINEL",
+			"sentinel-master-id", "main",
+			"sentinel-nodes", "sentinel-1:26379"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getRedisUri().getSentinelMasterId()).isEqualTo("main");
+	}
 }

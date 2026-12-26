@@ -4,7 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.serializers.PropertiesSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import java.io.ByteArrayInputStream;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Properties;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
@@ -12,6 +17,8 @@ import org.keycloak.events.EventType;
 import org.keycloak.events.admin.AdminEvent;
 import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
+
+import lombok.SneakyThrows;
 
 public class serializeTests {
 
@@ -305,5 +312,105 @@ public class serializeTests {
 
 		assertThat(result).isNotNull();
 		assertThat(result.length > 0).isTrue();
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = new PropertiesSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(withoutLeadingSpaces(text), withoutLeadingSpaces(text), text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = new PropertiesSerializer();
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(withoutLeadingSpaces(text), withoutLeadingSpaces(text), withoutLeadingSpaces(text))).toList());
+	}
+
+	@Test
+	public void shouldKeepHalfCharactersAsEscapes() {
+
+		// arrange
+
+		var serializer = new PropertiesSerializer();
+		var texts = HostileTextUtils.createBrokenTexts().keySet();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = new PropertiesSerializer();
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	@SneakyThrows
+	private List<String> readTexts(byte[] bytes) {
+
+		var properties = new Properties();
+		properties.load(new ByteArrayInputStream(bytes));
+
+		var details = new HashMap<String, String>();
+		properties.stringPropertyNames().stream().filter(name -> name.startsWith("details.")).forEach(name -> details.put(name.substring("details.".length()), properties.getProperty(name)));
+
+		return HostileTextUtils.collectTexts(properties.getProperty("error"), details);
+	}
+
+	@SneakyThrows
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		var properties = new Properties();
+		properties.load(new ByteArrayInputStream(bytes));
+
+		return List.of(properties.getProperty("resourcePath"), properties.getProperty("representation"), properties.getProperty("authDetails.userId"));
+	}
+
+	// a reader of a properties file cannot tell spaces at the start of a value from the space around the separator
+
+	private String withoutLeadingSpaces(String text) {
+
+		return text.replaceFirst("^ +", "");
 	}
 }

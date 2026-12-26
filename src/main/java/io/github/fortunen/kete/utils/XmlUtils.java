@@ -2,24 +2,13 @@ package io.github.fortunen.kete.utils;
 
 public final class XmlUtils {
 
-	private static final int REPLACEMENT_CHARACTER = 0xFFFD;
-
 	private XmlUtils() {}
 
 	// XML 1.0 has no way to write most control characters or half of a surrogate pair, not even escaped
 
 	public static String replaceInvalidCharacters(String text) {
 
-		ValidationUtils.requireNonNull(text, "text is required");
-
-		if (text.codePoints().allMatch(XmlUtils::isValidCharacter)) {
-			return text;
-		}
-
-		return text.codePoints()
-			.map(character -> isValidCharacter(character) ? character : REPLACEMENT_CHARACTER)
-			.collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
-			.toString();
+		return TextUtils.replaceCharacters(text, character -> !isValidCharacter(character));
 	}
 
 	// names that are already valid are returned as they are

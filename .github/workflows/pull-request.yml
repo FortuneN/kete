@@ -40,6 +40,27 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  unit-turkish:
+    # "i" and "I" are different letters in Turkish, which breaks code that changes case by the rules of the server's language
+    # after the unit tests: they fill the download cache
+    needs: unit
+    name: Unit tests in Turkish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Unit tests in Turkish
+        run: pwsh -File ./run-unit-tests.ps1 -Locale tr-TR
+
   integration:
     name: Integration tests
     runs-on: ubuntu-latest
@@ -161,7 +182,7 @@ jobs:
   # the required status check: it must run (and fail) when a job it needs fails, because GitHub treats a skipped required check as passed
   build:
     name: Build & Test
-    needs: [unit, integration, e2e, mutation, validate]
+    needs: [unit, unit-turkish, integration, e2e, mutation, validate]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -172,11 +193,11 @@ jobs:
         run: |
           for result in $RESULTS; do
             if [ "$result" != "success" ]; then
-              echo "::error::unit, integration, end-to-end, mutation, package, image and docs jobs did not all succeed: $RESULTS"
+              echo "::error::unit (in English and Turkish), integration, end-to-end, mutation, package, image and docs jobs did not all succeed: $RESULTS"
               exit 1
             fi
           done
-          echo "unit, integration, end-to-end, mutation, package, image and docs jobs succeeded"
+          echo "unit (in English and Turkish), integration, end-to-end, mutation, package, image and docs jobs succeeded"
 
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

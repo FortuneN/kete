@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.destinations.gcpcloudtasks;
 
 import java.time.Duration;
+import java.util.Locale;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.tasks.v2.HttpMethod;
@@ -75,7 +76,7 @@ public class GcpCloudTasksDestinationConfig extends DestinationConfig {
 
 		// http-method
 
-		httpMethod = configuration.getString(HTTP_METHOD, DEFAULT_HTTP_METHOD).trim().toUpperCase();
+		httpMethod = configuration.getString(HTTP_METHOD, DEFAULT_HTTP_METHOD).trim().toUpperCase(Locale.ROOT);
 
 		try {
 			HttpMethod.valueOf(httpMethod);
