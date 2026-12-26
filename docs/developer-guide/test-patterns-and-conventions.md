@@ -1106,7 +1106,7 @@ public class {methodName}Tests {
 Prefer to create what a test needs in its `// arrange` section. `@BeforeEach` and `@AfterEach` are right in unit tests in two cases:
 
 - Every test in the file needs the same mocks. They are created again for each test, so nothing carries over.
-- The test changes something shared by the whole JVM, such as the metrics registry, a logger or a class loader. `@AfterEach` puts it back even when the test fails.
+- The test changes something shared by the whole JVM, such as the metrics registry, a logger or a class loader. `@AfterEach` puts it back even when the test fails. The same goes for a static cache: clear it before each test, otherwise a value that another test left there hides a fault.
 
 
 

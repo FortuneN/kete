@@ -4,9 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.Constants;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class eventTypeKebabCaseTests {
+
+	@BeforeEach
+	void setUp() {
+		EventMessage.clearCache();
+	}
 
 	@Test
 	void shouldReturnEventTypeKebabCase() {
