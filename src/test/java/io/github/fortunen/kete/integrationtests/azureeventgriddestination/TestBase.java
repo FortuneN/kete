@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.integrationtests.azureeventgriddestination;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -10,7 +11,11 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.destinations.azureeventgrid.AzureEventGridDestination;
 import io.github.fortunen.kete.destinations.azureeventgrid.AzureEventGridDestinationConfig;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
 
 public class TestBase {
 
@@ -44,6 +49,10 @@ public class TestBase {
 	}
 
 	protected void configureDestinationWithTls(TlsMaterial tls) {
+		configureDestinationWithTls(tls, Map.of());
+	}
+
+	protected void configureDestinationWithTls(TlsMaterial tls, Map<String, Object> extras) {
 		var map = new HashMap<String, Object>();
 		map.put("kind", "azure-eventgrid");
 		map.put("endpoint", "https://" + mockServer.getHostName() + ":" + mockServer.getPort());
@@ -52,6 +61,7 @@ public class TestBase {
 		map.put("tls.trust-store.loader.kind", "jks-file-path");
 		map.put("tls.trust-store.loader.path", tls.getTrustStoreFilePath());
 		map.put("tls.trust-store.password", tls.getTrustStorePassword());
+		map.putAll(extras);
 		config.setConfiguration(new MapConfiguration(map));
 		config.initialize();
 		destination.setConfig(config);
@@ -77,6 +87,18 @@ public class TestBase {
 
 	protected EventMessage createMessage(String eventId, String eventType, String contentType, byte[] eventBody) {
 		return new EventMessage("test-realm", eventId, eventBody, eventType, contentType, "", "false", "", "");
+	}
+
+	// answers the start-up check and then goes silent: every event is accepted and never answered
+
+	protected void answerOnlyTheStartUpCheck() {
+
+		mockServer.setDispatcher(new Dispatcher() {
+			@Override
+			public MockResponse dispatch(RecordedRequest request) {
+				return "GET".equals(request.getMethod()) ? new MockResponse() : new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
+			}
+		});
 	}
 
 	private void cleanUpMockServer() {

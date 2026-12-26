@@ -110,8 +110,10 @@ kete.routes.socketio.destination.headers.Authorization=Bearer my-token
 kete.routes.socketio.destination.headers.X-Custom-Header=value
 ```
 
-!!! warning "Several routes to one server"
-    Routes to the same server (scheme, host and port) but different namespaces share one connection, and the settings of the route that connects first apply to it. The headers, `path`, access token and `tls.*` of the other routes are not used. Give all routes to one server the same settings.
+Every route has connections of its own, so several routes can send to different namespaces of one server with different headers, tokens and `tls.*` settings.
+
+!!! warning "Versions up to 2026.12.26.16.34"
+    In these versions, routes to the same server (scheme, host and port) but different namespaces share one connection, and the headers, `path`, access token and `tls.*` of the route that connects first apply to all of them. Give all routes to one server the same settings there, or update.
 
 ### Message Body
 

@@ -7,6 +7,23 @@ param(
     [int]$CheckIntervalSeconds = 60
 )
 
+# Keycloak answers with a content type that PowerShell hands over as bytes
+
+function Get-Metrics {
+    try {
+        $content = (Invoke-WebRequest -Uri http://localhost:9000/metrics -UseBasicParsing -TimeoutSec 5).Content
+        if ($content -is [byte[]]) { [System.Text.Encoding]::UTF8.GetString($content) } else { $content }
+    } catch {
+        ""
+    }
+}
+
+# small numbers come as 1.02E-4
+
+function Get-MetricValue([string]$Metrics, [string]$Name) {
+    if ($Metrics -match "(?m)^$Name(\{[^}]*\})?\s+([\d.]+(E[+-]?\d+)?)") { $Matches[2] } else { "?" }
+}
+
 Write-Host "=== KETE Stress Test Monitor ===" -ForegroundColor Cyan
 Write-Host "Waiting ${StartupWaitSeconds}s for Keycloak startup...`n" -ForegroundColor Yellow
 
@@ -15,13 +32,8 @@ Start-Sleep -Seconds $StartupWaitSeconds
 # Verify route is active (retry - metrics appear once routes initialize)
 $route = "N/A"
 for ($i = 0; $i -lt 24; $i++) {
-    $route = try {
-        (Invoke-WebRequest -Uri http://localhost:9000/metrics -UseBasicParsing -TimeoutSec 5).Content |
-            Select-String 'kete_routes_active\s+([\d.]+)' |
-            ForEach-Object { $_.Matches.Groups[1].Value }
-    } catch {
-        "N/A"
-    }
+    $value = Get-MetricValue (Get-Metrics) "kete_routes_active"
+    $route = if ($value -eq "?") { "N/A" } else { $value }
     if ($route -eq "1.0") { break }
     Start-Sleep -Seconds 5
 }
@@ -70,40 +82,14 @@ while ($true) {
 
     $ratePerSec = [math]::Round(($end - $start) / $CheckIntervalSeconds, 0)
 
-    # Fetch pool metrics and convert to string
-    $metrics = try {
-        $response = Invoke-WebRequest -Uri http://localhost:9000/metrics -UseBasicParsing -TimeoutSec 5
-        [System.Text.Encoding]::UTF8.GetString($response.Content)
-    } catch {
-        ""
-    }
+    $metrics = Get-Metrics
+    $active = Get-MetricValue $metrics "kete_pool_active"
+    $idle = Get-MetricValue $metrics "kete_pool_idle"
+    $total = Get-MetricValue $metrics "kete_pool_total"
+    $forwardTimeMax = Get-MetricValue $metrics "kete_forward_duration_seconds_max"
 
-    $active = if ($metrics) {
-        if ($metrics -match 'kete_pool_active\{[^\}]*\}\s+([\d.]+)') { $Matches[1] } else { "?" }
-    } else {
-        "?"
-    }
-
-    $idle = if ($metrics) {
-        if ($metrics -match 'kete_pool_idle\{[^\}]*\}\s+([\d.]+)') { $Matches[1] } else { "?" }
-    } else {
-        "?"
-    }
-
-    $total = if ($metrics) {
-        if ($metrics -match 'kete_pool_total\{[^\}]*\}\s+([\d.]+)') { $Matches[1] } else { "?" }
-    } else {
-        "?"
-    }
-
-    $forwardTimeMax = if ($metrics) {
-        if ($metrics -match 'kete_forward_duration_seconds_max\{[^\}]*\}\s+([\d.]+)') {
-            [math]::Round([double]$Matches[1] * 1000, 2)
-        } else {
-            "?"
-        }
-    } else {
-        "?"
+    if ($forwardTimeMax -ne "?") {
+        $forwardTimeMax = [math]::Round([double]$forwardTimeMax * 1000, 2)
     }
 
     $timestamp = Get-Date -Format "HH:mm:ss"

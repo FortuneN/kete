@@ -74,7 +74,8 @@ One of the following authentication configurations is also required — see [Aut
 | `destination.subject` | _(event type)_ | Event subject (supports templating). If blank, uses the Keycloak event type. | `keycloak/${realmLowerCase}` |
 | `destination.event-type` | `KeycloakEvent` | Event Grid event type field (supports templating) | `Keycloak.${eventTypeLowerCase}` |
 | `destination.data-version` | `1.0` | Data version for the event | `2.0` |
-| `destination.timeout-seconds` | `10` | Limit in seconds for connecting and for each read or write. It does not limit the wait for an answer from a service that accepts the request and then stays silent: there the Azure SDK's own limit of 60 seconds applies. The SDK tries up to four times before the send fails, and only then KETE's [retry](../retry.md) starts | `30` |
+| `destination.timeout-seconds` | `10` | Limit in seconds for connecting and for each read or write. It does not limit the wait for an answer from a service that accepts the request and then stays silent, see `response-timeout-seconds`. The SDK tries up to four times before the send fails, and only then KETE's [retry](../retry.md) starts | `30` |
+| `destination.response-timeout-seconds` | _(Azure SDK default: 60)_ | Limit in seconds for the wait for an answer to each attempt. Set it to give up sooner on a service that accepts the event and then stays silent | `15` |
 
 Event Grid event data must be valid JSON, so use the default `json` serializer (or a `template` that produces JSON). Other serializers, `content-encoding` and `content-transfer-encoding` make every send fail.
 

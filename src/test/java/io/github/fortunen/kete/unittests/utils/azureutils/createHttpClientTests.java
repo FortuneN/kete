@@ -3,6 +3,7 @@ package io.github.fortunen.kete.unittests.utils.azureutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.withSettings;
 
 import java.nio.ByteBuffer;
@@ -33,7 +34,7 @@ class createHttpClientTests {
 
 		// act
 
-		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10));
+		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10), null);
 
 		// assert
 
@@ -52,7 +53,7 @@ class createHttpClientTests {
 
 		// act
 
-		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10));
+		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10), null);
 
 		// assert
 
@@ -73,7 +74,7 @@ class createHttpClientTests {
 
 		// act
 
-		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10));
+		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(10), null);
 
 		// assert
 
@@ -81,7 +82,7 @@ class createHttpClientTests {
 	}
 
 	@Test
-	void shouldRespectTimeoutParameter() {
+	void shouldLimitConnectingReadingWritingAndTheWaitForAnAnswer() {
 
 		// arrange
 
@@ -89,13 +90,45 @@ class createHttpClientTests {
 			.withEnabled(false)
 			.build();
 
-		// act
+		try (var builders = mockConstruction(NettyAsyncHttpClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
 
-		var client = AzureUtils.createHttpClient(tls, Duration.ofSeconds(30));
+			// act
 
-		// assert
+			AzureUtils.createHttpClient(tls, Duration.ofSeconds(30), Duration.ofSeconds(5));
 
-		assertThat(client).isNotNull();
+			// assert
+
+			var builder = builders.constructed().getFirst();
+			verify(builder).connectTimeout(Duration.ofSeconds(30));
+			verify(builder).readTimeout(Duration.ofSeconds(30));
+			verify(builder).writeTimeout(Duration.ofSeconds(30));
+			verify(builder).responseTimeout(Duration.ofSeconds(5));
+		}
+	}
+
+	@Test
+	void shouldLimitConnectingReadingWritingAndTheWaitForAnAnswerWithTls() {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.build();
+
+		try (var builders = mockConstruction(NettyAsyncHttpClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF))) {
+
+			// act
+
+			AzureUtils.createHttpClient(tls, Duration.ofSeconds(30), Duration.ofSeconds(5));
+
+			// assert
+
+			var builder = builders.constructed().getFirst();
+			verify(builder).connectTimeout(Duration.ofSeconds(30));
+			verify(builder).readTimeout(Duration.ofSeconds(30));
+			verify(builder).writeTimeout(Duration.ofSeconds(30));
+			verify(builder).responseTimeout(Duration.ofSeconds(5));
+		}
 	}
 
 	@Test
@@ -109,7 +142,7 @@ class createHttpClientTests {
 
 		// act
 
-		var client = AzureUtils.createHttpClient(tls, Duration.ofMillis(500));
+		var client = AzureUtils.createHttpClient(tls, Duration.ofMillis(500), null);
 
 		// assert
 
@@ -135,7 +168,7 @@ class createHttpClientTests {
 		// act
 
 		try (var builders = mockConstruction(NettyAsyncHttpClientBuilder.class, withSettings().defaultAnswer(RETURNS_SELF), (builder, context) -> reactorClient.set((reactor.netty.http.client.HttpClient) context.arguments().get(0)))) {
-			AzureUtils.createHttpClient(tls, Duration.ofSeconds(10));
+			AzureUtils.createHttpClient(tls, Duration.ofSeconds(10), null);
 		}
 
 		// assert
