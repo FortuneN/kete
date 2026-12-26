@@ -64,6 +64,8 @@ The release is created using the GitHub CLI (`gh`):
 
 When step 2, 3 or 4 fails, no Git tag, GitHub Release or `:latest` tag is created and the website stays as it is, so the failed `release.yml` job can simply be run again (`gh run rerun <run-id> --failed`). The new attempt gets a new version; images already pushed under the old one stay in the registry unused.
 
+The website is deployed by the `Deploy Docs` job of `release.yml`, after the release is published. When only that job fails, the same command runs only that job again and publishes no second release. This works for 30 days after the release; do not use it once a newer release is out, because it would put the older documentation back.
+
 ## Prerequisites
 
 - PowerShell 7+
