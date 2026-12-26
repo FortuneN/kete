@@ -62,6 +62,9 @@ updates:
       # kafka-clients 4.4.0 cannot send to the Azure Event Hubs emulator, which resets the connection on its ApiVersions v5 request with a cluster id
       - dependency-name: "org.apache.kafka:kafka-clients"
         versions: [">= 4.4.0"]
+      # Java-WebSocket 1.6.1 no longer connects when a header value contains a line break, and closes the connection on a server message over 16 MiB
+      - dependency-name: "org.java-websocket:Java-WebSocket"
+        versions: [">= 1.6.1"]
       # OkHttp 5 splits okhttp into okhttp-jvm, which cannot coexist with the okhttp 4 that signalr and socket.io ship with
       - dependency-name: "com.squareup.okhttp3:*"
         update-types: [version-update:semver-major]

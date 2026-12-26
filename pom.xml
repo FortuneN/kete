@@ -33,12 +33,12 @@
 		<revision>0.0.0</revision>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<!-- artifact families that must move together: one property each, so a Dependabot update moves the whole family -->
-		<aws.sdk.version>2.61.4</aws.sdk.version>
+		<aws.sdk.version>2.61.6</aws.sdk.version>
 		<bouncycastle.version>1.87</bouncycastle.version>
 		<grpc.version>1.86.0</grpc.version>
 		<protobuf.version>4.37.1</protobuf.version>
 		<testcontainers.version>1.21.4</testcontainers.version>
-		<activemq.version>6.4.0</activemq.version>
+		<activemq.version>6.4.1</activemq.version>
 		<lombok.version>1.18.48</lombok.version>
 		<mockito.version>5.25.0</mockito.version>
 		<bytebuddy.version>1.18.17</bytebuddy.version>
@@ -193,7 +193,7 @@
 			<dependency>
 				<groupId>org.xerial.snappy</groupId>
 				<artifactId>snappy-java</artifactId>
-				<version>1.1.10.12</version>
+				<version>1.1.10.13</version>
 			</dependency>
 			<dependency>
 				<groupId>com.google.code.gson</groupId>
