@@ -8,6 +8,7 @@ import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.utils.AwsUtils;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 
 public class resolveRegionTests {
 
@@ -56,82 +57,113 @@ public class resolveRegionTests {
 	// =========================================================================
 
 	@Test
-	public void shouldFallBackToEnvironmentWhenConfigRegionIsEmpty() {
+	public void shouldFallBackToEnvironmentWhenConfigRegionIsEmpty() throws Exception {
 
 		// arrange
 
 		var map = new HashMap<String, Object>();
 		map.put("region", "");
 		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", "eu-west-1", "AWS_DEFAULT_REGION", "us-east-1");
 
 		// act
 
-		var result = AwsUtils.resolveRegion(configuration);
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
 
-		// assert — result comes from AWS_REGION, AWS_DEFAULT_REGION, or null
+		// assert
 
-		var envRegion = System.getenv("AWS_REGION");
-		var envDefaultRegion = System.getenv("AWS_DEFAULT_REGION");
-
-		if (envRegion != null && !envRegion.isBlank()) {
-			assertThat(result).isEqualTo(envRegion);
-		} else if (envDefaultRegion != null && !envDefaultRegion.isBlank()) {
-			assertThat(result).isEqualTo(envDefaultRegion);
-		} else {
-			assertThat(result).isNull();
-		}
+		assertThat(result).isEqualTo("eu-west-1");
 	}
 
 	@Test
-	public void shouldFallBackToEnvironmentWhenConfigRegionIsBlank() {
+	public void shouldFallBackToEnvironmentWhenConfigRegionIsBlank() throws Exception {
 
 		// arrange
 
 		var map = new HashMap<String, Object>();
 		map.put("region", "   ");
 		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", "eu-west-1", "AWS_DEFAULT_REGION", "us-east-1");
 
 		// act
 
-		var result = AwsUtils.resolveRegion(configuration);
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
 
-		// assert — result comes from AWS_REGION, AWS_DEFAULT_REGION, or null
+		// assert
 
-		var envRegion = System.getenv("AWS_REGION");
-		var envDefaultRegion = System.getenv("AWS_DEFAULT_REGION");
-
-		if (envRegion != null && !envRegion.isBlank()) {
-			assertThat(result).isEqualTo(envRegion);
-		} else if (envDefaultRegion != null && !envDefaultRegion.isBlank()) {
-			assertThat(result).isEqualTo(envDefaultRegion);
-		} else {
-			assertThat(result).isNull();
-		}
+		assertThat(result).isEqualTo("eu-west-1");
 	}
 
 	@Test
-	public void shouldFallBackToEnvironmentWhenConfigRegionIsMissing() {
+	public void shouldFallBackToEnvironmentWhenConfigRegionIsMissing() throws Exception {
 
 		// arrange
 
 		var map = new HashMap<String, Object>();
 		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", "eu-west-1", "AWS_DEFAULT_REGION", "us-east-1");
 
 		// act
 
-		var result = AwsUtils.resolveRegion(configuration);
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
 
-		// assert — result comes from AWS_REGION, AWS_DEFAULT_REGION, or null
+		// assert
 
-		var envRegion = System.getenv("AWS_REGION");
-		var envDefaultRegion = System.getenv("AWS_DEFAULT_REGION");
+		assertThat(result).isEqualTo("eu-west-1");
+	}
 
-		if (envRegion != null && !envRegion.isBlank()) {
-			assertThat(result).isEqualTo(envRegion);
-		} else if (envDefaultRegion != null && !envDefaultRegion.isBlank()) {
-			assertThat(result).isEqualTo(envDefaultRegion);
-		} else {
-			assertThat(result).isNull();
-		}
+	@Test
+	public void shouldPreferConfigRegionOverEnvironment() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("region", "af-south-1");
+		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", "eu-west-1", "AWS_DEFAULT_REGION", "us-east-1");
+
+		// act
+
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
+
+		// assert
+
+		assertThat(result).isEqualTo("af-south-1");
+	}
+
+	@Test
+	public void shouldFallBackToDefaultRegionWhenRegionVariableIsBlank() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", "   ", "AWS_DEFAULT_REGION", "us-east-1");
+
+		// act
+
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
+
+		// assert
+
+		assertThat(result).isEqualTo("us-east-1");
+	}
+
+	@Test
+	public void shouldReturnNullWhenNoRegionIsSet() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		var configuration = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_REGION", null, "AWS_DEFAULT_REGION", null);
+
+		// act
+
+		var result = environment.execute(() -> AwsUtils.resolveRegion(configuration));
+
+		// assert
+
+		assertThat(result).isNull();
 	}
 }

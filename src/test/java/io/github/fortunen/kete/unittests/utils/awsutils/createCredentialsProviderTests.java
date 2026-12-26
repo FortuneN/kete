@@ -2,24 +2,32 @@ package io.github.fortunen.kete.unittests.utils.awsutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mockStatic;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
+import io.github.fortunen.kete.testutils.DeleteOnExitUtils;
 import io.github.fortunen.kete.utils.AwsUtils;
 import io.github.fortunen.kete.utils.Base64Utils;
 import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.ContainerCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.DefaultCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 
 public class createCredentialsProviderTests {
 
@@ -352,6 +360,40 @@ public class createCredentialsProviderTests {
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI");
 	}
 
+	@Test
+	public void shouldReturnContainerProviderWhenRelativeUriIsSet() throws Exception {
+
+		// arrange
+
+		var config = new MapConfiguration(new HashMap<>());
+		var environment = new EnvironmentVariables("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI", "/v2/credentials");
+
+		// act
+
+		var result = environment.execute(() -> AwsUtils.createCredentialsProvider("container-credentials", config));
+
+		// assert
+
+		assertThat(result).isInstanceOf(ContainerCredentialsProvider.class);
+	}
+
+	@Test
+	public void shouldReturnContainerProviderWhenFullUriIsSet() throws Exception {
+
+		// arrange
+
+		var config = new MapConfiguration(new HashMap<>());
+		var environment = new EnvironmentVariables("AWS_CONTAINER_CREDENTIALS_FULL_URI", "http://localhost/credentials");
+
+		// act
+
+		var result = environment.execute(() -> AwsUtils.createCredentialsProvider("container-credentials", config));
+
+		// assert
+
+		assertThat(result).isInstanceOf(ContainerCredentialsProvider.class);
+	}
+
 	// =========================================================================
 	// default-credentials-chain
 	// =========================================================================
@@ -435,5 +477,72 @@ public class createCredentialsProviderTests {
 		var credentials = (AwsBasicCredentials) result.resolveCredentials();
 		assertThat(credentials.accessKeyId()).isEqualTo("CUSTOMKEY");
 		assertThat(credentials.secretAccessKey()).isEqualTo("CUSTOMSECRET");
+	}
+
+	@Test
+	public void shouldUseProfileFromEnvironment() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("credentials-file-text", CREDENTIALS_CONTENT + "[team]\naws_access_key_id=TEAMKEY\naws_secret_access_key=TEAMSECRET\n[custom]\naws_access_key_id=CUSTOMKEY\naws_secret_access_key=CUSTOMSECRET\n");
+		var config = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_PROFILE", "team");
+
+		// act
+
+		var credentials = environment.execute(() -> AwsUtils.createCredentialsProvider("credentials-file-text", config).resolveCredentials());
+
+		// assert
+
+		assertThat(credentials.accessKeyId()).isEqualTo("TEAMKEY");
+	}
+
+	@Test
+	public void shouldPreferConfigProfileOverEnvironment() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("credentials-file-text", CREDENTIALS_CONTENT + "[team]\naws_access_key_id=TEAMKEY\naws_secret_access_key=TEAMSECRET\n[custom]\naws_access_key_id=CUSTOMKEY\naws_secret_access_key=CUSTOMSECRET\n");
+		map.put("credentials-profile", "custom");
+		var config = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_PROFILE", "team");
+
+		// act
+
+		var credentials = environment.execute(() -> AwsUtils.createCredentialsProvider("credentials-file-text", config).resolveCredentials());
+
+		// assert
+
+		assertThat(credentials.accessKeyId()).isEqualTo("CUSTOMKEY");
+	}
+
+	@Test
+	public void shouldDeleteTemporaryCredentialsFileOnExit() throws IOException {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("credentials-file-text", CREDENTIALS_CONTENT);
+		var config = new MapConfiguration(map);
+		var createdFiles = new ArrayList<Path>();
+
+		// act
+
+		try (var files = mockStatic(Files.class, CALLS_REAL_METHODS)) {
+
+			files.when(() -> Files.createTempFile(anyString(), anyString())).thenAnswer(invocation -> {
+				var file = (Path) invocation.callRealMethod();
+				createdFiles.add(file);
+				return file;
+			});
+
+			AwsUtils.createCredentialsProvider("credentials-file-text", config);
+		}
+
+		// assert
+
+		assertThat(createdFiles).singleElement().satisfies(file -> assertThat(DeleteOnExitUtils.isDeletedOnExit(file)).isTrue());
 	}
 }
