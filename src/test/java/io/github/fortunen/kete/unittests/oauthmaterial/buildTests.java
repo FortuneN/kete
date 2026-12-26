@@ -1,19 +1,22 @@
 package io.github.fortunen.kete.unittests.oauthmaterial;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.OAuthMaterial.OAuthMode;
+import io.github.fortunen.kete.utils.KeycloakUtils;
 import java.net.URI;
 import java.util.HashMap;
+import java.util.Optional;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
-import org.keycloak.models.ClientModel;
 import org.keycloak.models.KeycloakSession;
-import org.keycloak.models.RealmModel;
-import org.keycloak.models.RealmProvider;
+import org.keycloak.models.KeycloakSessionFactory;
 
 class buildTests {
 
@@ -181,26 +184,25 @@ class buildTests {
 		var config = new MapConfiguration(map);
 
 		var session = mock(KeycloakSession.class);
-		var realmProvider = mock(RealmProvider.class);
-		var realmModel = mock(RealmModel.class);
-		var existingClient = mock(ClientModel.class);
+		var sessionFactory = mock(KeycloakSessionFactory.class);
+		when(session.getKeycloakSessionFactory()).thenReturn(sessionFactory);
 
-		when(session.realms()).thenReturn(realmProvider);
-		when(realmProvider.getRealmByName("test-realm")).thenReturn(realmModel);
-		when(realmModel.getClientByClientId("kete-oauth-client")).thenReturn(existingClient);
-		when(existingClient.getSecret()).thenReturn("stored-secret");
+		try (var keycloakUtils = mockStatic(KeycloakUtils.class)) {
 
-		// act
+			keycloakUtils.when(() -> KeycloakUtils.callInRealm(eq(sessionFactory), eq("test-realm"), any())).thenReturn(Optional.of("stored-secret"));
 
-		var oauth = OAuthMaterial.builder()
-			.withConfiguration(config)
-			.withKeycloakSession(session)
-			.build();
+			// act
 
-		// assert
+			var oauth = OAuthMaterial.builder()
+				.withConfiguration(config)
+				.withKeycloakSession(session)
+				.build();
 
-		assertThat(oauth.isClientRegistered()).isTrue();
-		assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
+			// assert
+
+			assertThat(oauth.isClientRegistered()).isTrue();
+			assertThat(oauth.getClientSecret().getValue()).isEqualTo("stored-secret");
+		}
 	}
 
 	@Test

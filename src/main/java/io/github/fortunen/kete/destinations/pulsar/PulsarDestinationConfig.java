@@ -61,7 +61,7 @@ public class PulsarDestinationConfig extends DestinationConfig {
 	private String serviceUrl;
 	private String producerName;
 	private String listenerName;
-	private OAuthMaterial oauthMaterial;
+	private OAuthMaterial oauth;
 	private int sendTimeoutSeconds;
 	private int maxPendingMessages;
 	private boolean hasProducerName;
@@ -142,8 +142,8 @@ public class PulsarDestinationConfig extends DestinationConfig {
 					password = configuration.getString(PASSWORD, "").trim();
 				}
 				case "oauth" -> {
-					oauthMaterial = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
-					ValidationUtils.requireTrue(ValidationUtils.isNotNull(oauthMaterial) && oauthMaterial.isEnabled(), "oauth configuration is required when authentication-type is 'oauth'");
+					oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
+					ValidationUtils.requireTrue(ValidationUtils.isNotNull(oauth) && oauth.isEnabled(), "oauth configuration is required when authentication-type is 'oauth'");
 				}
 				default -> throw new IllegalStateException(AUTHENTICATION_TYPE + " must be one of: token, basic, oauth");
 			}
@@ -195,8 +195,8 @@ public class PulsarDestinationConfig extends DestinationConfig {
 
 		// authentication
 
-		if (ValidationUtils.isNotNull(oauthMaterial)) {
-			clientBuilder.authentication(AuthenticationFactory.token(() -> oauthMaterial.getAccessToken().getValue()));
+		if (ValidationUtils.isNotNull(oauth)) {
+			clientBuilder.authentication(AuthenticationFactory.token(() -> oauth.getAccessToken().getValue()));
 		} else if (ValidationUtils.isNotBlank(token)) {
 			clientBuilder.authentication(AuthenticationFactory.token(token));
 		} else if (ValidationUtils.isNotBlank(username)) {

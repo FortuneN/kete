@@ -15,6 +15,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.keycloak.Config.Scope;
@@ -303,13 +304,16 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		}
 	}
 
+	private boolean anyRoute(Predicate<Route> condition) {
+		return Arrays.stream(serializersWithRoutes).flatMap(serializerRoutes -> serializerRoutes.routes().stream()).anyMatch(condition);
+	}
+
 	private void registerRealm(RealmModel realm) {
 
 		var realmName = ValidationUtils.requireNonNull(realm.getName(), "realm name is required");
 		var realmEventListeners = ValidationUtils.requireNonNull(realm.getEventsListenersStream(), "events listeners for realm " + realmName + " are required").collect(Collectors.toSet());
 
-		var accepted = ValidationUtils.isNotNullOrEmpty(serializersWithRoutes)
-			&& Arrays.stream(serializersWithRoutes).flatMap(serializerRoutes -> serializerRoutes.routes().stream()).anyMatch(route -> route.acceptRealm(realmName));
+		var accepted = ValidationUtils.isNotNullOrEmpty(serializersWithRoutes) && anyRoute(route -> route.acceptRealm(realmName));
 
 		if (!accepted) {
 			if (realmEventListeners.remove(Constants.ID)) {
@@ -341,7 +345,7 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		return new Provider(transaction);
 	}
 
-	private void sendMessage(String eventId, String realm, String eventType, String result, boolean isAdminEvent, String resourceType, String operationType, Function<Serializer, byte[]> serializeFunction) {
+	private void sendMessage(String eventId, String realm, String eventType, String result, boolean isAdminEvent, String resourceType, String operationType, Predicate<Route> routeFilter, Function<Serializer, byte[]> serializeFunction) {
 
 		var eventKind = isAdminEvent ? Constants.ADMIN_EVENT : Constants.EVENT;
 
@@ -358,7 +362,7 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 						ExecutorUtils.execute(eventExecutor, () -> {
 							try {
 
-								if (route.acceptRealm(realm) && route.acceptEvent(eventType)) {
+								if (route.acceptRealm(realm) && route.acceptEvent(eventType) && routeFilter.test(route)) {
 
 									MetricsUtils.timeForward(route.getName(), () -> route.send(message));
 
@@ -415,7 +419,11 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		var eventType = event.getType().name();
 		var result = ValidationUtils.isBlank(event.getError()) ? "SUCCESS" : "ERROR";
 
-		sendMessage(eventId, realm, eventType, result, false, null, null, serializer -> serializer.serialize(event));
+		// a route that gets no token would answer the refused login of a route's client with the next refused login, without end; it cannot send the event anyway
+
+		var isRefusedRouteLogin = event.getType() == EventType.CLIENT_LOGIN_ERROR && anyRoute(route -> route.usesOAuthClient(event.getClientId()));
+
+		sendMessage(eventId, realm, eventType, result, false, null, null, route -> !isRefusedRouteLogin || !route.isTokenRequestFailing(), serializer -> serializer.serialize(event));
 	}
 
 	@Override
@@ -442,7 +450,7 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		var result = ValidationUtils.isBlank(event.getError()) ? "SUCCESS" : "ERROR";
 		var eventToSerialize = Boolean.FALSE.equals(includeRepresentation) ? withoutRepresentation(event) : event;
 
-		sendMessage(eventId, realm, eventType, result, true, resourceType, operationType, serializer -> serializer.serialize(eventToSerialize));
+		sendMessage(eventId, realm, eventType, result, true, resourceType, operationType, route -> true, serializer -> serializer.serialize(eventToSerialize));
 	}
 
 	private static AdminEvent withoutRepresentation(AdminEvent event) {

@@ -196,8 +196,7 @@ Use the current Keycloak instance as the OAuth server. This mode **automatically
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
-!!! warning "Before you use internal mode"
-    On Keycloak 26 the automatic registration does not work, so you have to create the client yourself, see [HTTP → Internal Mode](http.md#internal-mode). Exclude the `CLIENT_LOGIN*` events from the route, see [Token From the Same Keycloak](http.md#token-from-the-same-keycloak).
+The token requests create events of their own, see [Token From the Same Keycloak](http.md#token-from-the-same-keycloak).
 
 **Internal Mode Example:**
 
