@@ -68,8 +68,8 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `pulsar-client` | 4.0.15 | Apache Pulsar producer |
 | `lettuce-core` | 6.8.2.RELEASE | Redis Pub/Sub and Streams client |
 | `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
-| `activemq-stomp` | 6.4.0 | STOMP protocol client |
-| `activemq-client` | 6.4.0 | Needed by `activemq-stomp` |
+| `activemq-stomp` | 6.4.1 | STOMP protocol client |
+| `activemq-client` | 6.4.1 | Needed by `activemq-stomp` |
 | `jeromq` | 0.6.0 | ZeroMQ (pure Java) |
 | `Java-WebSocket` | 1.6.0 | WebSocket client |
 | `signalr` | 11.0.1 | ASP.NET SignalR hub client |
@@ -79,12 +79,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `sqs` | 2.61.4 | Amazon SQS client |
-| `sns` | 2.61.4 | Amazon SNS client |
-| `kinesis` | 2.61.4 | Amazon Kinesis client |
-| `eventbridge` | 2.61.4 | Amazon EventBridge client |
-| `sts` | 2.61.4 | AWS STS (assume role) |
-| `url-connection-client` | 2.61.4 | HTTP transport for AWS SDK |
+| `sqs` | 2.61.6 | Amazon SQS client |
+| `sns` | 2.61.6 | Amazon SNS client |
+| `kinesis` | 2.61.6 | Amazon Kinesis client |
+| `eventbridge` | 2.61.6 | Amazon EventBridge client |
+| `sts` | 2.61.6 | AWS STS (assume role) |
+| `url-connection-client` | 2.61.6 | HTTP transport for AWS SDK |
 
 ### Azure SDK
 
