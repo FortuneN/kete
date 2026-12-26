@@ -71,11 +71,17 @@ public final class ProtobufUtils {
 
 		var entryDesc = field.getMessageType();
 
-		map.forEach((k, v) -> builder
-			.addRepeatedField(field, DynamicMessage.newBuilder(entryDesc)
-			.setField(entryDesc.findFieldByName("key"), k)
-			.setField(entryDesc.findFieldByName("value"), v)
-			.build()));
+		map.forEach((k, v) -> {
+
+			// a Protobuf map cannot hold null
+
+			if (ValidationUtils.isNotNull(v)) {
+				builder.addRepeatedField(field, DynamicMessage.newBuilder(entryDesc)
+					.setField(entryDesc.findFieldByName("key"), k)
+					.setField(entryDesc.findFieldByName("value"), v)
+					.build());
+			}
+		});
 	}
 
 	private static Map<String, FileDescriptor> buildFileDescriptors(FileDescriptorSet fileDescSet) throws IOException {

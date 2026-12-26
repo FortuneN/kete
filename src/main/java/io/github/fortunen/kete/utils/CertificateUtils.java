@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.Collection;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -185,7 +186,7 @@ public final class CertificateUtils {
 		var commonName = extractCommonName(certificate);
 
 		if (ValidationUtils.isNotBlank(commonName)) {
-			return commonName.toLowerCase().replaceAll("[^a-z0-9]", "-") + "-" + index;
+			return commonName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "-") + "-" + index;
 		}
 
 		return "cert-" + certificate.getSerialNumber().toString(16) + "-" + index;

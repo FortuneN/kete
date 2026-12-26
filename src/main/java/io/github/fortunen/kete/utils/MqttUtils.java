@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.utils;
 
 import java.time.Duration;
+import java.util.Locale;
 
 import org.apache.commons.configuration2.MapConfiguration;
 
@@ -54,7 +55,7 @@ public final class MqttUtils {
 
 		var host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
 
-		var transportType = configuration.getString(TRANSPORT_TYPE, "tcp").trim().toLowerCase();
+		var transportType = configuration.getString(TRANSPORT_TYPE, "tcp").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(transportType.equals("tcp") || transportType.equals("websocket"), TRANSPORT_TYPE + " must be 'tcp' or 'websocket'");
 

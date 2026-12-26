@@ -3,6 +3,7 @@ package io.github.fortunen.kete.destinations.http;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -89,7 +90,7 @@ public class HttpDestinationConfig extends DestinationConfig {
 
 		// method
 
-		method = configuration.getString(METHOD, POST).trim().toUpperCase();
+		method = configuration.getString(METHOD, POST).trim().toUpperCase(Locale.ROOT);
 		methodIsPost = POST.equals(method);
 
 		// timeoutSeconds

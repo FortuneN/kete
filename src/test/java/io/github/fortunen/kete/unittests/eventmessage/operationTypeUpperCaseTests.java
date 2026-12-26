@@ -39,4 +39,20 @@ class operationTypeUpperCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, null, null, "action", null);
+
+		// act
+
+		var result = message.operationTypeUpperCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("ACTION");
+	}
 }

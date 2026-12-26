@@ -173,4 +173,20 @@ public class generateCertificateAliasTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("certificate is required");
 	}
+
+	@Test
+	public void shouldLowercaseTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var cert = new HeldCertificate.Builder().commonName("ISSUING").build();
+
+		// act
+
+		var result = CertificateUtils.generateCertificateAlias(cert.certificate(), 0);
+
+		// assert
+
+		assertThat(result).isEqualTo("issuing-0");
+	}
 }

@@ -3,6 +3,7 @@ package io.github.fortunen.kete.serializers;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.StringJoiner;
 
@@ -32,7 +33,7 @@ public class UrlEncodedFormSerializer extends Serializer {
 	public void initialize() {
 
 		nestingNotation = ValidationUtils.isNotNull(configuration)
-			? configuration.getString(NESTING_NOTATION_KEY, DEFAULT_NESTING_NOTATION).trim().toLowerCase()
+			? configuration.getString(NESTING_NOTATION_KEY, DEFAULT_NESTING_NOTATION).trim().toLowerCase(Locale.ROOT)
 			: DEFAULT_NESTING_NOTATION;
 
 		ValidationUtils.requireTrue(

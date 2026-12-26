@@ -3,8 +3,12 @@ package io.github.fortunen.kete.unittests.matchers.listmatcher;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import java.util.Set;
+
 import io.github.fortunen.kete.matchers.ListMatcher;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 import org.junit.jupiter.api.Test;
+import org.keycloak.events.EventType;
 
 class matchesTests {
 
@@ -96,5 +100,26 @@ class matchesTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("eventType is required");
+	}
+
+	@Test
+	void shouldGiveTheSameAnswersOnManyThreads() {
+
+		// arrange
+
+		var matcher = createAndInitialize("login_error, logout_error");
+		var eventTypes = EventType.values();
+		var expected = Set.of("LOGIN_ERROR", "LOGOUT_ERROR");
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var eventType = eventTypes[index % eventTypes.length].name();
+			return matcher.matches(eventType) == expected.contains(eventType);
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
 	}
 }

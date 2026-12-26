@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.text.StringSubstitutor;
@@ -15,6 +16,7 @@ import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.utils.Base64Utils;
 import io.github.fortunen.kete.utils.ValidationUtils;
+import io.github.fortunen.kete.utils.XmlUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -47,7 +49,7 @@ public class TemplateSerializer extends Serializer {
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
 		contentType = configuration.getString(CONTENT_TYPE_KEY, DEFAULT_CONTENT_TYPE).trim();
-		variableEscape = configuration.getString(VARIABLE_ESCAPE, DEFAULT_ESCAPE).trim().toLowerCase();
+		variableEscape = configuration.getString(VARIABLE_ESCAPE, DEFAULT_ESCAPE).trim().toLowerCase(Locale.ROOT);
 
 		// triple-source template loading (exactly one must be set)
 
@@ -184,7 +186,7 @@ public class TemplateSerializer extends Serializer {
 
 			if (colonIndex > 0) {
 				var variableName = key.substring(0, colonIndex);
-				var filter = key.substring(colonIndex + 1).trim().toLowerCase();
+				var filter = key.substring(colonIndex + 1).trim().toLowerCase(Locale.ROOT);
 				var raw = values.get(variableName);
 				return ValidationUtils.isNotNull(raw) ? escape(raw, filter) : "";
 			}
@@ -250,11 +252,14 @@ public class TemplateSerializer extends Serializer {
 
 	public static String escapeXml(String value) {
 
-		var sb = new StringBuilder(value.length() + 16);
+		// some control characters are not allowed in XML, not even escaped
 
-		for (var i = 0; i < value.length(); i++) {
+		var text = XmlUtils.replaceInvalidCharacters(value);
+		var sb = new StringBuilder(text.length() + 16);
 
-			var c = value.charAt(i);
+		for (var i = 0; i < text.length(); i++) {
+
+			var c = text.charAt(i);
 
 			switch (c) {
 				case '&' -> sb.append("&amp;");

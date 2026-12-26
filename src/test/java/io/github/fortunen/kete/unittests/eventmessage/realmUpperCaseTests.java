@@ -66,4 +66,20 @@ class realmUpperCaseTests {
 	private static EventMessage createMessage(int number) {
 		return new EventMessage("realm_" + number, null, null, null, null, null, Constants.EVENT, null, null);
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage("istanbul", null, null, null, null, null, null, null, null);
+
+		// act
+
+		var result = message.realmUpperCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("ISTANBUL");
+	}
 }

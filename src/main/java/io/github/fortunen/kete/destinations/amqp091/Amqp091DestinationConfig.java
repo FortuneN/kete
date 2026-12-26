@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.destinations.amqp091;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import com.rabbitmq.client.ConnectionFactory;
@@ -148,7 +149,7 @@ public class Amqp091DestinationConfig extends DestinationConfig {
 
 		// deliveryMode
 
-		deliveryModeString = configuration.getString(DELIVERY_MODE, "persistent").trim().toLowerCase();
+		deliveryModeString = configuration.getString(DELIVERY_MODE, "persistent").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(deliveryModeString.equals("persistent") || deliveryModeString.equals("non-persistent"), DELIVERY_MODE + " must be 'persistent' or 'non-persistent'");
 

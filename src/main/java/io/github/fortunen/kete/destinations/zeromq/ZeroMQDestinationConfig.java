@@ -2,6 +2,7 @@ package io.github.fortunen.kete.destinations.zeromq;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 import org.zeromq.SocketType;
 
@@ -64,7 +65,7 @@ public class ZeroMQDestinationConfig extends DestinationConfig {
 
 		// socket type
 
-		socketType = configuration.getString(SOCKET_TYPE, DEFAULT_SOCKET_TYPE).trim().toUpperCase();
+		socketType = configuration.getString(SOCKET_TYPE, DEFAULT_SOCKET_TYPE).trim().toUpperCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(socketType.equals(PUBLISH) || socketType.equals(PUSH), SOCKET_TYPE + " must be one of : " + PUBLISH + " or " + PUSH);
 
@@ -76,7 +77,7 @@ public class ZeroMQDestinationConfig extends DestinationConfig {
 
 		// connection mode
 
-		connectionMode = configuration.getString(CONNECTION_MODE, DEFAULT_CONNECTION_MODE).trim().toUpperCase();
+		connectionMode = configuration.getString(CONNECTION_MODE, DEFAULT_CONNECTION_MODE).trim().toUpperCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(connectionMode.equals(BIND) || connectionMode.equals(CONNECT), CONNECTION_MODE + " must be one of : " + BIND + " or " + CONNECT);
 

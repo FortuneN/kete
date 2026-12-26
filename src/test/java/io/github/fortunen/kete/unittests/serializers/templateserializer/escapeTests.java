@@ -85,6 +85,11 @@ public class escapeTests {
 	}
 
 	@Test
+	public void shouldReplaceCharactersXmlDoesNotAllow() {
+		assertThat(TemplateSerializer.escape("a\u0000b\u001Bc\uFFFEd\uD800e\uD83D\uDE00\t<", "xml")).isEqualTo("a\uFFFDb\uFFFDc\uFFFDd\uFFFDe\uD83D\uDE00\t&lt;");
+	}
+
+	@Test
 	public void shouldHandleXmlEncodeAlias() {
 		assertThat(TemplateSerializer.escape("<tag>", "xml-encode")).isEqualTo("&lt;tag&gt;");
 	}

@@ -5,6 +5,7 @@ import java.io.Closeable;
 import java.net.URI;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -355,7 +356,7 @@ public final class ValidationUtils {
 			return Optional.empty();
 		}
 
-		var lower = value.toLowerCase();
+		var lower = value.toLowerCase(Locale.ROOT);
 
 		try {
 

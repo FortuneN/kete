@@ -1,5 +1,7 @@
 package io.github.fortunen.kete.destinations.amqp1;
 
+import java.util.Locale;
+
 import org.apache.qpid.jms.JmsConnectionFactory;
 
 import io.github.fortunen.kete.DestinationConfig;
@@ -73,7 +75,7 @@ public class Amqp1DestinationConfig extends DestinationConfig {
 
 		// transportType
 
-		transportType = configuration.getString(TRANSPORT_TYPE, "amqp").trim().toLowerCase();
+		transportType = configuration.getString(TRANSPORT_TYPE, "amqp").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(transportType.equals("amqp") || transportType.equals("amqp-web-sockets"), TRANSPORT_TYPE + " must be 'amqp' or 'amqp-web-sockets'");
 
@@ -91,7 +93,7 @@ public class Amqp1DestinationConfig extends DestinationConfig {
 
 		// destinationType
 
-		destinationType = configuration.getString(DESTINATION_TYPE, "queue").trim().toLowerCase();
+		destinationType = configuration.getString(DESTINATION_TYPE, "queue").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(destinationType.equals("queue") || destinationType.equals("topic"), DESTINATION_TYPE + " must be 'queue' or 'topic'");
 
@@ -132,7 +134,7 @@ public class Amqp1DestinationConfig extends DestinationConfig {
 
 		// deliveryMode
 
-		deliveryModeString = configuration.getString(DELIVERY_MODE, "persistent").trim().toLowerCase();
+		deliveryModeString = configuration.getString(DELIVERY_MODE, "persistent").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(deliveryModeString.equals("persistent") || deliveryModeString.equals("non-persistent"), DELIVERY_MODE + " must be 'persistent' or 'non-persistent'");
 

@@ -39,4 +39,20 @@ class resourceTypeLowerCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, "IDENTITY_PROVIDER", null, null, null);
+
+		// act
+
+		var result = message.resourceTypeLowerCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("identity_provider");
+	}
 }

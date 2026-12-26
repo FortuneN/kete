@@ -71,4 +71,20 @@ class kindUpperCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, null, null, null, "admin_event", null, null);
+
+		// act
+
+		var result = message.kindUpperCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("ADMIN_EVENT");
+	}
 }

@@ -1242,4 +1242,23 @@ public class initializeTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("http-method must be a valid HTTP method (POST, GET, PUT, DELETE, PATCH, HEAD, OPTIONS)");
 	}
+
+	@Test
+	public void shouldIgnoreTheCaseOfTheHttpMethod() {
+
+		// arrange
+
+		var map = minimalConfig();
+		map.put("http-method", "options");
+		var config = new GcpCloudTasksDestinationConfig();
+		config.setConfiguration(new MapConfiguration(map));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getHttpMethod()).isEqualTo("OPTIONS");
+	}
 }

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -17,6 +19,8 @@ import org.keycloak.events.admin.OperationType;
 import org.keycloak.events.admin.ResourceType;
 
 import io.github.fortunen.kete.serializers.MultipartFormSerializer;
+import io.github.fortunen.kete.testutils.HostileTextUtils;
+import io.github.fortunen.kete.testutils.ThreadUtils;
 
 public class serializeTests {
 
@@ -342,5 +346,96 @@ public class serializeTests {
 			+ "Content-Disposition: form-data; name=\"" + name + "\"" + CRLF
 			+ CRLF
 			+ value + CRLF;
+	}
+
+	@Test
+	public void shouldKeepHostileText() {
+
+		// arrange
+
+		var serializer = createSerializer("bracket");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text)).toList());
+	}
+
+	@Test
+	public void shouldKeepHostileTextInAdminEvent() {
+
+		// arrange
+
+		var serializer = createSerializer("bracket");
+		var texts = HostileTextUtils.createTexts();
+
+		// act
+
+		var results = texts.stream().map(text -> readAdminTexts(serializer.serialize(HostileTextUtils.createAdminEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.stream().map(text -> List.of(text, text, text)).toList());
+	}
+
+	@Test
+	public void shouldReplaceHalfCharactersWithQuestionMarks() {
+
+		// arrange
+
+		var serializer = createSerializer("bracket");
+		var texts = HostileTextUtils.createBrokenTexts();
+
+		// act
+
+		var results = texts.keySet().stream().map(text -> readTexts(serializer.serialize(HostileTextUtils.createEvent(text)))).toList();
+
+		// assert
+
+		assertThat(results).isEqualTo(texts.values().stream().map(text -> List.of(text.replace('\uFFFD', '?'), text.replace('\uFFFD', '?'))).toList());
+	}
+
+	@Test
+	public void shouldSerializeTheSameOnManyThreads() {
+
+		// arrange
+
+		var serializer = createSerializer("bracket");
+		var events = HostileTextUtils.createTexts().stream().map(HostileTextUtils::createEvent).toList();
+		var expected = events.stream().map(event -> serializer.serialize(event)).toList();
+
+		// act
+
+		var wrongAnswers = ThreadUtils.countWrongAnswers(index -> {
+			var position = index % events.size();
+			return Arrays.equals(serializer.serialize(events.get(position)), expected.get(position));
+		});
+
+		// assert
+
+		assertThat(wrongAnswers).isZero();
+	}
+
+	private String readField(byte[] bytes, String name) {
+
+		var text = new String(bytes, StandardCharsets.UTF_8);
+		var header = "Content-Disposition: form-data; name=\"" + name + "\"" + CRLF + CRLF;
+		var start = text.indexOf(header) + header.length();
+
+		return text.substring(start, text.indexOf(CRLF + "--" + BOUNDARY, start));
+	}
+
+	private List<String> readTexts(byte[] bytes) {
+
+		return List.of(readField(bytes, "error"), readField(bytes, "details[username]"));
+	}
+
+	private List<String> readAdminTexts(byte[] bytes) {
+
+		return List.of(readField(bytes, "resourcePath"), readField(bytes, "representation"), readField(bytes, "authDetails[userId]"));
 	}
 }

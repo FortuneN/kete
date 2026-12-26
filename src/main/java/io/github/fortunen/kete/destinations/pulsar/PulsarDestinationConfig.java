@@ -1,5 +1,6 @@
 package io.github.fortunen.kete.destinations.pulsar;
 
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.pulsar.client.api.AuthenticationFactory;
@@ -95,7 +96,7 @@ public class PulsarDestinationConfig extends DestinationConfig {
 
 		// compressionType
 
-		var compressionTypeStr = configuration.getString(COMPRESSION_TYPE, DEFAULT_COMPRESSION_TYPE).trim().toUpperCase();
+		var compressionTypeStr = configuration.getString(COMPRESSION_TYPE, DEFAULT_COMPRESSION_TYPE).trim().toUpperCase(Locale.ROOT);
 
 		try {
 			compressionType = CompressionType.valueOf(compressionTypeStr);

@@ -39,4 +39,20 @@ class eventTypeLowerCaseTests {
 
 		assertThat(result).isNull();
 	}
+
+	@Test
+	void shouldConvertTheLetterIInEveryLanguage() {
+
+		// arrange
+
+		var message = new EventMessage(null, null, null, "LOGIN", null, null, null, null, null);
+
+		// act
+
+		var result = message.eventTypeLowerCase();
+
+		// assert
+
+		assertThat(result).isEqualTo("login");
+	}
 }
