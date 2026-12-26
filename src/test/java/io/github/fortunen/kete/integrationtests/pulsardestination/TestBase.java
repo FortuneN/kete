@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.pulsar.client.api.Consumer;
@@ -78,7 +79,7 @@ public class TestBase {
 		// Then wait for the default namespace to be ready; require two consecutive
 		// successful probes since the admin plane can answer once while still settling
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
 			try {

@@ -19,6 +19,7 @@ public final class AzureUtils {
 
 	private AzureUtils() {}
 
+	public static final String RESPONSE_TIMEOUT_SECONDS = "response-timeout-seconds";
 	public static final String MANAGED_IDENTITY_CLIENT_ID = "managed-identity-client-id";
 
 	public static void configureAuthentication(String authenticationType, MapConfiguration configuration, String primaryAuthenticationType, Runnable onPrimaryAuth, Consumer<TokenCredential> onTokenCredential) {
@@ -49,8 +50,19 @@ public final class AzureUtils {
 		return new DefaultAzureCredentialBuilder().build();
 	}
 
+	// null when not configured: the Azure SDK then keeps its own limit (60 seconds)
+
+	public static Duration getResponseTimeout(MapConfiguration configuration) {
+
+		if (!configuration.containsKey(RESPONSE_TIMEOUT_SECONDS)) {
+			return null;
+		}
+
+		return Duration.ofSeconds(ValidationUtils.requirePositive(configuration.getInt(RESPONSE_TIMEOUT_SECONDS), RESPONSE_TIMEOUT_SECONDS + " must be positive"));
+	}
+
 	@SneakyThrows
-	public static HttpClient createHttpClient(TlsMaterial tls, Duration timeout) {
+	public static HttpClient createHttpClient(TlsMaterial tls, Duration timeout, Duration responseTimeout) {
 		if (tls.isEnabled()) {
 			
             var sslBuilder = SslContextBuilder.forClient();
@@ -66,11 +78,11 @@ public final class AzureUtils {
 			var sslContext = sslBuilder.build();
 			var reactorHttpClient = reactor.netty.http.client.HttpClient.create().secure(spec -> spec.sslContext(sslContext));
 			
-            return new NettyAsyncHttpClientBuilder(reactorHttpClient).connectTimeout(timeout).readTimeout(timeout).writeTimeout(timeout).build();
+            return new NettyAsyncHttpClientBuilder(reactorHttpClient).connectTimeout(timeout).readTimeout(timeout).writeTimeout(timeout).responseTimeout(responseTimeout).build();
 
 		} else {
 
-			return new NettyAsyncHttpClientBuilder().connectTimeout(timeout).readTimeout(timeout).writeTimeout(timeout).build();
+			return new NettyAsyncHttpClientBuilder().connectTimeout(timeout).readTimeout(timeout).writeTimeout(timeout).responseTimeout(responseTimeout).build();
 
 		}
 	}

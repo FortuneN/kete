@@ -58,7 +58,7 @@ public class findMessageTests {
 		// assert
 
 		assertThat(thrown)
-				.isInstanceOf(IllegalStateException.class)
-				.hasMessageContaining("NonExistent");
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("Message not found in descriptors: NonExistent");
 	}
 }

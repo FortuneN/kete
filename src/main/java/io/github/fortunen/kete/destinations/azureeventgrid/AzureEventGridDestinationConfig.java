@@ -106,7 +106,7 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		// Azure HTTP client (with optional TLS)
 
-		httpClient = AzureUtils.createHttpClient(tls, timeout);
+		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
 
 		// Event Grid client builder (destination calls .buildEventGridEventPublisherClient())
 

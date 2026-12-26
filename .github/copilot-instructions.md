@@ -103,7 +103,8 @@ These tests work by:
 
 - `sendTests.java` — tests `send()` → `doSend()` (message building, headers, template substitution, payload encoding)
 - `closeTests.java` — tests `close()` (verifies client cleanup on mocks)
-- `isHealthyTests.java` — tests `isHealthy()`, for destinations with a connection-state probe
+- `isHealthyTests.java` — tests `isHealthy()`
+- `initializeTests.java` — tests `initialize()` up to the point where it would connect
 
 **NEVER** in these tests: start a container, open a socket, make an HTTP call, connect to a broker, or perform any operation that requires a running external process.
 
@@ -120,7 +121,7 @@ These tests work by:
 
 - **E2E tests**: Exactly **1 test** per destination
 
-- **No other integration test files**: No `initializeTests`, `closeTests`, or extra send tests. Only `TestBase.java` + `sendTests.java`, plus `isHealthyTests.java` (broker-outage resilience) for destinations that expose a connection-state probe.
+- **No other integration test files**: No `closeTests` or extra send tests, and `initializeTests` only where [Integration Tests](../docs/developer-guide/integration-tests.md) lists it. Otherwise only `TestBase.java` + `sendTests.java`, plus `isHealthyTests.java` (broker-outage resilience) for destinations that expose a connection-state probe.
 
 - **Real emulator over mocks**: If a real emulator or official emulator image exists for a destination (e.g., Azurite for Azure Storage Queue, `google/cloud-sdk:emulators` for GCP Pub/Sub), integration and E2E tests MUST use it. MockWebServer is only acceptable when the destination has no emulator concept (e.g., HTTP webhooks where MockWebServer IS the target server, not a stand-in). Testing against mocks validates your assumptions; testing against real emulators validates reality.
 

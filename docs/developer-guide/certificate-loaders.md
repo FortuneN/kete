@@ -42,6 +42,9 @@ kete.routes.<NAME>.destination.tls.trust-store.password=<password>
 
 
 
+- The loaders run even when `tls.enabled=false`, so a wrong path stops the route in that case too.
+- The CA certificates of the JVM stay trusted; a trust store adds to them.
+
 ## Loader Kinds
 
 ### PKCS12 File Path Loader (`pkcs12-file-path`)
@@ -405,7 +408,7 @@ kete.routes.mixed.destination.tls.key-store.password=clientpass
 
 # CA from PEM Base64 (injected from secret)
 kete.routes.mixed.destination.tls.trust-store.loader.kind=pem-file-base64
-kete.routes.mixed.destination.tls.trust-store.loader.base64=${CA_CERT_BASE64}
+kete.routes.mixed.destination.tls.trust-store.loader.base64=${env:CA_CERT_BASE64}
 ```
 
 
@@ -472,8 +475,12 @@ openssl x509 -outform DER -in cert.pem -out cert.der
 | `path is required` | Missing `path` property | Add `loader.path=/path/to/cert` |
 | `base64 is required` | Missing `base64` property | Add `loader.base64=...` |
 | `text is required` | Missing `text` property | Add `loader.text=-----BEGIN...` |
-| `Password verification failed` | Wrong keystore password | Verify `key-store.password` value |
-| `Certificate parsing error` | Wrong loader kind for format | Match loader kind to certificate format |
+| `NoSuchFileException` | The file is not in the container | [Mount it or build it into the image](../user-guide/certificate-loaders/overview.md#where-the-files-come-from) |
+| `Private key must be accompanied by certificate chain` | PKCS#12 key store without a password | Set `key-store.password` |
+| `password can't be null` | JKS store without a password | Set the `password` of the store |
+| `Invalid keystore format` | The file is not a JKS or PKCS#12 store, for example PEM with `jks-file-path` | Match loader kind to certificate format |
+| `MalformedInputException` | Binary DER file with `pem-file-path` | Use `der-file-path` |
+| `unable to find valid certification path to requested target` | The CA of the server is not in the trust store. KETE does not report a store it could read but found nothing usable in: a PKCS#12 trust store without its password, or a PEM loader with content that is not PEM | Check the password and the content |
 
 ### Debugging
 
@@ -491,4 +498,4 @@ Certificate loaders are ordinary KETE components:
 
 1. Extend `io.github.fortunen.kete.CertificateLoader`. It exposes the loader's own configuration subset as the `configuration` field (`MapConfiguration`) and declares two abstract methods: `initialize()` (read and validate your properties) and `loadKeyStore(KeyStore keyStore, char[] passwordChars)` (populate the store). The same `loadKeyStore` is used for both key stores and trust stores — there is no separate trust-store method.
 2. Annotate the class with `@Component(name = "<kind>")`. The default scope is `transient`, so every `IocUtils.get(...)` call returns a fresh instance. The class must have a public no-args constructor; components are discovered by classpath scanning of the `io.github.fortunen.kete` package.
-3. Users select the loader with `tls.key-store.loader.kind=<kind>` / `tls.trust-store.loader.kind=<kind>`; every other property under `tls.<store>.loader.*` is passed to your loader as its `configuration`. `CertificateUtils.createCertificateLoader` resolves the component by kind, injects the configuration subset and calls `initialize()` before `TlsMaterial` invokes `loadKeyStore`.
+3. Users select the loader with `tls.key-store.loader.kind=<kind>` / `tls.trust-store.loader.kind=<kind>`; every other property under `tls.<store>.loader.*` is passed to your loader as its `configuration`. `CertificateUtils.createCertificateLoader` resolves the component by kind, injects the configuration subset and calls `initialize()` before `TlsMaterial` invokes `loadKeyStore`. One route can create and call a loader several times, so it must give the same result each time.

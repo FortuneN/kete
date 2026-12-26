@@ -75,7 +75,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-path");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'access-key'");
 	}
 
 	@Test
@@ -95,7 +97,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-text");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-text' cannot be set when authentication-type is 'access-key'");
 	}
 
 	@Test
@@ -115,7 +119,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-base64");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-base64' cannot be set when authentication-type is 'access-key'");
 	}
 
 	// =========================================================================
@@ -137,7 +143,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("must both be set or both be omitted");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
 	}
 
 	@Test
@@ -155,7 +163,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("must both be set or both be omitted");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' and 'secret-access-key' must both be set or both be omitted");
 	}
 
 	// =========================================================================
@@ -198,7 +208,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'environment-variables'");
 	}
 
 	@Test
@@ -216,7 +228,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("secret-access-key");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'secret-access-key' cannot be set when authentication-type is 'environment-variables'");
 	}
 
 	@Test
@@ -234,7 +248,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-path");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'environment-variables'");
 	}
 
 	// =========================================================================
@@ -273,7 +289,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'instance-metadata'");
 	}
 
 	// =========================================================================
@@ -298,7 +316,7 @@ public class validateAuthenticationTypeCrossContaminationTests {
 	}
 
 	@Test
-	public void shouldPassForContainerCredentialsWithCredentialsFileText() {
+	public void shouldThrowForContainerCredentialsWithCredentialsFileText() {
 
 		// arrange
 
@@ -312,7 +330,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-text");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-text' cannot be set when authentication-type is 'container-credentials'");
 	}
 
 	// =========================================================================
@@ -351,7 +371,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'default-credentials-chain'");
 	}
 
 	// =========================================================================
@@ -390,7 +412,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-path");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'web-identity-token'");
 	}
 
 	// =========================================================================
@@ -431,7 +455,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'credentials-file-path'");
 	}
 
 	@Test
@@ -450,7 +476,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-text");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-text' cannot be set when authentication-type is 'credentials-file-path'");
 	}
 
 	@Test
@@ -469,7 +497,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-base64");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-base64' cannot be set when authentication-type is 'credentials-file-path'");
 	}
 
 	// =========================================================================
@@ -510,7 +540,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' cannot be set when authentication-type is 'credentials-file-text'");
 	}
 
 	@Test
@@ -529,7 +561,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-path");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' cannot be set when authentication-type is 'credentials-file-text'");
 	}
 
 	// =========================================================================
@@ -570,7 +604,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("secret-access-key");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'secret-access-key' cannot be set when authentication-type is 'credentials-file-base64'");
 	}
 
 	@Test
@@ -589,7 +625,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-text");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-text' cannot be set when authentication-type is 'credentials-file-base64'");
 	}
 
 	// =========================================================================
@@ -610,7 +648,9 @@ public class validateAuthenticationTypeCrossContaminationTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown authentication-type");
+		assertThat(thrown)
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Unknown authentication-type: 'unknown-type'");
 	}
 
 	// =========================================================================

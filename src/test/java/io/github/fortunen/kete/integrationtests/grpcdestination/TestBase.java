@@ -26,9 +26,13 @@ import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
 import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import io.grpc.Server;
+import io.grpc.ServerCall;
+import io.grpc.ServerCallHandler;
+import io.grpc.ServerInterceptor;
 import io.grpc.ServerServiceDefinition;
 import io.grpc.netty.shaded.io.grpc.netty.NettyServerBuilder;
 import io.grpc.stub.ServerCalls;
+import io.grpc.stub.StreamObserver;
 
 public class TestBase {
 
@@ -100,7 +104,7 @@ public class TestBase {
 			.build();
 
 		var handler = ServerCalls.asyncUnaryCall(
-			(byte[] request, io.grpc.stub.StreamObserver<byte[]> responseObserver) -> {
+			(byte[] request, StreamObserver<byte[]> responseObserver) -> {
 				receivedPayloads.add(request);
 				responseObserver.onNext(new byte[0]);
 				responseObserver.onCompleted();
@@ -113,12 +117,12 @@ public class TestBase {
 
 		grpcServer = NettyServerBuilder.forPort(0)
 			.addService(serviceDefinition)
-			.intercept(new io.grpc.ServerInterceptor() {
+			.intercept(new ServerInterceptor() {
 				@Override
-				public <ReqT, RespT> io.grpc.ServerCall.Listener<ReqT> interceptCall(
-						io.grpc.ServerCall<ReqT, RespT> call,
+				public <ReqT, RespT> ServerCall.Listener<ReqT> interceptCall(
+						ServerCall<ReqT, RespT> call,
 						Metadata headers,
-						io.grpc.ServerCallHandler<ReqT, RespT> next) {
+						ServerCallHandler<ReqT, RespT> next) {
 					receivedMetadata.add(headers);
 					return next.startCall(call, headers);
 				}

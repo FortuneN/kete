@@ -92,7 +92,7 @@ Stream Keycloak events to WebSocket servers.
 - ✅ TLS/SSL support with mutual TLS (mTLS)
 - ✅ OAuth 2.0 Client Credentials (bearer token sent as an `Authorization` handshake header)
 - ✅ Custom headers for authentication (sent during the WebSocket handshake)
-- ✅ Dead connections are detected by the pool health check and replaced (not for templated URLs, which connect per event)
+- ✅ Dead connections are detected by the pool health check and replaced (not for templated URLs: there KETE keeps one connection per URL and notices a dead one only when a send fails)
 - ✅ Configurable connection timeout
 - ✅ Ping/pong heartbeat for connection health detection
 
@@ -119,7 +119,7 @@ kete.routes.ws.destination.url=ws://websocket-server.example.com:8080/events/${r
 kete.routes.ws.destination.url=ws://websocket-server.example.com/${kindLowerCase}/${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 When using `destination.url`:
 
@@ -128,7 +128,7 @@ When using `destination.url`:
 - The **host**, **port**, and **path** are extracted from the URL
 - The **path and query string** can include template variables for dynamic routing
 
-If both `url` and individual properties are specified, `url` takes precedence.
+If both `url` and individual properties are specified, `url` takes precedence. The exception is `tls.enabled`: together with a `ws://` URL, `tls.enabled=true` makes the connection fail, so use `wss://`.
 
 ### Alternative: Individual Properties
 
@@ -183,7 +183,7 @@ Use an external OAuth 2.0 authorization server:
 
 #### Internal Mode
 
-Use the current Keycloak instance as the OAuth server. This mode **automatically registers a service account client** in Keycloak during initialization - the simplest setup possible:
+Use the current Keycloak instance as the OAuth server. This mode **automatically registers a service account client** in Keycloak during initialization:
 
 | Property | Required | Default | Description |
 |----------|----------|---------|-------------|
@@ -196,10 +196,11 @@ Use the current Keycloak instance as the OAuth server. This mode **automatically
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
+The token requests create events of their own, see [Token From the Same Keycloak](http.md#token-from-the-same-keycloak).
+
 **Internal Mode Example:**
 
 ```bash
-# Simplest OAuth setup - just 3 properties!
 kete.routes.ws.destination.oauth.enabled=true
 kete.routes.ws.destination.oauth.mode=internal
 kete.routes.ws.destination.oauth.realm=master

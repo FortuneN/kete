@@ -30,7 +30,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's /messages endpoint to verify the hub invocation was received
+		// assert - query the server's /messages endpoint to verify the hub invocation was received
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedMessages().isEmpty());
 
@@ -65,7 +65,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's plain HTTP endpoint to verify
+		// assert - query the server's plain HTTP endpoint to verify
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedMessages().isEmpty());
 
@@ -100,7 +100,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — query the server's plain HTTP endpoint to verify
+		// assert - query the server's plain HTTP endpoint to verify
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).ignoreExceptions().until(() -> !getReceivedMessages().isEmpty());
 

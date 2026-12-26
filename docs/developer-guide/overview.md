@@ -10,6 +10,8 @@ Technical documentation for developers who want to understand KETE internals, ex
 Keycloak Event → Serializer → Route → Matcher → Destination
                      ↓                    ↓           ↓
                   Format               Filter?      Send
+
+An event is serialized once per serializer, before the matchers of the routes decide.
 ```
 
 **Core components:**
@@ -93,7 +95,7 @@ See [Architecture → Destination Pooling](architecture.md#4-destination-pooling
 
 ### Transaction Safety
 
-Events are only published **after Keycloak transactions commit**. Rolled-back transactions discard events, ensuring external systems stay consistent with Keycloak's database.
+Events are only published **after Keycloak transactions commit**. Rolled-back transactions discard their events, so other systems do not hear of changes that never happened. Error events are sent in any case.
 
 See [Transaction Support](transaction-support.md) for details.
 

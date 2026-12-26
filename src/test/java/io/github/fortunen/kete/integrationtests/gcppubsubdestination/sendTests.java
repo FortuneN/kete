@@ -29,7 +29,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — pull from the subscription to verify the message was published
+		// assert - pull from the subscription to verify the message was published
 
 		var messages = pullMessages();
 		assertThat(messages).hasSize(1);
@@ -62,7 +62,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — pull from the subscription (via plain HTTP to emulator) to verify
+		// assert - pull from the subscription (via plain HTTP to emulator) to verify
 
 		var messages = pullMessages();
 		assertThat(messages).hasSize(1);
@@ -95,7 +95,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — pull from the subscription (via plain HTTP to emulator) to verify
+		// assert - pull from the subscription (via plain HTTP to emulator) to verify
 
 		var messages = pullMessages();
 		assertThat(messages).hasSize(1);

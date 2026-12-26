@@ -537,7 +537,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("port");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	@Test
@@ -556,7 +558,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("port");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	@Test
@@ -575,7 +579,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("port");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("port must be between 1 and 65535");
 	}
 
 	// =========================================================================
@@ -598,7 +604,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("timeout-seconds");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("timeout-seconds must be positive");
 	}
 
 	@Test
@@ -617,7 +625,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("timeout-seconds");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("timeout-seconds must be positive");
 	}
 
 	// =========================================================================
@@ -721,7 +731,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("unknown content-transfer-encoding");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("unknown content-transfer-encoding: unknown-encoding");
 	}
 
 	@Test
@@ -784,7 +796,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("unknown content-encoding");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("unknown content-encoding: unknown-compression");
 	}
 
 	@Test

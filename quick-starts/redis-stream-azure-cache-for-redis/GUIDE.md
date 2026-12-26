@@ -2,6 +2,8 @@
 
 This quick start demonstrates forwarding Keycloak events to **Azure Cache for Redis** using Redis Stream for persistent, ordered message storage.
 
+> **Note**: Microsoft retires Azure Cache for Redis on September 30, 2028, and new customers have not been able to create one since April 1, 2026. The successor is [Azure Managed Redis](https://learn.microsoft.com/en-us/azure/redis/overview). This guide is for existing customers.
+
 ## Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose
@@ -17,15 +19,13 @@ This quick start demonstrates forwarding Keycloak events to **Azure Cache for Re
 az group create --name keycloak-events-rg --location eastus
 
 # Create an Azure Cache for Redis (Basic C0 for testing)
-# Redis 6.0+ supports Streams
 az redis create \
   --name <your-cache-name> \
   --resource-group keycloak-events-rg \
   --location eastus \
   --sku Basic \
   --vm-size c0 \
-  --redis-version 6 \
-  --enable-non-ssl-port false
+  --redis-version 6
 ```
 
 > **Note**: Production workloads should use Standard or Premium tiers.
@@ -123,7 +123,7 @@ XACK keycloak-events mygroup <message-id>
 
 | Feature | Description |
 |---------|-------------|
-| **Persistence** | Messages are stored until explicitly deleted |
+| **Persistence** | Messages are stored until they are deleted or trimmed; this quick start keeps about 10,000 (`max-len`) |
 | **Ordering** | Messages are strictly ordered by ID |
 | **Consumer Groups** | Load balancing across multiple consumers |
 | **Acknowledgment** | At-least-once delivery semantics |
@@ -136,7 +136,7 @@ XACK keycloak-events mygroup <message-id>
 | Connection refused | Ensure TLS is enabled (port 6380) |
 | Authentication failed | Verify the access key is correct |
 | Firewall blocked | Add your IP or enable Azure services access |
-| Streams not supported | Ensure Redis version is 6.0 or higher |
+| Streams not supported | Ensure Redis version is 5.0 or higher |
 
 ## Additional Configuration
 
@@ -144,7 +144,6 @@ For production, consider:
 
 - **Premium tier**: For clustering, geo-replication, and data persistence
 - **Private endpoints**: For network isolation
-- **Managed Identity**: For password-less authentication (requires Premium tier)
 
 ## Cleanup
 

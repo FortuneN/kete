@@ -97,18 +97,15 @@ public class parsePemPrivateKeyTests {
 
 		assertThatThrownBy(() -> CertificateUtils.parsePemPrivateKey(malformedPem))
 			.as("Should throw for malformed private key with invalid base64")
-			.isInstanceOf(RuntimeException.class);
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageStartingWith("Malformed PEM content: ");
 	}
 
 	@Test
-	public void shouldThrowForEncryptedPrivateKey() {
+	public void shouldThrowForDamagedEncryptedPrivateKey() {
 
 		// arrange
 
-		// Encrypted private key PEM header - BouncyCastle will either:
-		// 1. Recognize it as PKCS8EncryptedPrivateKeyInfo and we throw IllegalStateException
-		// 2. Fail to parse corrupted structure and throw PEMException
-		// Either way, it must not silently return null or succeed
 		var encryptedPem = """
 			-----BEGIN ENCRYPTED PRIVATE KEY-----
 			MIICojAcBgoqhkiG9w0BDAEDMA4ECHl5dl+p10BKAQIDAV0EggKAHZYvP3pT+GWf
@@ -131,8 +128,9 @@ public class parsePemPrivateKeyTests {
 		// act & assert
 
 		assertThatThrownBy(() -> CertificateUtils.parsePemPrivateKey(encryptedPem))
-			.as("Should throw for encrypted private key")
-			.isInstanceOf(Exception.class);
+			.as("Should throw for an encrypted private key that cannot be read")
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageStartingWith("Malformed PEM content: ");
 	}
 
 	@Test

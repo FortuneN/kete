@@ -71,7 +71,7 @@ Events are wrapped in Keycloak's `EventListenerTransaction`:
 - On commit: Consumer/BiConsumer callbacks are invoked
 - On rollback: Events are discarded
 
-This ensures events are only processed for **successful operations**.
+This keeps the events of rolled-back operations away from the destinations. Error events such as `LOGIN_ERROR` are written by Keycloak in a transaction of their own and are therefore sent as well, see [Transaction Support](transaction-support.md).
 
 ### Route Matching Algorithm
 
@@ -92,7 +92,7 @@ Serialization therefore happens before matching — every event in a routed real
 |-------|-------------|-------------|
 | Event Reception | Keycloak transaction thread | Event received from Keycloak |
 | Transaction Commit | Same thread | Triggers event processing |
-| Event Processing | Thread per route (virtual from Java 24) | Parallel destination delivery |
+| Event Processing | Thread per event and serializer, then thread per event and route (virtual from Java 24) | Serialization, then parallel destination delivery |
 | Destination Pooling | Apache Commons Pool2 | Thread-safe client reuse |
 
 ### Executor Threads
@@ -159,7 +159,7 @@ kete.routes.myroute.destination.pool.max-total=20   # Default: 20
 | `pool.lifo` | true | Reuse the most recently returned instance |
 | `pool.fairness` | false | No FIFO fairness for waiting borrowers |
 | `pool.test-on-create` | true | Validate newly created instances |
-| `pool.test-on-borrow` | true | Cull unhealthy instances at borrow (cheap `isHealthy()` state check) |
+| `pool.test-on-borrow` | true | Cull unhealthy instances at borrow (cheap `isHealthy()` state check; destinations without a lasting connection, such as HTTP and the cloud SDKs, always answer `true`) |
 | `pool.test-on-return` | true | Cull instances whose connection died during send |
 | `pool.test-while-idle` | true | Evictor validates idle instances |
 | `pool.num-tests-per-eviction-run` | 3 | Instances checked per evictor run |
@@ -172,6 +172,7 @@ kete.routes.myroute.destination.pool.max-total=20   # Default: 20
 - `pool.max-idle` must be > 0
 - `pool.max-total` must be > 0
 - `pool.max-total` must be >= `pool.min-idle`
+- `pool.max-wait-seconds` must be >= -1
 
 #### Pooled Objects by Destination
 
@@ -232,7 +233,7 @@ try {
 
 - Destination unreachable: logged at `WARN`; the route is kept and retried in the background after 30 seconds, then at doubling intervals up to 5 minutes
 - Invalid destination settings: logged at `WARN`; the route is dropped and the others start
-- Unknown serializer, matcher or destination kind, or an invalid match mode, pattern or retry value: Keycloak does not start
+- Missing or unknown destination kind, unknown serializer or matcher kind, an unusable template, or an invalid match mode, pattern, `enabled` or retry value: Keycloak does not start (full list under [Delivery Semantics](../user-guide/routes.md#delivery-semantics))
 
 ### Message Delivery Errors
 
@@ -264,7 +265,7 @@ try {
 ### Shutdown Order
 
 1. `close()` - Called on Keycloak shutdown
-2. Event executor shutdown
+2. Event executor shutdown: waits up to 30 seconds for deliveries under way, then cancels them and waits up to 30 seconds more. Events that have not been delivered by then are lost
 3. All destinations closed (connections released)
 
 

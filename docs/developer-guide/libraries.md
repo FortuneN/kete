@@ -222,4 +222,19 @@ To check for available updates:
 mvn versions:display-dependency-updates
 ```
 
+The command also lists versions that KETE must not move to yet. `.github/dependabot.yml` leaves them out and gives the reason next to each entry:
+
+| Library | Stays | Reason |
+|---------|-------|--------|
+| Keycloak | 25.0.x | Compile target, the oldest supported version |
+| Netty (`netty-bom`) | on its line | A new line changes defaults and has to move together with Reactor Netty and the Azure SDK |
+| Reactor (`reactor-bom`) | below 2026.0 | Brings a Reactor Netty that the Azure SDK is not built for |
+| Lettuce | below 6.9.0 | Later versions refuse the first commands to a Redis Cluster node, which loses events |
+| Pulsar client | 4.0.x | Long-term support line; Pulsar 5 does not work in the relocated jar |
+| `azure-storage-queue`, `azure-storage-common` | below 12.31.0 and 12.35.0 | Later versions use a service version that the Azurite emulator refuses. Pinned in `pom.xml` ahead of the Azure BOM |
+| Kafka client | below 4.4.0 | Cannot send to the Azure Event Hubs emulator |
+| Java-WebSocket | below 1.6.1 | Refuses header values with a line break and closes the connection on messages over 16 MiB |
+| OkHttp | 4.x | SignalR and Socket.IO need version 4 |
+| Testcontainers, `testcontainers-keycloak` | 1.x, 3.x | The next major versions rename modules and packages; they need one planned migration |
+
 

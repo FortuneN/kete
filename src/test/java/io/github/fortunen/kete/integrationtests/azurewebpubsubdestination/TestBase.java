@@ -11,7 +11,11 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.destinations.azurewebpubsub.AzureWebPubSubDestination;
 import io.github.fortunen.kete.destinations.azurewebpubsub.AzureWebPubSubDestinationConfig;
+import okhttp3.mockwebserver.Dispatcher;
+import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
+import okhttp3.mockwebserver.SocketPolicy;
 
 public class TestBase {
 
@@ -66,6 +70,18 @@ public class TestBase {
 			try { mockServer.shutdown(); } catch (Exception e) { /* ignore */ }
 			mockServer = null;
 		}
+	}
+
+	// answers the start-up check and then goes silent: every event is accepted and never answered
+
+	protected void answerOnlyTheStartUpCheck() {
+
+		mockServer.setDispatcher(new Dispatcher() {
+			@Override
+			public MockResponse dispatch(RecordedRequest request) {
+				return "GET".equals(request.getMethod()) ? new MockResponse() : new MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE);
+			}
+		});
 	}
 
 	protected String getConnectionString() {

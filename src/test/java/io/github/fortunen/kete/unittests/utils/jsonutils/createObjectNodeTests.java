@@ -8,18 +8,6 @@ import org.junit.jupiter.api.Test;
 public class createObjectNodeTests {
 
 	@Test
-	public void shouldReturnNonNullObjectNode() {
-
-		// act
-
-		var result = JsonUtils.createObjectNode();
-
-		// assert
-
-		assertThat(result).isNotNull();
-	}
-
-	@Test
 	public void shouldReturnEmptyObjectNode() {
 
 		// act

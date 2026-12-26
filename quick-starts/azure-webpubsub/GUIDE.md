@@ -77,8 +77,8 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Connect a WebSocket client to your hub to receive messages:
+3. Connect a WebSocket client to your hub as shown below, and leave it running. Web PubSub does not keep messages for a client that connects later
+4. Perform actions (create users, login, etc.)
 
 ```bash
 # Using the Azure CLI Web PubSub extension (install: az extension add --name webpubsub)

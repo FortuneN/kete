@@ -57,7 +57,7 @@ flowchart TD
         E --> F["Parse configuration"]
         F --> G["Initialize routes"]
         G --> H["Initialize destinations"]
-        H --> I["Register event listener on realms"]
+        H --> H2["Register event listener on realms"]
     end
     
     subgraph Runtime
@@ -68,7 +68,7 @@ flowchart TD
     
     subgraph Shutdown
         M["Keycloak stops"] --> N["ProviderFactory.close()"]
-        N --> O["Shutdown executor (wait for in-flight deliveries)"]
+        N --> O["Shutdown executor (wait up to 30 s for in-flight deliveries)"]
         O --> P["Close all routes and destinations"]
     end
     
@@ -128,7 +128,7 @@ Pool sizes are configurable per route:
 
 | Decision | Rationale |
 |----------|-----------|
-| **Transaction-aware** | Events only published after Keycloak transaction commits |
+| **Transaction-aware** | Events only published after the Keycloak transaction commits; error events are written in a transaction of their own |
 | **Virtual threads (Java 24+)** | Parallel destination delivery without blocking; platform threads below Java 24, where a virtual thread blocked inside `synchronized` pins its carrier |
 | **Destination pooling** | Predictable resource usage, virtual thread compatibility |
 | **Matcher caching** | O(1) lookup after first match per event type |

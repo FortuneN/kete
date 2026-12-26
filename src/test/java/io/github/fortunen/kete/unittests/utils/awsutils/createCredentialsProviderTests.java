@@ -27,6 +27,7 @@ import software.amazon.awssdk.auth.credentials.EnvironmentVariableCredentialsPro
 import software.amazon.awssdk.auth.credentials.InstanceProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.auth.credentials.WebIdentityTokenFileCredentialsProvider;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
 
 public class createCredentialsProviderTests {
@@ -113,7 +114,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("access-key-id");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'access-key-id' is required when authentication-type is 'access-key'");
 	}
 
 	@Test
@@ -131,7 +134,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("secret-access-key");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'secret-access-key' is required when authentication-type is 'access-key'");
 	}
 
 	// =========================================================================
@@ -248,7 +253,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-path");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-path' is required when authentication-type is 'credentials-file-path'");
 	}
 
 	// =========================================================================
@@ -291,7 +298,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-text");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-text' is required when authentication-type is 'credentials-file-text'");
 	}
 
 	// =========================================================================
@@ -336,7 +345,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials-file-base64");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("'credentials-file-base64' is required when authentication-type is 'credentials-file-base64'");
 	}
 
 	// =========================================================================
@@ -357,7 +368,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("AWS_CONTAINER_CREDENTIALS_RELATIVE_URI");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("authentication-type 'container-credentials' requires the AWS_CONTAINER_CREDENTIALS_RELATIVE_URI or AWS_CONTAINER_CREDENTIALS_FULL_URI environment variable (set automatically by the ECS/EKS agent)");
 	}
 
 	@Test
@@ -420,21 +433,35 @@ public class createCredentialsProviderTests {
 	// =========================================================================
 
 	@Test
-	public void shouldThrowWhenWebIdentityTokenMissingStsClient() {
+	public void shouldReturnWebIdentityTokenProvider() {
 
 		// arrange
 
-		var map = new HashMap<String, Object>();
-		var config = new MapConfiguration(map);
+		var config = new MapConfiguration(new HashMap<>());
 
-		// act — StsWebIdentityTokenFileCredentialsProvider requires an STS client
-		//        which is auto-configured from AWS_WEB_IDENTITY_TOKEN_FILE + AWS_ROLE_ARN env vars
+		// act
 
-		var thrown = catchThrowable(() -> AwsUtils.createCredentialsProvider("web-identity-token", config));
+		var result = AwsUtils.createCredentialsProvider("web-identity-token", config);
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(NullPointerException.class).hasMessageContaining("STS client must not be null");
+		assertThat(result).isInstanceOf(WebIdentityTokenFileCredentialsProvider.class);
+	}
+
+	@Test
+	public void shouldNameTheMissingVariableWhenThereIsNoWebIdentityToken() {
+
+		// arrange
+
+		var provider = AwsUtils.createCredentialsProvider("web-identity-token", new MapConfiguration(new HashMap<>()));
+
+		// act
+
+		var thrown = catchThrowable(() -> provider.resolveCredentials());
+
+		// assert
+
+		assertThat(thrown).hasMessageContaining("AWS_WEB_IDENTITY_TOKEN_FILE");
 	}
 
 	// =========================================================================
@@ -455,7 +482,9 @@ public class createCredentialsProviderTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Unknown authentication-type").hasMessageContaining("oauth2");
+		assertThat(thrown)
+			.isInstanceOf(IllegalArgumentException.class)
+			.hasMessage("Unknown authentication-type: 'oauth2'. Valid values: access-key, environment-variables, instance-metadata, container-credentials, credentials-file-path, credentials-file-text, credentials-file-base64, default-credentials-chain, web-identity-token");
 	}
 
 	@Test

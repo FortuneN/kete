@@ -9,7 +9,6 @@ import java.util.HashMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-import org.apache.pulsar.client.api.Consumer;
 import org.apache.pulsar.client.api.PulsarClient;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -59,13 +58,13 @@ class PulsarDestinationE2ETests extends EndToEndTestBase {
 
 		// Set up Pulsar subscriber
 		var pulsarUrl = "pulsar://127.0.0.1:" + pulsarServer.getMappedPort(PULSAR_PORT);
-		PulsarClient client = PulsarClient.builder()
+		var client = PulsarClient.builder()
 			.serviceUrl(pulsarUrl)
 			.connectionTimeout(10, TimeUnit.SECONDS)
 			.operationTimeout(30, TimeUnit.SECONDS)
 			.build();
 
-		Consumer<byte[]> consumer = client.newConsumer()
+		var consumer = client.newConsumer()
 			.topic(PULSAR_TOPIC)
 			.subscriptionName("test-subscription")
 			.subscribe();
@@ -103,7 +102,6 @@ class PulsarDestinationE2ETests extends EndToEndTestBase {
 
 				var body = receivedMessages.poll(1, TimeUnit.SECONDS);
 
-				// JSON serializer assertions
 				assertThat(body).isNotEmpty();
 				assertThat(body).satisfiesAnyOf(
 					b -> assertThat(b).contains("\"type\""),

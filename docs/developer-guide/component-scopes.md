@@ -15,7 +15,7 @@ public class MyComponent {
 
 ### Attributes
 
-- **`name`**: Unique identifier for the component (kebab-case recommended)
+- **`name`**: Identifier for the component (lower case, kebab-case recommended). It must be unique among all components, not only among those of the same type
 - **`scope`**: Lifecycle management strategy
 
 ## Component Scopes
@@ -214,7 +214,7 @@ public class MetricsCollector {
 | Framework | Our TRANSIENT | Our SINGLETON | Our SCOPED |
 |-----------|---------------|---------------|------------|
 | .NET Core | `AddTransient` | `AddSingleton` | `AddScoped` |
-| Spring | `@Prototype` | `@Singleton` | `@RequestScope` |
+| Spring | `@Scope("prototype")` | `@Singleton` | `@RequestScope` |
 | Guice | Default (no scope) | `@Singleton` | `@RequestScoped` |
 | CDI | `@Dependent` | `@ApplicationScoped` | `@RequestScoped` |
 

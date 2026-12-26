@@ -13,6 +13,7 @@ import java.util.HashMap;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
+import io.nats.client.AuthenticationException;
 import io.nats.client.NKey;
 import io.nats.client.Nats;
 import io.nats.client.support.JsonSerializable;
@@ -115,7 +116,7 @@ public class credentialsFileTests extends TestBase {
 
 		// assert
 
-		assertThat(thrown).isNotNull();
+		assertThat(thrown).isInstanceOf(AuthenticationException.class).hasMessageContaining("Authorization Violation");
 	}
 
 	private static OperatorMode createOperatorMode() throws Exception {

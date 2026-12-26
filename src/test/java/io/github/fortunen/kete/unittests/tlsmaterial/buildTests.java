@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.security.UnrecoverableKeyException;
@@ -739,7 +740,7 @@ class buildTests {
 
 		assertThat(tls.getTrustStoreBytes()).isNotNull();
 		assertThat(tls.getTrustStoreBase64()).isNotNull();
-		assertThat(java.util.Base64.getEncoder().encodeToString(tls.getTrustStoreBytes()))
+		assertThat(Base64.getEncoder().encodeToString(tls.getTrustStoreBytes()))
 			.as("Trust store bytes and base64 should be consistent")
 			.isEqualTo(tls.getTrustStoreBase64());
 	}
@@ -757,7 +758,7 @@ class buildTests {
 
 		assertThat(tls.getKeyStoreBytes()).isNotNull();
 		assertThat(tls.getKeyStoreBase64()).isNotNull();
-		assertThat(java.util.Base64.getEncoder().encodeToString(tls.getKeyStoreBytes()))
+		assertThat(Base64.getEncoder().encodeToString(tls.getKeyStoreBytes()))
 			.as("Key store bytes and base64 should be consistent")
 			.isEqualTo(tls.getKeyStoreBase64());
 	}
@@ -815,7 +816,7 @@ class buildTests {
 			.isNotNull()
 			.isNotEmpty();
 
-		var pemString = new String(tls.getCaCertificatePemBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		var pemString = new String(tls.getCaCertificatePemBytes(), StandardCharsets.UTF_8);
 		assertThat(pemString).contains("BEGIN CERTIFICATE");
 	}
 
@@ -837,7 +838,7 @@ class buildTests {
 			.isNotNull()
 			.isNotEmpty();
 
-		var pemString = new String(tls.getServerCertificatePemBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		var pemString = new String(tls.getServerCertificatePemBytes(), StandardCharsets.UTF_8);
 		assertThat(pemString).contains("BEGIN CERTIFICATE");
 	}
 
@@ -859,7 +860,7 @@ class buildTests {
 			.isNotNull()
 			.isNotEmpty();
 
-		var pemString = new String(tls.getServerPrivateKeyPemBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		var pemString = new String(tls.getServerPrivateKeyPemBytes(), StandardCharsets.UTF_8);
 		assertThat(pemString).contains("BEGIN PRIVATE KEY");
 	}
 
@@ -881,7 +882,7 @@ class buildTests {
 			.isNotNull()
 			.isNotEmpty();
 
-		var pemString = new String(tls.getServerPrivateKeyPkcs1PemBytes(), java.nio.charset.StandardCharsets.UTF_8);
+		var pemString = new String(tls.getServerPrivateKeyPkcs1PemBytes(), StandardCharsets.UTF_8);
 		assertThat(pemString).contains("BEGIN RSA PRIVATE KEY");
 	}
 

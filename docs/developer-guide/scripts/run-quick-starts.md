@@ -60,7 +60,7 @@ Each quickstart can include a `check-event-reception.ps1` that returns:
 
 ## Output
 
-The script displays a branded KETE banner, per-quickstart test progress with spinner animations, and a final summary:
+The script displays the test progress of each quickstart and a final summary:
 
 ```
   Passed:  60

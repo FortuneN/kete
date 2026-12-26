@@ -22,8 +22,10 @@ az eventgrid namespace create \
   --name <your-namespace> \
   --resource-group keycloak-events-rg \
   --location eastus \
-  --topic-spaces-configuration "{state:'Enabled'}"
+  --topic-spaces-configuration "{state:'Enabled',maximumClientSessionsPerAuthenticationName:25}"
 ```
+
+Event Grid allows only one session per client name by default. KETE opens up to 20 connections (`pool.max-total`) with the same name, and the test below uses one more.
 
 ### 2. Generate X.509 Certificates
 
@@ -171,8 +173,8 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Subscribe to receive events:
+3. Subscribe as shown below, and leave the subscriber running. Event Grid does not keep events for a client that subscribes later
+4. Perform actions (create users, login, etc.)
 
 ### Using Azure CLI
 

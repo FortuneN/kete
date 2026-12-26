@@ -45,7 +45,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var xml = new String(result);
-		// Verify XML structure with element tags and values
 		assertThat(xml).matches(Pattern.compile(".*<type>LOGIN</type>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<realmId>test-realm</realmId>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<userId>test-user</userId>.*", Pattern.DOTALL));
@@ -72,7 +71,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var xml = new String(result);
-		// Verify XML structure with element tags and values
 		assertThat(xml).matches(Pattern.compile(".*<operationType>CREATE</operationType>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<realmId>test-realm</realmId>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<resourceType>USER</resourceType>.*", Pattern.DOTALL));
@@ -178,7 +176,6 @@ public class serializeTests {
 		assertThat(result.length > 0).isTrue();
 
 		var xml = new String(result);
-		// Verify XML structure with element tags and values
 		assertThat(xml).matches(Pattern.compile(".*<type>LOGIN</type>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<realmId>realm</realmId>.*", Pattern.DOTALL));
 		assertThat(xml).matches(Pattern.compile(".*<userId>user</userId>.*", Pattern.DOTALL));
@@ -227,7 +224,6 @@ public class serializeTests {
 
 		var xml1 = new String(result1);
 		var xml2 = new String(result2);
-		// Verify XML structure with element tags and values
 		assertThat(xml1).matches(Pattern.compile(".*<type>LOGIN</type>.*", Pattern.DOTALL));
 		assertThat(xml2).matches(Pattern.compile(".*<type>LOGOUT</type>.*", Pattern.DOTALL));
 	}

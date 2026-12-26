@@ -26,14 +26,10 @@ authDetails,error,id,operationType,realmId,realmName,representation,resourcePath
 
 ## Columns
 
-Columns are alphabetically ordered. All bean properties appear as columns, so the admin event columns depend on the Keycloak version: `details` is added in 26.0 and `resourceId` in 26.4 (see [Keycloak Version Differences](json.md#keycloak-version-differences)). Read columns by their header name, not by position. Values with a comma, a quote or a line break and values longer than 24 characters are quoted. A CSV cell cannot hold an object, so `details` and `authDetails` are written as JSON text, and are empty when the event has none.
-
-In versions up to 2026.12.10.19.06, events with `details` or `authDetails` were not delivered.
+Columns are alphabetically ordered. All bean properties appear as columns, so the admin event columns depend on the Keycloak version: `details` is added in 26.0 and `resourceId` in 26.4 (see [Keycloak Version Differences](json.md#keycloak-version-differences)). Read columns by their header name, not by position. Values with a comma, a quote or a line break and values longer than 24 characters are quoted, and so are some others, for example values with a space. Read the output with a CSV reader instead of splitting it at the commas. A CSV cell cannot hold an object, so `details` and `authDetails` are written as JSON text, and are empty when the event has none.
 
 ## NUL Characters
 
 Anybody can send a NUL character (U+0000), for example in the client ID of a failed login. CSV cannot escape it, and some readers refuse the whole file because of it, such as PostgreSQL's `COPY` and Python before 3.11. It is therefore replaced with `�` (U+FFFD). In the JSON text of `details` and `authDetails`, it arrives as the escape `\u0000`.
-
-In versions up to 2026.12.26.13.40, the NUL character was kept.
 
 

@@ -28,7 +28,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — read from emulator queue to verify delivery
+		// assert - read from emulator queue to verify delivery
 
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
 			var body = receiveMessage();

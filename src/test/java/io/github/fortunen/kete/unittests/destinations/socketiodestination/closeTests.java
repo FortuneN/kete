@@ -1,10 +1,11 @@
 package io.github.fortunen.kete.unittests.destinations.socketiodestination;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.socketio.SocketIODestination;
@@ -13,15 +14,15 @@ import io.socket.client.Socket;
 
 public class closeTests {
 
-	private static SocketIODestination destination;
+	private SocketIODestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new SocketIODestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -49,8 +50,8 @@ public class closeTests {
 
 		destination.setSocket(null);
 
-		// act & assert — should not throw
+		// act & assert
 
-		destination.close();
+		assertThatCode(() -> destination.close()).doesNotThrowAnyException();
 	}
 }

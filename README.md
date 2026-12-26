@@ -207,7 +207,7 @@ docker compose up -d
 | [Resilience4j](https://resilience4j.readme.io/) | Retry patterns |
 | [Jackson](https://github.com/FasterXML/jackson) | JSON, XML, YAML, CSV, CBOR, TOML, Smile, Properties |
 | [hrakaroo/glob](https://github.com/hrakaroo/glob-library-java) | High-performance glob and SQL LIKE patterns |
-| [Bouncy Castle](https://www.bouncycastle.org/) | TLS/SSL cryptography provider |
+| [Bouncy Castle](https://www.bouncycastle.org/) | Reads PEM certificates and keys |
 | [Reflections](https://github.com/ronmamo/reflections) | Runtime component discovery |
 | [Google Guava](https://github.com/google/guava) | Caching and case-format transformations |
 | [SLF4J](https://www.slf4j.org/) | Logging facade |

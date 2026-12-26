@@ -44,7 +44,7 @@ class GcpCloudTasksDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToGcpCloudTasks() throws Exception {
 
-		// arrange — start HTTP receiver for dispatched tasks
+		// arrange - start HTTP receiver for dispatched tasks
 
 		taskReceiver = new MockWebServer();
 		taskReceiver.start();
@@ -92,7 +92,7 @@ class GcpCloudTasksDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — emulator dispatches the task to our HTTP receiver
+				// assert - emulator dispatches the task to our HTTP receiver
 
 				var dispatchedRequest = await()
 					.atMost(Duration.ofMinutes(5))

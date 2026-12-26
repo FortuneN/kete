@@ -71,7 +71,7 @@ class AzureEventHubsDestinationE2ETests extends EndToEndTestBase {
 	@SuppressWarnings("resource")
 	void shouldForwardLoginEventToAzureEventHubs() throws Exception {
 
-		// arrange — start Azurite (dependency) + Event Hubs emulator
+		// arrange - start Azurite (dependency) + Event Hubs emulator
 
 		azurite = new GenericContainer<>(DockerImageName.parse(AZURITE_IMAGE))
 			.withNetwork(createNetwork())
@@ -134,7 +134,7 @@ class AzureEventHubsDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — poll Event Hub for events
+				// assert - poll Event Hub for events
 
 				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
 					

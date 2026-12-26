@@ -128,7 +128,9 @@ public class initializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class).hasMessage("failed to connect to WebSocket server at " + URL);
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("failed to connect to WebSocket server at ws://127.0.0.1:1/events");
 	}
 
 	@Test

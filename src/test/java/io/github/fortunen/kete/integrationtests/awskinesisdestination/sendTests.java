@@ -6,12 +6,10 @@ import static org.awaitility.Awaitility.await;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
 
-@Tag("IntegrationTest")
 class sendTests extends TestBase {
 
 	@Test

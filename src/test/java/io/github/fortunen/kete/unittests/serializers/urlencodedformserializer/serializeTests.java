@@ -126,8 +126,9 @@ public class serializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class);
-		assertThat(thrown).hasMessageContaining("event is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("event is required");
 	}
 
 	@Test
@@ -143,8 +144,9 @@ public class serializeTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class);
-		assertThat(thrown).hasMessageContaining("adminEvent is required");
+		assertThat(thrown)
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessage("adminEvent is required");
 	}
 
 	@Test

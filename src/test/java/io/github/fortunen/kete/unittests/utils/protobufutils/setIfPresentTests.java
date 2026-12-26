@@ -64,7 +64,6 @@ public class setIfPresentTests {
 
 		// assert
 
-		var msg = builder.build();
-		assertThat(msg).isNotNull();
+		assertThat(builder.build().getAllFields()).isEmpty();
 	}
 }

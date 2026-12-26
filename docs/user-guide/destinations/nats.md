@@ -93,7 +93,7 @@ Stream Keycloak events to NATS messaging system.
 - TLS/SSL support with mutual TLS (mTLS)
 - Multiple authentication methods
 - Automatic reconnection and failover (publishes attempted while a reconnect is in progress fail fast instead of being buffered — configure route `retry.*` to cover reconnect windows)
-- Message headers support (NATS 2.2+)
+- Message headers with the event kind, event type and content type (needs NATS 2.2 or later)
 - Dynamic subject names (templating)
 
 
@@ -120,7 +120,7 @@ kete.routes.nats.destination.subject=keycloak.${realmLowerCase}.events
 kete.routes.nats.destination.subject=keycloak.events.${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Optional Properties
 
@@ -141,7 +141,7 @@ kete.routes.nats.destination.headers.X-Source=keycloak
 kete.routes.nats.destination.headers.X-Environment=production
 ```
 
-Headers are included in the NATS message headers.
+Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name. Headers need NATS 2.2 or later: an older server makes every send fail.
 
 ### Authentication
 
@@ -224,7 +224,8 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `tls.enabled` | `false` | Enable TLS |
+| `tls.enabled` | `false` | Enable TLS and apply the `tls.*` stores below |
+| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. Off by default, also for a `tls://` server without `tls.enabled`; set it to `true` for any server reached over an untrusted network |
 | `tls.key-store.*` | - | Client certificate for mTLS |
 | `tls.trust-store.*` | - | CA certificates |
 

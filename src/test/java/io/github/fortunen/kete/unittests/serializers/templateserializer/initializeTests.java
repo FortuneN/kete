@@ -156,7 +156,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("exactly one of");
+			.hasMessage("exactly one of template-file-text, template-file-base64, or template-file-path must be set");
 	}
 
 	@Test
@@ -178,7 +178,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("exactly one of");
+			.hasMessage("exactly one of template-file-text, template-file-base64, or template-file-path must be set");
 	}
 
 	@Test
@@ -201,7 +201,7 @@ public class initializeTests {
 
 		assertThat(thrown)
 			.isInstanceOf(IllegalStateException.class)
-			.hasMessageContaining("exactly one of");
+			.hasMessage("exactly one of template-file-text, template-file-base64, or template-file-path must be set");
 	}
 
 	@Test

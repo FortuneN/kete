@@ -2,6 +2,11 @@
 
 Add custom destinations, serializers, matchers, and certificate loaders to KETE.
 
+!!! note "Build your component into KETE's jar"
+    A separate jar in `providers/` does not work: KETE scans only its own package, and the library types in its classes have been moved to other package names in the finished jar (`kete.org.apache…`). Fork the repository, add your class under `io.github.fortunen.kete`, and build `kete.jar` yourself.
+
+Component names must be lower case and unique among all components, not only among those of the same type.
+
 ---
 
 ## Adding a New Destination
@@ -62,13 +67,14 @@ public class MyDestination extends Destination<MyDestinationConfig> {
     protected void doInitialize() {
         // config is already set and validated
         client = new MyClient(config.getHost(), config.getPort());
-        client.connect();
-        
-        // tls is available via config.getTls() if configured
+
+        // tls is available via config.getTls() if configured; set it before connecting
         if (config.getTls().isEnabled()) {
             var sslContext = config.getTls().getKeyStoreAndTrustStoreSSLContext();
             client.enableTls(sslContext);
         }
+
+        client.connect();
     }
     
     @Override
@@ -162,7 +168,7 @@ public class MySerializer extends Serializer {
 
 | Aspect | Details |
 |--------|---------|
-| Scope | SINGLETON (one instance shared across all routes) |
+| Scope | SINGLETON (one instance shared across all routes). A serializer that reads settings of its route must be TRANSIENT, like `template` |
 | `contentType` | Set the MIME type via field initialization |
 | Thread-safe | Serializers must be thread-safe |
 

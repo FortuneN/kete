@@ -84,7 +84,7 @@ Stream Keycloak events to Google Cloud Tasks.
 | `destination.project` | GCP project ID | `my-gcp-project` |
 | `destination.location` | GCP location (region) | `us-central1` |
 | `destination.queue` | Cloud Tasks queue name (supports templating) | `keycloak-events` |
-| `destination.target-url` | HTTP URL that the task will invoke | `https://my-service.run.app/events` |
+| `destination.target-url` | HTTP URL that the task will invoke. It must accept calls without a Google identity, see [Target Service](#target-service) | `https://my-service.run.app/events` |
 
 ### Optional Properties
 
@@ -95,8 +95,8 @@ Stream Keycloak events to Google Cloud Tasks.
 | `destination.http-method` | `POST` | HTTP method for the target invocation: `POST`, `PUT` or `PATCH` (Cloud Tasks accepts a body only for these) | `PUT` |
 | `destination.timeout-seconds` | `10` | gRPC deadline for the start-up queue check. When set explicitly it is also the deadline of every task creation call | `30` |
 | `destination.authentication-type` | _(empty)_ | Authentication method (see [Authentication](#authentication-credentials)) | `service-account-file-path` |
-| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). | `gzip` |
-| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md) | `base64` |
+| `destination.content-encoding` | _(empty)_ | Compress the event payload (`gzip`, `deflate`) — see [Content Encodings](../content-encodings/overview.md). No header tells the target; add one under `headers.*` if it needs to know | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode the event payload (`base64`) — see [Content Transfer Encodings](../content-transfer-encodings/overview.md). No header tells the target either | `base64` |
 
 ### Dynamic Queue Name (Templating)
 
@@ -107,7 +107,7 @@ The `queue` property supports template variables:
 kete.routes.tasks.destination.queue=keycloak-events-${realmLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication (Credentials)
 
@@ -139,13 +139,27 @@ kete.routes.tasks.destination.headers.X-Environment=production
 
 Headers are included as HTTP headers on the task's target request alongside the automatic `eventkind`, `eventtype`, and `contenttype` headers.
 
+There is no standard `Content-Type` header among them. If the target needs one, add it:
+
+```bash
+kete.routes.tasks.destination.headers.Content-Type=application/json
+```
+
+### Target Service
+
+KETE creates the tasks without an OIDC or OAuth token, so Cloud Tasks calls the target without a Google identity. A Cloud Run service or Cloud Function that requires authentication refuses such a call. Let the target accept unauthenticated calls and check a secret of your own, for example one sent with `destination.headers.X-API-Key`.
+
+### Start-Up Check
+
+At start-up and for every new pooled connection KETE looks up the queue (`cloudtasks.queues.get`), or lists the queues when `queue` is a template (`cloudtasks.queues.list`). A queue that does not exist fails route initialization. A missing permission for the lookup does not, so wrong permissions can show only when an event is sent.
+
 ### TLS Properties
 
 See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Use the `tls.*` stores below. TLS itself is on unless `use-plaintext=true`; without `tls.enabled=true` the stores are ignored |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -194,10 +208,10 @@ kete.routes.k8s.destination.location=us-central1
 kete.routes.k8s.destination.queue=keycloak-events
 kete.routes.k8s.destination.target-url=https://my-service.run.app/events
 kete.routes.k8s.destination.authentication-type=service-account-file-base64
-kete.routes.k8s.destination.credentials-file-base64=${GCP_SA_KEY_BASE64}
+kete.routes.k8s.destination.credentials-file-base64=${env:GCP_SA_KEY_BASE64}
 ```
 
-KETE does not expand `${VARIABLE}` references itself — the value must be substituted by whatever sets the environment variable (Docker Compose, Kubernetes, a shell), otherwise the literal text is used.
+`${env:GCP_SA_KEY_BASE64}` makes KETE read the value from the environment variable `GCP_SA_KEY_BASE64`, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). KETE does not replace the short form `${GCP_SA_KEY_BASE64}`; Docker Compose or a shell does that.
 
 ### Example 4: Local Development
 

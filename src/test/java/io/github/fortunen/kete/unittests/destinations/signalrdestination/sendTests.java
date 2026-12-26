@@ -8,8 +8,8 @@ import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.microsoft.signalr.HubConnection;
@@ -21,15 +21,15 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 
 public class sendTests {
 
-	private static SignalRDestination destination;
+	private SignalRDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new SignalRDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 

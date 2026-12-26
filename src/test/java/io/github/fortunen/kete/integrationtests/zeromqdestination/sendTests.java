@@ -179,7 +179,7 @@ public class sendTests extends TestBase {
 	@Test
 	public void shouldSend_CurveSecurity() throws Exception {
 
-		// arrange — CURVE is ZeroMQ's encrypted + authenticated transport (equivalent of TLS)
+		// arrange - CURVE is ZeroMQ's encrypted + authenticated transport (equivalent of TLS)
 
 		var port = findAvailablePort();
 
@@ -247,7 +247,7 @@ public class sendTests extends TestBase {
 	@Test
 	public void shouldSend_PublishSubscribeWithEnvelope() throws Exception {
 
-		// arrange — envelope is ZeroMQ's multipart framing for PUB/SUB topic filtering
+		// arrange - envelope is ZeroMQ's multipart framing for PUB/SUB topic filtering
 
 		var port = findAvailablePort();
 
@@ -280,7 +280,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify both envelope frame and body frame
+		// assert - verify both envelope frame and body frame
 
 		var envelopeFrame = new AtomicReference<byte[]>();
 		var bodyFrame = new AtomicReference<byte[]>();

@@ -950,6 +950,9 @@ public class initializeTests {
 			"destination-name", "test-queue",
 			"time-to-live-seconds", "60"
 		)));
+
+		// act
+
 		config.initialize();
 
 		// assert

@@ -147,7 +147,9 @@ public class sendTests extends TestBase {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class);
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("send failed");
 		verify(pool).invalidateObject(destination);
 		verify(pool, never()).returnObject(any());
 	}
@@ -257,7 +259,9 @@ public class sendTests extends TestBase {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class).hasMessage("always failing");
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("always failing");
 		verify(destination, times(3)).send(message);
 		verify(pool, times(3)).invalidateObject(destination);
 		verify(pool, never()).returnObject(destination);

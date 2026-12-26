@@ -121,7 +121,7 @@ kete.routes.mqtt.destination.topic=keycloak/${realmLowerCase}/events
 kete.routes.mqtt.destination.topic=keycloak/events/${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Optional Properties
 
@@ -131,11 +131,11 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `transport-type` | `tcp` | Transport: `tcp` or `websocket` | `websocket` |
 | `qos` | `1` | Quality of Service (0, 1, or 2) | `2` |
 | `retained` | `false` | Retain message on broker | `true` |
-| `client-id-prefix` | `kete-<UUID>` | Client ID prefix; each pooled connection uses `<prefix>-<n>` as its client ID | `keycloak` |
-| `clean-session` | `true` | Start with clean session | `false` |
+| `client-id-prefix` | `kete-<UUID>` | Client ID prefix; each pooled connection uses `<prefix>-<n>` as its client ID. When you set it, use a different prefix for every route and every Keycloak node: a broker closes the older of two connections with the same client ID | `keycloak` |
+| `clean-session` | `true` | Start with clean session. `false` brings no benefit: every new connection has a new client ID, so no session is ever continued, and the broker keeps the old ones until they expire | `false` |
 | `connection-timeout-seconds` | `10` | Timeout in seconds for each step of connecting: opening the connection, the TLS handshake and the broker's answer. A broker that never answers is given up after three times this value; `0` waits without a limit | `60` |
 | `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds | `120` |
-| `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2) | `4096` |
+| `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2). No practical effect, because each connection sends one event at a time | `4096` |
 | `username` | `""` | MQTT username | `admin` |
 | `password` | `""` | MQTT password | `secret123` |
 | `pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
@@ -152,6 +152,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `tls.enabled` | `false` | Enable TLS (`ssl://`; the default port becomes `8883` when enabled) |
+| `tls.verify-hostname` | `false` | Verify the broker's hostname against its certificate |
 | `tls.key-store.*` | - | Client certificate for mTLS |
 | `tls.trust-store.*` | - | CA certificates |
 
@@ -162,8 +163,11 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | QoS | Name | Description | Use Case |
 |-----|------|-------------|----------|
 | 0 | At most once | Fire and forget, no acknowledgment | Non-critical events, high throughput |
-| 1 | At least once | Guaranteed delivery, possible duplicates | Standard event streaming |
-| 2 | Exactly once | Guaranteed delivery, no duplicates | Critical audit events |
+| 1 | At least once | The broker confirms every event, possible duplicates | Standard event streaming |
+| 2 | Exactly once | The broker takes over every event exactly once per publish | Critical audit events |
+
+!!! note "The QoS covers one publish, not the event"
+    When a publish fails, the route's [retry](../retry.md) publishes the event again, which can create a duplicate with QoS 2 as well. After the last attempt the event is dropped.
 
 !!! note "In-memory persistence"
     In-flight QoS 1/2 state is kept in memory (`MemoryPersistence`). Delivery guarantees hold for a live client session; messages in flight when the Keycloak process stops are not redelivered.
@@ -179,7 +183,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | `websocket` | No | 8000 | `ws://` |
 | `websocket` | Yes | 443 | `wss://` |
 
-TLS is controlled by `tls.enabled`, not by the transport type. The correct scheme and port are determined automatically.
+TLS is controlled by `tls.enabled`, not by the transport type. The correct scheme and port are determined automatically. The WebSocket path is always `/mqtt` and cannot be changed.
 
 
 

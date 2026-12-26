@@ -10,6 +10,7 @@ import com.nimbusds.oauth2.sdk.TokenRequest;
 import com.nimbusds.oauth2.sdk.TokenResponse;
 import com.nimbusds.oauth2.sdk.token.AccessToken;
 
+import lombok.Getter;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
@@ -50,6 +51,10 @@ public final class JwtUtils {
 
 		private Instant tokenExpiryTime;
 		private AccessToken cachedAccessToken;
+
+		@Getter
+		private volatile boolean failing; // the last token request brought no token
+
 		private final ReentrantLock lock = new ReentrantLock();
 
 		public AccessToken getToken(Supplier<TokenRequest> tokenRequestFactory) {
@@ -73,16 +78,36 @@ public final class JwtUtils {
 
 				// fetch new
 
-				cachedAccessToken = exchange(tokenRequestFactory.get(), timeoutSeconds);
+				cachedAccessToken = requestToken(timeoutSeconds, tokenRequestFactory);
+
+				// a short-lived token is reused for half its life: one token request per event would never end when the events are the logins those requests cause
 
 				var lifetimeSeconds = cachedAccessToken.getLifetime() > 0 ? cachedAccessToken.getLifetime() : DEFAULT_TOKEN_LIFETIME_SECONDS;
+				var refreshBufferSeconds = Math.min(TOKEN_REFRESH_BUFFER_SECONDS, lifetimeSeconds / 2);
 
-				tokenExpiryTime = Instant.now().plusSeconds(lifetimeSeconds - TOKEN_REFRESH_BUFFER_SECONDS);
+				tokenExpiryTime = Instant.now().plusSeconds(lifetimeSeconds - refreshBufferSeconds);
 
 				return cachedAccessToken;
 
 			} finally {
 				lock.unlock();
+			}
+		}
+
+		private AccessToken requestToken(int timeoutSeconds, Supplier<TokenRequest> tokenRequestFactory) {
+
+			var received = false;
+
+			try {
+
+				var token = exchange(tokenRequestFactory.get(), timeoutSeconds);
+
+				received = true;
+
+				return token;
+
+			} finally {
+				failing = !received;
 			}
 		}
 	}

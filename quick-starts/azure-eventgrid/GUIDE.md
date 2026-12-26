@@ -192,7 +192,8 @@ docker compose logs keycloak
 
 Look for:
 - `kete Route 'quick-start' initialized: destination=azure-eventgrid, ...` - Success
-- `Failed to initialize route : quick-start` - Check the endpoint URL and access key
+- `Failed to initialize route : quick-start` - Check the endpoint URL
+- `Failed to send ...` - Check the access key; it is not tested at start-up
 
 ### Common Issues
 

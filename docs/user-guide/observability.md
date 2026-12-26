@@ -17,7 +17,7 @@ kete.metrics.enabled=true
 | `kete.events.forwarded.total` | route, event_type, realm | Events successfully sent |
 | `kete.events.failed.total` | route, event_type, realm, error_type | Events that failed |
 | `kete.events.serialization.failed.total` | serializer, event_type, realm, error_type | Events that could not be serialized (never reach a destination) |
-| `kete.forward.duration.seconds` | route | Time to send event |
+| `kete.forward.duration.seconds` | route | Time to deliver an event, from the first attempt to the last, including retries, the pauses between them and waiting for a pooled client. Only successful deliveries are counted |
 | `kete.retries.total` | route | Delivery attempts that were retried |
 | `kete.pool.wait.seconds` | route | Time spent waiting for a pooled destination client |
 | `kete.events.inflight` | route | Events currently being delivered by the route |
@@ -39,7 +39,7 @@ scrape_configs:
     metrics_path: '/metrics'
 ```
 
-`error_type` is the simple class name of the exception that failed the delivery (for example `IOException` or `ConnectException`).
+`serializer` is the class name of the serializer, for example `JsonSerializer`. `error_type` is the simple class name of the exception that failed the delivery (for example `IOException` or `ConnectException`).
 
 ## Logging
 
@@ -59,6 +59,7 @@ Messages worth alerting on (all `WARN`):
 | Message | Meaning |
 |---------|---------|
 | `Failed to initialize route : <name>` | The route's destination settings are invalid (dropped) or its destination is unreachable (`(will retry in the background)` — retried at 30 s, then doubling up to 5 min, until it comes up) |
+| `Failed to initialize route : <name> (will retry)` | A later attempt in the background failed as well |
 | `Failed to send <type> : <id> : to route : <name>` | Delivery failed after all retry attempts; the event is dropped |
 | `Failed to serialize <type> : <id> : with <serializer>` | The event could not be serialized and reached none of the routes that use this serializer |
 | `event executor did not terminate gracefully within 30 seconds` | Shutdown timed out waiting for in-flight deliveries |

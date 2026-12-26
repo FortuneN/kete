@@ -21,7 +21,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 | **ZMQ.js** | Node.js ZeroMQ binding |
 
 !!! note "Brokerless Architecture"
-    ZeroMQ is a **brokerless** messaging library — there is no broker to deploy or manage. KETE connects directly to ZeroMQ peers (subscribers or workers) over TCP, IPC, or other ZeroMQ transports. This makes it ideal for low-latency, high-throughput scenarios where a broker is unnecessary overhead.
+    ZeroMQ is a **brokerless** messaging library — there is no broker to deploy or manage. KETE connects directly to ZeroMQ peers (subscribers or workers) over TCP. This makes it ideal for low-latency, high-throughput scenarios where a broker is unnecessary overhead.
 
 !!! note "JeroMQ — No Native Libraries"
     KETE uses [JeroMQ](https://github.com/zeromq/jeromq), a pure Java implementation of ZeroMQ. No native libraries (libzmq) are required, making deployment simple with no platform-specific dependencies.
@@ -48,6 +48,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
     kete.routes.zmq-push.destination.socket-type=PUSH
     kete.routes.zmq-push.destination.connection-mode=BIND
     kete.routes.zmq-push.destination.pool.max-total=1
+    kete.routes.zmq-push.destination.send-timeout-seconds=5
     ```
 
 === "Connect to Remote Subscriber"
@@ -82,7 +83,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 - Pure Java implementation (JeroMQ) — no native libraries
 - Ultra-low latency, high throughput
 - Configurable linger time for pending messages on close
-- Supports TCP, IPC, and other ZeroMQ transports
+- TCP transport (`ipc://` only between JeroMQ applications, see [Endpoint Formats](#endpoint-formats))
 
 
 
@@ -110,7 +111,7 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 | Socket Type | ZeroMQ Socket | Pattern | Description |
 |-------------|---------------|---------|-------------|
 | `PUBLISH` | `PUB` | PUB/SUB | Fan-out to all connected subscribers. Messages are dropped if no subscribers are connected. |
-| `PUSH` | `PUSH` | PUSH/PULL | Round-robin distribution to connected workers. Messages are queued if no workers are connected. |
+| `PUSH` | `PUSH` | PUSH/PULL | Round-robin distribution to connected workers. Without a worker, `CONNECT` queues up to `send-high-water-mark` messages in memory; `BIND` queues nothing, and the send waits until a worker connects. |
 
 ### Connection Modes
 
@@ -124,6 +125,12 @@ Stream Keycloak events to ZeroMQ peers using JeroMQ (pure Java implementation).
 
 !!! warning "BIND needs pool.max-total=1"
     Every pooled instance binds the endpoint itself, and only one of them can. Set `pool.max-total=1` with `BIND`; otherwise events sent at the same time fail because a second instance cannot bind.
+
+!!! warning "PUSH with BIND needs send-timeout-seconds"
+    A bound `PUSH` socket without a connected worker makes the send wait, without `send-timeout-seconds` for an unlimited time. Set a timeout, so that the send fails and the route's [retry](../retry.md) takes over.
+
+!!! warning "PUBLISH with CONNECT loses the first events"
+    A subscriber gets events only after its subscription has reached the new connection. The first events sent on every new pool instance are lost without an error. `pool.max-total=1` keeps this to one connection.
 
 ### Envelope (PUB/SUB Topic Filtering)
 
@@ -140,18 +147,20 @@ kete.routes.zmq.destination.envelope=keycloak-${realmLowerCase}
 kete.routes.zmq.destination.envelope=${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 When `envelope` is set, messages are sent as two-frame multipart messages: `[envelope, body]`. Subscribers can filter on the envelope prefix. When empty (default), messages are sent as single-frame.
 
 ### Endpoint Formats
 
-ZeroMQ supports several transport protocols:
+KETE supports these transports:
 
 | Transport | Format | Example |
 |-----------|--------|---------|
 | **TCP** | `tcp://<host>:<port>` | `tcp://*:5556`, `tcp://192.168.1.100:5556` |
 | **IPC** | `ipc://<path>` | `ipc:///tmp/keycloak-events` |
+
+JeroMQ does not use real Unix sockets for `ipc://`; it turns the path into a TCP port on the local machine. Both sides must therefore be JeroMQ applications. For PyZMQ, NetMQ, libzmq and other bindings use `tcp://`.
 
 !!! note "TCP Bind Address"
     When using `BIND` mode with TCP, use `tcp://*:<port>` to listen on all interfaces, or `tcp://0.0.0.0:<port>` for the same effect. Use a specific IP address to bind to a particular interface.
@@ -209,7 +218,7 @@ kete.routes.zmq.destination.curve.secret-key=/certs/client-secret.key
 - **No TLS** — ZeroMQ does not use TLS. Use [CurveZMQ](#authentication) for encryption, or network-level security (VPN, mTLS proxy) for encrypted transport.
 - **No message headers** — ZeroMQ sends raw message bytes. Event metadata (type, kind, content type) is not sent as separate headers.
 - **No dynamic endpoint templating** — The endpoint is static (not variable-substituted per event). The `envelope` property does support templating.
-- **Fire-and-forget** — PUB/SUB drops messages when no subscribers are connected. PUSH/PULL queues messages but provides no delivery acknowledgment.
+- **Fire-and-forget** — PUB/SUB drops messages when no subscribers are connected. PUSH/PULL provides no delivery acknowledgment, and messages that wait in memory are lost when Keycloak stops.
 - **Slow connections on overloaded hosts** — the bundled JeroMQ library occasionally needs a 30-second timeout and a second attempt before a new connection works. Events sent in that window arrive late or, with `PUBLISH` or a bound `PUSH` socket, can be lost.
 
 
@@ -238,6 +247,7 @@ kete.routes.workers.destination.endpoint=tcp://*:5557
 kete.routes.workers.destination.socket-type=PUSH
 kete.routes.workers.destination.connection-mode=BIND
 kete.routes.workers.destination.pool.max-total=1
+kete.routes.workers.destination.send-timeout-seconds=5
 ```
 
 Workers connect with a `PULL` socket to `tcp://<keycloak-host>:5557`. Events are distributed round-robin across workers.
@@ -249,6 +259,7 @@ kete.routes.external.destination.kind=zeromq
 kete.routes.external.destination.endpoint=tcp://monitoring.internal:5556
 kete.routes.external.destination.socket-type=PUBLISH
 # connection-mode defaults to CONNECT
+kete.routes.external.destination.pool.max-total=1
 ```
 
 The external subscriber must `BIND` on `tcp://*:5556` and wait for KETE to connect.

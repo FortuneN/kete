@@ -213,6 +213,7 @@ public class initializeTests {
 
 		assertThat(config.getOptions()).isNotNull();
 		assertThat(config.getOptions().reconnection).isTrue();
+		assertThat(config.getOptions().forceNew).as("Every route has a connection of its own, with its own headers, token, path and tls").isTrue();
 	}
 
 	// =========================================================================
@@ -397,7 +398,7 @@ public class initializeTests {
 
 		config.initialize();
 
-		// assert — the socket URL should have /events appended
+		// assert - the socket URL should have /events appended
 
 		assertThat(config.getSocketUrl()).endsWith("/events");
 	}

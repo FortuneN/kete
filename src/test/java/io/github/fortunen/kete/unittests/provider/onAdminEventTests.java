@@ -179,7 +179,9 @@ class onAdminEventTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class);
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("Admin transaction failure");
 	}
 
 	@Test

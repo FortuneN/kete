@@ -163,6 +163,18 @@ public class Route implements AutoCloseable {
 		return acceptEventCache.get(eventType, () -> MatcherUtils.matchWithMode(eventType, eventMatchers, eventMatchMode));
 	}
 
+	public boolean usesOAuthClient(String clientId) {
+		return hasOAuth() && destinationConfig.getOauth().usesClient(clientId);
+	}
+
+	public boolean isTokenRequestFailing() {
+		return hasOAuth() && destinationConfig.getOauth().isTokenRequestFailing();
+	}
+
+	private boolean hasOAuth() {
+		return ValidationUtils.isNotNull(destinationConfig) && ValidationUtils.isNotNull(destinationConfig.getOauth());
+	}
+
 	@SneakyThrows
 	public void send(EventMessage message) {
 

@@ -88,7 +88,7 @@ public class AzureStorageQueueDestinationConfig extends DestinationConfig {
 
 		// Azure HTTP client (with optional TLS)
 
-		httpClient = AzureUtils.createHttpClient(tls, timeout);
+		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
 
 		// Queue client builder (destination calls .queueName(name).buildClient())
 

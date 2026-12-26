@@ -78,7 +78,7 @@ class SocketIODestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToSocketIO() throws Exception {
 
-		// arrange — start Socket.IO server on Docker network
+		// arrange - start Socket.IO server on Docker network
 
 		socketioServer = new GenericContainer<>(SOCKETIO_IMAGE)
 			.withNetwork(createNetwork())
@@ -107,7 +107,7 @@ class SocketIODestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — query the Socket.IO server directly to verify the event was received
+				// assert - query the Socket.IO server directly to verify the event was received
 
 				var client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).connectTimeout(Duration.ofSeconds(5)).build();
 				var baseUrl = "http://127.0.0.1:" + socketioServer.getMappedPort(SERVER_PORT);

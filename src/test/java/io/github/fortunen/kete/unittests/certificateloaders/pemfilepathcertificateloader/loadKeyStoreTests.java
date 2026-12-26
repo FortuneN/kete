@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import io.github.fortunen.kete.certificateloaders.PemFilePathCertificateLoader;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.Map;
@@ -175,7 +176,7 @@ public class loadKeyStoreTests {
 
 		assertThat(thrown)
 			.as("Should throw exception when file does not exist")
-			.isNotNull();
+			.isInstanceOf(NoSuchFileException.class);
 	}
 
 	@Test

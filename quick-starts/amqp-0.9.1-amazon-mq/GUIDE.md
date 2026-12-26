@@ -47,7 +47,7 @@ Access the RabbitMQ Management Console via the AWS Console, then create a queue 
 
 ### 4. Configure Security Group
 
-Ensure the broker's security group allows inbound traffic on port 5671 from your IP or Docker host.
+This step is for a broker inside a VPC, created without `--publicly-accessible`: ensure that its security group allows inbound traffic on port 5671 from your Docker host.
 
 ## Configuration
 
@@ -97,7 +97,7 @@ docker compose logs keycloak
 
 | Issue | Solution |
 |-------|----------|
-| Connection refused | Ensure security group allows port 5671 |
+| Connection refused | For a broker inside a VPC, ensure its security group allows port 5671 |
 | Authentication failed | Verify username and password |
 | TLS errors | Amazon MQ requires TLS — ensure `tls.enabled=true` |
 | Queue not found | Create the queue via RabbitMQ Management Console |

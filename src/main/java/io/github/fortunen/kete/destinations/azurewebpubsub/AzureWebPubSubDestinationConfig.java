@@ -88,7 +88,7 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 
 		// Azure HTTP client (with optional TLS)
 
-		httpClient = AzureUtils.createHttpClient(tls, timeout);
+		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
 
 		// WebPubSub client builder (destination calls .buildClient())
 

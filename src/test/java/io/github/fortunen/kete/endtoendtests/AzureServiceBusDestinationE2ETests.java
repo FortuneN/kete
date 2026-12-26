@@ -77,7 +77,7 @@ class AzureServiceBusDestinationE2ETests extends EndToEndTestBase {
 	@Test
 	void shouldForwardLoginEventToAzureServiceBus() throws Exception {
 
-		// arrange — start SQL Edge (dependency) + Service Bus emulator
+		// arrange - start SQL Edge (dependency) + Service Bus emulator
 
 		sqlEdge = new GenericContainer<>(DockerImageName.parse(SQL_EDGE_IMAGE))
 			.withNetwork(createNetwork())
@@ -141,7 +141,7 @@ class AzureServiceBusDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — poll Service Bus queue for messages
+				// assert - poll Service Bus queue for messages
 
 				await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).untilAsserted(() -> {
 					var messages = receiverClient.receiveMessages(10, Duration.ofSeconds(5));

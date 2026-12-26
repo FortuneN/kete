@@ -52,7 +52,9 @@ class createRetryTests {
 
 		// assert
 
-		assertThat(result).isNotNull();
+		assertThat(result.getName()).startsWith("kete-");
+		assertThat(result.getRetryConfig().getMaxAttempts()).isEqualTo(3);
+		assertThat(result.getRetryConfig().getIntervalBiFunction().apply(1, null)).isEqualTo(500L);
 	}
 
 	@Test
@@ -161,9 +163,7 @@ class createRetryTests {
 
 		// assert
 
-		assertThat(result).isNotNull();
-		// waitDuration is configured in the retry config
-		assertThat(result.getRetryConfig()).isNotNull();
+		assertThat(result.getRetryConfig().getIntervalBiFunction().apply(1, null)).isEqualTo(2000L);
 	}
 
 	@Test
@@ -207,7 +207,7 @@ class createRetryTests {
 
 		var map = new HashMap<String, Object>();
 		map.put("enabled", "true");
-		map.put("max-attempts", "3");
+		map.put("max-attempts", "4");
 		map.put("wait-duration", "PT1S");
 		var config = new MapConfiguration(map);
 
@@ -217,9 +217,8 @@ class createRetryTests {
 
 		// assert
 
-		assertThat(result).isNotNull();
-		assertThat(result.getRetryConfig().getMaxAttempts()).isEqualTo(3);
-		assertThat(result.getRetryConfig()).isNotNull();
+		assertThat(result.getRetryConfig().getMaxAttempts()).isEqualTo(4);
+		assertThat(result.getRetryConfig().getIntervalBiFunction().apply(1, null)).isEqualTo(1000L);
 	}
 
 	@Test

@@ -1,11 +1,16 @@
 package io.github.fortunen.kete.integrationtests.azurewebpubsubdestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.Timeout.ThreadMode;
 
 import io.github.fortunen.kete.TlsMaterial;
 import okhttp3.mockwebserver.MockResponse;
@@ -32,7 +37,7 @@ public class sendTests extends TestBase {
 
 		destination.send(message);
 
-		// assert — verify the REST API request sent to MockWebServer
+		// assert - verify the REST API request sent to MockWebServer
 
 		mockServer.takeRequest(1, TimeUnit.MINUTES); // skip connection test GET
 		var request = mockServer.takeRequest(1, TimeUnit.MINUTES);
@@ -113,5 +118,31 @@ public class sendTests extends TestBase {
 		assertThat(request.getMethod()).isEqualTo("POST");
 		assertThat(request.getPath()).contains("/api/hubs/" + HUB_NAME);
 		assertThat(request.getBody().readUtf8()).isEqualTo("{\"type\":\"LOGIN\"}");
+	}
+
+	@Test
+	@Timeout(value = 150, threadMode = ThreadMode.SEPARATE_THREAD)
+	public void shouldGiveUpOnAServiceThatAcceptsTheEventAndNeverAnswers() throws Exception {
+
+		// arrange
+
+		startMockServer();
+		answerOnlyTheStartUpCheck();
+		configureDestination(Map.of("response-timeout-seconds", 1));
+		destination.initialize();
+
+		var message = createMessage("test-event-id", "LOGIN", "application/json", "{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8));
+
+		// act
+
+		var start = System.nanoTime();
+		var thrown = catchThrowable(() -> destination.send(message));
+		var seconds = Duration.ofNanos(System.nanoTime() - start).toSeconds();
+
+		// assert
+
+		assertThat(thrown).isNotNull();
+		assertThat(seconds).as("The Azure SDK alone waits 60 seconds for each of its four attempts").isBetween(4L, 119L);
+		assertThat(mockServer.getRequestCount()).as("The start-up check and four attempts").isEqualTo(5);
 	}
 }

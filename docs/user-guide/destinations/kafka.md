@@ -86,7 +86,7 @@ Stream Keycloak events to Kafka-compatible systems.
 ## Features
 
 - Every record is keyed by the event type (`LOGIN`, `USER_CREATE`, …), giving per-event-type partition affinity
-- Cluster reachability is verified at start-up with `AdminClient.describeCluster()` (10 second timeout); unreachable brokers fail route initialization
+- Cluster reachability is verified at start-up with `AdminClient.describeCluster()` (10 second timeout), and again for every new instance in the pool. While the brokers cannot be reached the route stays off and is tried again in the background
 - ✅ Full Kafka producer configuration support
 - ✅ Idempotent producer (the Kafka client's own retries create no duplicates; a KETE route retry after a failed send still can)
 - ✅ Topic templating with variables
@@ -133,7 +133,7 @@ When `acks` is **not** configured, KETE sets `acks=all` and `enable.idempotence=
 | `enable.idempotence` | `true` (only when `acks` is not configured) |
 | `max.in.flight.requests.per.connection` | `5` (Kafka client default) |
 
-`sasl.jaas.config` values that reference `org.apache.kafka.*` login modules are rewritten to the shaded class names automatically, so the standard unshaded names can be used.
+`sasl.jaas.config` values that reference `org.apache.kafka.*` login modules are rewritten to the shaded class names automatically, so the standard unshaded names can be used. This is done only for `sasl.jaas.config`: in `key.serializer`, `value.serializer` and every other setting that takes a class name, write the shaded name, for example `kete.org.apache.kafka.common.serialization.StringSerializer`.
 
 #### Common Properties
 
@@ -151,7 +151,7 @@ When `acks` is **not** configured, KETE sets `acks=all` and `enable.idempotence=
 | `enable.idempotence` | Idempotent producer (`false` is honoured only when `acks` is also set) | `true` | `true`, `false` |
 | `pool.min-idle` | Minimum idle connections in pool | `1` | `5` |
 | `pool.max-idle` | Maximum idle connections in pool | `10` | `20` |
-| `pool.max-total` | Maximum total instances in the pool — each one is a full `KafkaProducer` with its own I/O thread and 32 MiB buffer; it multiplexes, so `2`–`4` is plenty | `20` | `4` |
+| `pool.max-total` | Maximum total instances in the pool — each one is a full `KafkaProducer` with its own I/O thread and up to 32 MiB of buffer, and sends one event at a time. See [Tuning Guidelines](overview.md#tuning-guidelines) | `20` | `4` |
 
 ### Topic Templating
 
@@ -165,7 +165,7 @@ kete.routes.kafka.destination.topic=keycloak-events-${realmLowerCase}
 kete.routes.kafka.destination.topic=keycloak-${eventTypeLowerCase}
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Custom Headers
 
@@ -176,7 +176,7 @@ kete.routes.kafka.destination.headers.X-Source=keycloak
 kete.routes.kafka.destination.headers.X-Environment=production
 ```
 
-All custom headers are included in the Kafka message headers.
+All custom headers are included in the Kafka message headers, alongside the standard `eventkind`, `eventtype` and `contenttype` headers that are always set. Custom headers with one of these three names are ignored.
 
 ### TLS Properties
 
@@ -186,7 +186,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options. KETE map
 |------------------|-------------------------|
 | `tls.enabled=true` | requires `security.protocol=SSL` or `SASL_SSL` |
 | `tls.version` | `ssl.protocol` |
-| `tls.verify-hostname=true` | `ssl.endpoint.identification.algorithm=https` |
+| `tls.verify-hostname=true` | `ssl.endpoint.identification.algorithm=https`. This is already the Kafka client's default, so the hostname is also checked without it. To switch the check off, set `ssl.endpoint.identification.algorithm` to an empty value |
 | `tls.trust-store.loader.*`, `tls.trust-store.password`, `tls.trust-store.type` | `ssl.truststore.location`, `ssl.truststore.password`, `ssl.truststore.type` |
 | `tls.trust-store.trust-manager-algorithm` | `ssl.trustmanager.algorithm` |
 | `tls.key-store.loader.*`, `tls.key-store.password`, `tls.key-store.type` | `ssl.keystore.location`, `ssl.keystore.password`, `ssl.keystore.type` |
@@ -207,7 +207,8 @@ kete.routes.logins.event-matchers.login=glob:LOGIN*
 kete.routes.logins.destination.bootstrap.servers=kafka:9092
 kete.routes.logins.destination.topic=keycloak-logins
 
-# Admin events to another topic (admin event format: RESOURCETYPE_OPERATIONTYPE)
+# Changes to users to another topic (admin event format: RESOURCETYPE_OPERATIONTYPE).
+# This also matches a few user events, such as USER_INFO_REQUEST
 kete.routes.admin.destination.kind=kafka
 kete.routes.admin.realm-matchers.realm=list:master
 kete.routes.admin.event-matchers.user-ops=glob:USER_*

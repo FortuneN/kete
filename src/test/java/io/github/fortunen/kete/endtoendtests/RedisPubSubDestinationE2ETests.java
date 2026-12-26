@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.junit.jupiter.api.AfterEach;
@@ -22,7 +23,7 @@ import java.util.List;
 class RedisPubSubDestinationE2ETests extends EndToEndTestBase {
 
 	private static final String REDIS_CHANNEL_TEMPLATE = "keycloak-events-${realmLowerCase}";
-	private static final String REDIS_CHANNEL_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase();
+	private static final String REDIS_CHANNEL_RESOLVED = "keycloak-events-" + TEST_REALM.toLowerCase(Locale.ROOT);
 	private GenericContainer<?> redis;
 
 	@AfterEach
@@ -74,7 +75,6 @@ class RedisPubSubDestinationE2ETests extends EndToEndTestBase {
 
 				assertThat(collector.getMessages()).hasSizeGreaterThan(0);
 				var message = collector.getMessages().get(0);
-				// YAML serializer assertions
 				assertThat(message).satisfiesAnyOf(
 					b -> assertThat(b).contains("type:"),
 					b -> assertThat(b).contains("operationType:")

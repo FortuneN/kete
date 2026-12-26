@@ -53,7 +53,7 @@ gcloud iam service-accounts keys create service-account.json \
 
 ```bash
 # Linux/macOS
-base64 -w 0 service-account.json
+base64 < service-account.json | tr -d '\n'
 
 # PowerShell
 [Convert]::ToBase64String([IO.File]::ReadAllBytes("service-account.json"))
@@ -98,11 +98,18 @@ docker compose up -d
 
 1. Open Keycloak at http://localhost:8080
 2. Log in with `admin` / `admin`
-3. Perform actions (create users, login, etc.)
-4. Check your Cloud Tasks queue for received tasks:
+3. Pause the queue. Otherwise a task disappears from it as soon as your target has accepted it:
+
+```bash
+gcloud tasks queues pause keycloak-events --location=us-central1
+```
+
+4. Perform actions (create users, login, etc.)
+5. List the tasks, then let the queue run again:
 
 ```bash
 gcloud tasks list --queue=keycloak-events --location=us-central1
+gcloud tasks queues resume keycloak-events --location=us-central1
 ```
 
 Or use the [Google Cloud Console](https://console.cloud.google.com/cloudtasks) to view tasks.
@@ -116,16 +123,16 @@ docker compose logs keycloak
 ```
 
 Look for:
-- `kete Route 'quick-start' initialized: destination=...` - Success
+- `kete Route 'quick-start' initialized: destination=...` - Connected. A missing permission shows up only with the first event, as `Failed to send ...`
 - Connection errors - Check credentials and network
 
 ### Common Issues
 
 | Issue | Solution |
 |-------|----------|
-| `401 Unauthorized` | Verify service account JSON is valid and base64-encoded correctly |
-| `403 Forbidden` | Ensure service account has `roles/cloudtasks.enqueuer` on the project |
-| `404 Not Found` | Check project ID, location, and queue name exist |
+| `UNAUTHENTICATED` | Verify service account JSON is valid and base64-encoded correctly |
+| `PERMISSION_DENIED` | Ensure service account has `roles/cloudtasks.enqueuer` on the project |
+| `NOT_FOUND` | Check project ID, location, and queue name exist |
 | Connection timeout | Verify outbound HTTPS (port 443) is not blocked |
 
 ## Cleanup

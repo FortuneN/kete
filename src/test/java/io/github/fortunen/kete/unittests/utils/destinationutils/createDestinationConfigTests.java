@@ -102,8 +102,9 @@ public class createDestinationConfigTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(RuntimeException.class);
-		assertThat(thrown.getMessage()).isEqualTo("Failed to resolve DestinationConfig for kind 'unknown-destination'");
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("Failed to resolve DestinationConfig for kind 'unknown-destination'");
 	}
 
 	@Test
@@ -301,7 +302,9 @@ public class createDestinationConfigTests {
 
 			// assert
 
-			assertThat(thrown).isInstanceOf(RuntimeException.class).hasMessage("Failed to resolve DestinationConfig for kind 'raw-stub'");
+		assertThat(thrown)
+			.isInstanceOf(RuntimeException.class)
+			.hasMessage("Failed to resolve DestinationConfig for kind 'raw-stub'");
 			assertThat(thrown.getCause()).isInstanceOf(IllegalStateException.class).hasMessage("Destination must have generic type parameter");
 		}
 	}

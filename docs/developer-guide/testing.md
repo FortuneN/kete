@@ -385,4 +385,4 @@ GitHub Actions runs the PowerShell pipelines (see `.github/workflows/`):
 
 See [Scripts](scripts/overview.md) for details.
 
-All workflows pin their actions to commit SHAs, pin the MkDocs packages, set `timeout-minutes`, and use `concurrency`: the pull-request and develop workflows cancel superseded runs, release and quick-starts runs are never cancelled. `.github/dependabot.yml` keeps the Maven dependencies (minor and patch updates grouped; Keycloak major/minor bumps ignored because the compile target is pinned deliberately) and the pinned actions current.
+All workflows pin their actions to commit SHAs, pin the MkDocs packages, set `timeout-minutes`, and use `concurrency`: the pull-request and develop workflows cancel superseded runs, release and quick-starts runs are never cancelled. `.github/dependabot.yml` keeps the Maven dependencies (minor and patch updates grouped; versions that KETE must not move to yet are ignored, see [Version Management](libraries.md#version-management)) and the pinned actions current.

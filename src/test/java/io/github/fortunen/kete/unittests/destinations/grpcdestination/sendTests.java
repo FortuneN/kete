@@ -9,13 +9,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.Constants;
@@ -34,15 +35,15 @@ import io.grpc.StatusRuntimeException;
 
 public class sendTests {
 
-	private static GrpcDestination destination;
+	private GrpcDestination destination;
 
-	@BeforeAll
-	static void setUp() {
+	@BeforeEach
+	void setUp() {
 		destination = new GrpcDestination();
 	}
 
-	@AfterAll
-	static void tearDown() {
+	@AfterEach
+	void tearDown() {
 		ValidationUtils.tryClose(destination, "destination");
 	}
 
@@ -50,7 +51,7 @@ public class sendTests {
 	@Test
 	public void shouldCallBlockingUnaryWithPayloadAndMetadata() {
 
-		// arrange — mock the channel and client call to complete the gRPC lifecycle
+		// arrange - mock the channel and client call to complete the gRPC lifecycle
 
 		var channel = mock(ManagedChannel.class);
 		var clientCall = mock(ClientCall.class);
@@ -82,21 +83,21 @@ public class sendTests {
 			.setFullMethodName("test.Service/Method")
 			.setRequestMarshaller(new MethodDescriptor.Marshaller<byte[]>() {
 				@Override
-				public java.io.InputStream stream(byte[] value) {
+				public InputStream stream(byte[] value) {
 					return new ByteArrayInputStream(value);
 				}
 				@Override
-				public byte[] parse(java.io.InputStream stream) {
+				public byte[] parse(InputStream stream) {
 					try { return stream.readAllBytes(); } catch (Exception e) { throw new RuntimeException(e); }
 				}
 			})
 			.setResponseMarshaller(new MethodDescriptor.Marshaller<byte[]>() {
 				@Override
-				public java.io.InputStream stream(byte[] value) {
+				public InputStream stream(byte[] value) {
 					return new ByteArrayInputStream(value);
 				}
 				@Override
-				public byte[] parse(java.io.InputStream stream) {
+				public byte[] parse(InputStream stream) {
 					try { return stream.readAllBytes(); } catch (Exception e) { throw new RuntimeException(e); }
 				}
 			})
@@ -110,7 +111,7 @@ public class sendTests {
 
 		destination.doSend(message);
 
-		// assert — verify the channel was used to create a call (interceptor wraps, so newCall is invoked twice)
+		// assert - verify the channel was used to create a call (interceptor wraps, so newCall is invoked twice)
 
 		verify(channel).newCall(any(MethodDescriptor.class), any(CallOptions.class));
 	}

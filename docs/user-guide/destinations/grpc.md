@@ -90,8 +90,8 @@ Stream Keycloak events to gRPC services.
 | `destination.port` | `50051` | gRPC server port | `443` |
 | `destination.timeout-seconds` | `10` | Call timeout in seconds | `30` |
 | `destination.use-plaintext` | `false` | Use plaintext (no TLS) | `true` |
-| `destination.content-encoding` | _(empty)_ | Compress body (e.g., `gzip`) | `gzip` |
-| `destination.content-transfer-encoding` | _(empty)_ | Encode body (e.g., `base64`) | `base64` |
+| `destination.content-encoding` | _(empty)_ | Compress body (e.g., `gzip`). The server is not told, so add a header yourself if it needs to know | `gzip` |
+| `destination.content-transfer-encoding` | _(empty)_ | Encode body (e.g., `base64`). The server is not told either | `base64` |
 
 ### Custom Headers (Metadata)
 
@@ -102,7 +102,7 @@ kete.routes.grpc.destination.headers.x-source=keycloak
 kete.routes.grpc.destination.headers.x-environment=production
 ```
 
-These are sent as gRPC `Metadata` keys alongside the automatic `eventkind`, `eventtype`, and `contenttype` metadata entries.
+These are sent as gRPC `Metadata` keys alongside the automatic `eventkind`, `eventtype`, and `contenttype` metadata entries. A name that ends in `-bin` makes every send fail, because gRPC keeps such names for binary values.
 
 ### TLS Properties
 
@@ -110,12 +110,12 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS |
+| `destination.tls.enabled` | `false` | Use the `tls.*` stores below. TLS itself is on unless `use-plaintext=true`; without `tls.enabled=true` the stores are ignored and the certificates that the JVM trusts are used |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
 !!! note "Plaintext Mode"
-    Set `destination.use-plaintext=true` for development or when connecting to services without TLS (e.g., local gRPC servers, emulators). When `use-plaintext` is `false` (default), TLS is used and you may need to configure trust-store properties.
+    Set `destination.use-plaintext=true` for development or when connecting to services without TLS (e.g., local gRPC servers, emulators). When `use-plaintext` is `false` (default), TLS is used; for a private CA or a client certificate set `tls.enabled=true` and the stores. `use-plaintext=true` switches TLS off even when `tls.enabled=true`.
 
 
 

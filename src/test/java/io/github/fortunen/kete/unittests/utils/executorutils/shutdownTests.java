@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import io.github.fortunen.kete.utils.ExecutorUtils;
-import java.util.concurrent.ExecutorService;
 import org.junit.jupiter.api.Test;
 
 public class shutdownTests {
@@ -23,7 +22,7 @@ public class shutdownTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		// act
 
@@ -39,7 +38,7 @@ public class shutdownTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		// act
 
@@ -55,7 +54,7 @@ public class shutdownTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 		executor.shutdownNow();
 
 		// act & assert
@@ -69,7 +68,7 @@ public class shutdownTests {
 
 		// arrange
 
-		ExecutorService executor = ExecutorUtils.createService();
+		var executor = ExecutorUtils.createService();
 
 		// act
 

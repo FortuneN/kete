@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.activemq.transport.stomp.StompConnection;
-import org.apache.activemq.transport.stomp.StompFrame;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.keycloak.admin.client.Keycloak;
@@ -68,7 +67,7 @@ class StompDestinationE2ETests extends EndToEndTestBase {
 		var readerThread = new Thread(() -> {
 			while (running.get()) {
 				try {
-					StompFrame frame = connection.receive(1000);
+					var frame = connection.receive(1000);
 					if (frame != null && "MESSAGE".equals(frame.getAction())) {
 						receivedMessages.offer(new String(frame.getContent()));
 					}

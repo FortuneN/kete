@@ -13,15 +13,15 @@ Stream Keycloak events to ASP.NET SignalR hubs.
 
 | System | Notes |
 |--------|-------|
-| **ASP.NET Core SignalR** | Primary target, any ASP.NET Core hub |
-| **Azure SignalR Service** | Managed, serverless mode supported via access token |
-| **Self-hosted SignalR hubs** | Any custom .NET application hosting a SignalR hub |
+| **ASP.NET Core SignalR, built in** | The hub runs inside your own application, see [Built-In Hub](#built-in-hub) |
+| **Azure SignalR Service, Default mode** | Your application owns the hub, Azure holds the connections, see [Azure SignalR Service](#azure-signalr-service) |
+| **Azure SignalR Service, Serverless mode** | There is no hub application, see [Azure SignalR Service](#azure-signalr-service) |
 
 
 
 ## Example Configurations
 
-=== "Basic SignalR Hub"
+=== "Built-In Hub"
 
     ```bash
     kete.routes.signalr.destination.kind=signalr
@@ -29,13 +29,22 @@ Stream Keycloak events to ASP.NET SignalR hubs.
     kete.routes.signalr.destination.hub-method=SendEvent
     ```
 
-=== "Azure SignalR Service"
+=== "Azure SignalR (Default Mode)"
 
     ```bash
+    # the hub of your own application, not the address of the Azure service
     kete.routes.azure-signalr.destination.kind=signalr
-    kete.routes.azure-signalr.destination.url=https://my-signalr.service.signalr.net/hub
-    kete.routes.azure-signalr.destination.hub-method=BroadcastEvent
-    kete.routes.azure-signalr.destination.access-token=eyJhbGc...
+    kete.routes.azure-signalr.destination.url=https://my-app.example.com/events-hub
+    kete.routes.azure-signalr.destination.hub-method=SendEvent
+    ```
+
+=== "Azure SignalR (Serverless Mode)"
+
+    ```bash
+    kete.routes.azure-serverless.destination.kind=signalr
+    kete.routes.azure-serverless.destination.url=https://my-signalr.service.signalr.net/client/?hub=events
+    kete.routes.azure-serverless.destination.hub-method=SendEvent
+    kete.routes.azure-serverless.destination.access-token=eyJhbGc...
     ```
 
 === "With TLS"
@@ -74,6 +83,63 @@ Stream Keycloak events to ASP.NET SignalR hubs.
 
 
 
+## Built-In Hub
+
+This is SignalR as it comes with ASP.NET Core: the hub is a class in your own application. Set `url` to the address you gave to `MapHub`, and `hub-method` to the name of a method that takes one string:
+
+```csharp
+builder.Services.AddSignalR();
+app.MapHub<EventsHub>("/events-hub");
+
+public class EventsHub : Hub
+{
+    public Task SendEvent(string body) => Clients.All.SendAsync("KeycloakEvent", body);
+}
+```
+
+```bash
+kete.routes.signalr.destination.kind=signalr
+kete.routes.signalr.destination.url=http://signalr-server:5000/events-hub
+kete.routes.signalr.destination.hub-method=SendEvent
+```
+
+KETE does not wait for the method to finish, so an exception in it, or a method name that does not exist, is not noticed by KETE.
+
+
+
+## Azure SignalR Service
+
+Azure SignalR Service holds the client connections for you. What KETE needs depends on the service mode.
+
+### Default Mode
+
+Your application still owns the hub and calls `AddAzureSignalR()`. Set `url` to the hub address of **your application**, as with a built-in hub. The application sends KETE on to the Azure service, together with an access token for it, and your hub method receives the events. No `access-token` is needed for Azure; one that you set goes to your application.
+
+```bash
+kete.routes.signalr.destination.kind=signalr
+kete.routes.signalr.destination.url=https://my-app.example.com/events-hub
+kete.routes.signalr.destination.hub-method=SendEvent
+```
+
+### Serverless Mode
+
+There is no hub application, so KETE connects to the service directly:
+
+```bash
+kete.routes.signalr.destination.kind=signalr
+kete.routes.signalr.destination.url=https://my-signalr.service.signalr.net/client/?hub=events
+kete.routes.signalr.destination.hub-method=SendEvent
+kete.routes.signalr.destination.access-token=eyJhbGc...
+```
+
+- The address has the form `https://<name>.service.signalr.net/client/?hub=<hub>`. Without `/client/?hub=` the service answers `404`.
+- The access token is a JWT signed with the access key of the service (`HS256`), with the address above as its audience (`aud`). KETE uses the token as it is and does not renew it. After it has expired, new connections are refused with `401`, so give it a long enough lifetime. The `oauth.*` properties cannot create this token.
+- Nobody runs `hub-method` in this mode. The service forwards each event to the [upstream endpoint](https://learn.microsoft.com/en-us/azure/azure-signalr/concept-upstream) that you configure, for example an Azure Function with a SignalR trigger, and the function decides what to do with it. Without an upstream endpoint the events go nowhere, and KETE does not notice.
+
+For local tests, the [Azure SignalR emulator](https://learn.microsoft.com/en-us/azure/azure-signalr/signalr-howto-emulator) supports the Serverless mode.
+
+
+
 ## Configuration Properties
 
 ### Required Properties
@@ -81,7 +147,7 @@ Stream Keycloak events to ASP.NET SignalR hubs.
 | Property | Description | Example |
 |----------|-------------|---------|
 | `destination.kind` | Must be `signalr` | `signalr` |
-| `destination.url` | Full URL to the SignalR hub endpoint | `http://server:5000/hub` |
+| `destination.url` | Full URL to the SignalR hub endpoint. For Azure see [Azure SignalR Service](#azure-signalr-service) | `http://server:5000/hub` |
 
 ### Optional Properties
 
@@ -123,7 +189,7 @@ kete.routes.signalr.destination.hub-method=On${realmLowerCase}Event
 # → OnmasterEvent, OnmyrealmEvent
 ```
 
-Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`
+Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase}`, `${realmPascalCase}`, `${realmCamelCase}`, `${eventTypeLowerCase}`, `${eventTypeUpperCase}`, `${eventTypeKebabCase}`, `${eventTypePascalCase}`, `${eventTypeCamelCase}`, `${kindLowerCase}`, `${kindUpperCase}`, `${kindKebabCase}`, `${kindPascalCase}`, `${kindCamelCase}`, `${resourceTypeLowerCase}`, `${resourceTypeUpperCase}`, `${resourceTypeKebabCase}`, `${resourceTypePascalCase}`, `${resourceTypeCamelCase}`, `${operationTypeLowerCase}`, `${operationTypeUpperCase}`, `${operationTypeKebabCase}`, `${operationTypePascalCase}`, `${operationTypeCamelCase}`, `${resultLowerCase}`, `${resultUpperCase}`, `${resultKebabCase}`, `${resultPascalCase}`, `${resultCamelCase}`. The `${resourceType…}` and `${operationType…}` variables have a value only for admin events, see [Variables Without a Value](overview.md#variables-without-a-value)
 
 ### Authentication
 
@@ -178,6 +244,8 @@ Use the current Keycloak instance as the OAuth server. Automatically registers a
 | `destination.oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `destination.oauth.scope` | No | `""` | Requested OAuth scopes |
 
+The token requests create events of their own, see [Token From the Same Keycloak](http.md#token-from-the-same-keycloak).
+
 ```bash
 kete.routes.signalr.destination.oauth.enabled=true
 kete.routes.signalr.destination.oauth.mode=internal
@@ -199,7 +267,8 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 
 | Property | Default | Description |
 |----------|---------|-------------|
-| `destination.tls.enabled` | `false` | Enable TLS — required for `tls.*` stores to be applied (otherwise the JVM default trust store is used) |
+| `destination.tls.enabled` | `false` | Apply the `tls.*` settings below. The URL decides whether TLS is used: `https://` with TLS, `http://` without, whatever this is set to. When `false`, an `https://` URL uses the JVM's default trust store |
+| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. Only read when `tls.enabled=true`; set it to `true` then, because the check is on without `tls.enabled` and off with it |
 | `destination.tls.key-store.*` | - | Client certificate for mTLS |
 | `destination.tls.trust-store.*` | - | CA certificates |
 
@@ -215,11 +284,11 @@ kete.routes.local.destination.url=http://localhost:5000/events-hub
 kete.routes.local.destination.hub-method=OnKeycloakEvent
 ```
 
-### Example 2: Azure SignalR Service with Token
+### Example 2: Azure SignalR Service in Serverless Mode
 
 ```bash
 kete.routes.azure.destination.kind=signalr
-kete.routes.azure.destination.url=https://my-app.service.signalr.net/hub
+kete.routes.azure.destination.url=https://my-signalr.service.signalr.net/client/?hub=events
 kete.routes.azure.destination.access-token=eyJhbGciOiJIUzI1NiIs...
 kete.routes.azure.destination.hub-method=BroadcastEvent
 kete.routes.azure.destination.timeout-seconds=15

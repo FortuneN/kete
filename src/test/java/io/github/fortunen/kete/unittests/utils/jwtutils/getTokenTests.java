@@ -2,7 +2,9 @@ package io.github.fortunen.kete.unittests.utils.jwtutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +15,9 @@ import com.nimbusds.oauth2.sdk.http.HTTPRequest;
 import com.nimbusds.oauth2.sdk.http.HTTPResponse;
 import io.github.fortunen.kete.utils.JwtUtils;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
@@ -39,18 +44,6 @@ public class getTokenTests {
 			.isNotNull()
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("tokenRequestFactory is required");
-	}
-
-	@Test
-	public void shouldCreateNewInstanceSuccessfully() {
-
-		// act
-
-		var holder = new JwtUtils.CachedTokenHolder();
-
-		// assert
-
-		assertThat(holder).isNotNull();
 	}
 
 	@Test
@@ -94,23 +87,67 @@ public class getTokenTests {
 	}
 
 	@Test
-	public void shouldRequestNewTokenWhenTheOldOneIsAboutToExpire() throws Exception {
+	public void shouldRequestNewTokenThirtySecondsBeforeTheOldOneExpires() throws Exception {
 
 		// arrange
 
-		var holder = new JwtUtils.CachedTokenHolder();
+		var factory = createFactory("\"expires_in\":300");
+
+		// act
+
+		var tokens = getTokensAfterSeconds(factory, 0, 269, 270);
+
+		// assert
+
+		assertThat(tokens).containsExactly("token-1", "token-1", "token-2");
+	}
+
+	@Test
+	public void shouldTreatTheDefaultTokenLifetimeOfKeycloakLikeAnyLongerOne() throws Exception {
+
+		// arrange
+
+		var factory = createFactory("\"expires_in\":60");
+
+		// act
+
+		var tokens = getTokensAfterSeconds(factory, 0, 29, 30);
+
+		// assert
+
+		assertThat(tokens).containsExactly("token-1", "token-1", "token-2");
+	}
+
+	@Test
+	public void shouldReuseShortLivedTokenForHalfItsLife() throws Exception {
+
+		// arrange
+
 		var factory = createFactory("\"expires_in\":20");
 
 		// act
 
-		var first = holder.getToken(factory);
-		var second = holder.getToken(factory);
+		var tokens = getTokensAfterSeconds(factory, 0, 9, 10);
 
 		// assert
 
-		assertThat(first.getValue()).isEqualTo("token-1");
-		assertThat(second.getValue()).isEqualTo("token-2");
-		verify(factory, times(2)).get();
+		assertThat(tokens).containsExactly("token-1", "token-1", "token-2");
+	}
+
+	@Test
+	public void shouldNotRequestATokenPerEventEvenWhenTokensLiveOnlyOneSecond() throws Exception {
+
+		// arrange
+
+		var factory = createFactory("\"expires_in\":1");
+
+		// act
+
+		var tokens = getTokensAfterSeconds(factory, 0, 0, 1);
+
+		// assert
+
+		assertThat(tokens).containsExactly("token-1", "token-1", "token-2");
 	}
 
 	@Test
@@ -151,6 +188,25 @@ public class getTokenTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("no token endpoint");
 		assertThat(token.getValue()).isEqualTo("token-1");
+	}
+
+	private static List<String> getTokensAfterSeconds(Supplier<TokenRequest> factory, long... seconds) {
+
+		var holder = new JwtUtils.CachedTokenHolder();
+		var start = Instant.parse("2026-01-01T00:00:00Z");
+		var tokens = new ArrayList<String>();
+
+		for (var second : seconds) {
+
+			var now = start.plusSeconds(second);
+
+			try (var instant = mockStatic(Instant.class, CALLS_REAL_METHODS)) {
+				instant.when(Instant::now).thenReturn(now);
+				tokens.add(holder.getToken(factory).getValue());
+			}
+		}
+
+		return tokens;
 	}
 
 	@SuppressWarnings("unchecked")

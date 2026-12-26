@@ -71,6 +71,9 @@ Event detail keys support both raw (`${details.redirect_uri}`) and camelCase (`$
 
 **Undefined variables** resolve to an empty string.
 
+!!! note "Placeholders that are replaced at start-up"
+    Like every setting, `template-file-text` is first processed once when Keycloak starts, see [Values From Other Environment Variables](../configuration.md#values-from-other-environment-variables). `${env:…}`, `${sys:…}` and `${date:…}` therefore give one fixed value for all events. A default does not work: `${userId:-unknown}` always becomes `unknown`. `${kind}` becomes the serializer's own setting `template`. A template read with `template-file-path` or `template-file-base64` is not processed this way.
+
 ### Variable Escaping
 
 Set a global escape mode with `variable-escape`, then override individual variables with the `:filter` suffix:
@@ -100,7 +103,7 @@ kete.routes.myroute.serializer.template-file-text={"user": "${userId}", "time": 
 
 `${eventJson}` holds the complete event exactly as the [JSON serializer](json.md) writes it, so a template can wrap it in a message envelope without listing every field. It is only serialized when the template references it.
 
-Insert it unescaped (`${eventJson}` with the default `none` escape, or `${eventJson:none}` when a global escape is set) to embed it as a JSON object. With `json` escaping it becomes a JSON string instead.
+Insert it unescaped (`${eventJson}` with the default `none` escape, or `${eventJson:none}` when a global escape is set) to embed it as a JSON object. With `json` escaping it becomes the content of a JSON string instead; write the quotes around it yourself: `"${eventJson:json}"`.
 
 ```bash
 kete.routes.bus.serializer.kind=template

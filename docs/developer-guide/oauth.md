@@ -10,7 +10,7 @@ KETE ships one OAuth 2.0 **Client Credentials** implementation (`OAuthMaterial`)
 Features:
 
 - Automatic token retrieval with the Client Credentials grant (Nimbus `oauth2-oidc-sdk`)
-- Thread-safe token caching with expiry tracking; tokens are refreshed 30 seconds before they expire
+- Thread-safe token caching with expiry tracking; tokens are refreshed 30 seconds before they expire, and tokens that live less than a minute after half their life
 - Default lifetime of 3600 seconds when the token response carries no `expires_in`
 
 
@@ -39,6 +39,8 @@ kete.routes.<name>.destination.oauth.enabled=true
 | `oauth.client-secret` | Yes | - | Client secret |
 | `oauth.timeout-seconds` | No | `30` | Connect and read timeout in seconds for the token request; `0` means no limit |
 | `oauth.scope` | No | `""` | Requested scopes (space-separated) |
+
+When `token-url` points to the Keycloak that KETE runs in, every token request creates an event itself, see [Token From the Same Keycloak](../user-guide/destinations/http.md#token-from-the-same-keycloak). This applies to internal mode as well.
 
 ```bash
 kete.routes.api.destination.authentication-type=oauth
@@ -78,7 +80,9 @@ This automatically:
 3. Enables its service account (client credentials grant)
 4. Derives the token URL for the realm unless `oauth.token-url` is set
 
-If the realm does not exist, or client registration fails, a `WARN` is logged and the route still starts; every token request then fails at send time (`OAuth token request failed: …`), which surfaces as delivery failures for `http` and `soap` routes. Destinations that authenticate when they connect (`websocket`, `signalr`, `socketio`) fail to initialize instead and are retried in the background.
+A client that already exists is used as it is: when its service accounts are switched off, KETE does not switch them on. When it has no secret, KETE stores its generated one. The registration runs in a transaction of its own (`KeycloakUtils`), so a failure leaves nothing behind and does not disturb Keycloak's start.
+
+If the realm does not exist, or client registration fails, a `WARN` is logged and the route still starts; every token request then fails at send time (`OAuth token request failed: …`), which surfaces as delivery failures for `http` and `soap` routes. A later attempt in the background does not repeat the registration; that happens only at the next start. Destinations that authenticate when they connect (`websocket`, `signalr`, `socketio`, `pulsar`) fail to initialize instead and are retried in the background.
 
 
 
@@ -174,10 +178,12 @@ Keycloak token URLs have the form `https://{keycloak-host}/realms/{realm}/protoc
 | `OAuth token request failed: <error object>` | The token endpoint rejected the request. The error object carries the OAuth error code (`invalid_client`, `invalid_scope`, …). Check client ID/secret, that the client is confidential with service accounts enabled, and that the requested scopes are allowed. |
 | `oauth configuration is required when authentication-type is 'oauth'` (Pulsar) | `oauth.enabled` must be `true` when `authentication-type=oauth`. |
 | `realm is required for INTERNAL mode` | Set `oauth.realm` in internal mode. |
-| Requests fail once the first token expires | Check the authorization server's `expires_in`; tokens are refreshed 30 seconds before expiry, so synchronise clocks (NTP). |
+| Requests arrive without an `Authorization` header (`http`, `soap`) | `authentication-type=oauth` and `oauth.enabled=true` are needed together. With only one of them no token is requested, and no error is logged. |
+| `PKIX path building failed` | The token server's certificate comes from a CA that Keycloak does not trust. `destination.tls.*` does not apply to the token request; use `KC_TRUSTSTORE_PATHS`. |
+| Requests fail once the first token expires | Check that the authorization server's `expires_in` is the real lifetime. KETE counts it from the moment the token arrives and asks for a new token 30 seconds before the end (after half the lifetime when the token lives less than a minute); the clocks of the two servers play no part in this. |
 | Token request hangs | The token server does not answer. The request is given up after `oauth.timeout-seconds` (30 by default; `0` means no limit; `destination.timeout-seconds` does not apply to it), or after twice that when the server cannot be reached or does not complete the TLS handshake. Check network connectivity and firewall rules to `oauth.token-url`. |
 
-Internal-mode problems are logged at `WARN` by `io.github.fortunen.kete.OAuthMaterial` (realm not found, client registration failed). Raise that category's log level to `DEBUG` in Keycloak (`--log-level=INFO,io.github.fortunen.kete:DEBUG`) for more detail.
+Internal-mode problems are logged at `WARN` by `io.github.fortunen.kete.OAuthMaterial` (realm not found, client registration failed). Refused token requests also show up in Keycloak's own log as `CLIENT_LOGIN_ERROR`, with the reason in `error`.
 
 
 

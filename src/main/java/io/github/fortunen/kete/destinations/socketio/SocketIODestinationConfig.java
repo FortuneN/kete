@@ -84,6 +84,7 @@ public class SocketIODestinationConfig extends DestinationConfig {
 
 		options = new IO.Options();
 		options.reconnection = true;
+		options.forceNew = true; // otherwise routes to one server with different namespaces share a connection, with the headers, token, path and tls of the route that connects first
 		options.timeout = timeoutSeconds * 1000L;
 
 		if (configuration.containsKey(PATH)) {

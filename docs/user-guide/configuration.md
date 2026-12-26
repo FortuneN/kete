@@ -9,7 +9,7 @@ KETE reads its configuration from the **environment variables** of the Keycloak 
 
 Names contain dots and hyphens, so set them with a tool that accepts arbitrary variable names — Docker/Compose `environment:`, Kubernetes `env:`/`envFrom:`, or `env 'name=value' kc.sh start` (also inside a systemd `ExecStart=`, see [Bare Metal](deployments/bare-metal.md#systemd-service-configuration)). Plain `export name=value` is rejected by POSIX shells because of the dots, and systemd's own `Environment=` ignores such names.
 
-Docker Compose replaces `${…}` in its files itself. Write KETE's [template variables](destinations/overview.md#template-variables) with two dollar signs there, for example `$${realmLowerCase}`; otherwise they end up empty.
+Docker Compose replaces `${…}` in its files itself. Write KETE's [template variables](destinations/overview.md#template-variables) with two dollar signs there, for example `$${realmLowerCase}`; otherwise they end up empty. A `$` before a letter, for example in a password, needs doubling for the same reason: Compose turns `pa$word` into `pa`. A `$` at the end, as in `regex:^LOGIN$`, can stay as it is.
 
 ```bash
 kete.enabled=true
@@ -19,7 +19,21 @@ kete.routes.myroute.destination.bootstrap.servers=kafka:9092
 kete.routes.myroute.destination.topic=keycloak-events
 ```
 
-Values are trimmed of surrounding whitespace. Unknown keys are ignored.
+Values are trimmed of surrounding whitespace. Unknown keys are ignored. Kinds and matcher prefixes are written in lower case: `JSON`, `HTTP` or `GLOB:` are not found. A route name must not contain a dot.
+
+## Values From Other Environment Variables
+
+A value can take text from another environment variable of the Keycloak process with `${env:NAME}`, for example when your platform already provides a password under its own name:
+
+```bash
+kete.routes.myroute.destination.password=${env:BROKER_PASSWORD}
+```
+
+- If the variable does not exist, the text `${env:BROKER_PASSWORD}` stays in the value.
+- In a Docker Compose file write `$${env:BROKER_PASSWORD}`, with two dollar signs.
+- The [Kafka](destinations/kafka.md) destination hands its client settings to the Kafka client unchanged, for example `topic` and `sasl.jaas.config`. `${env:…}` does not work in them.
+- `${sys:NAME}` (Java system property) and `${date:FORMAT}` work as well. All of them are read once, when Keycloak starts.
+- Only settings are replaced, never the content of an event: a user who types `${env:BROKER_PASSWORD}` as a username does not get the password.
 
 ## Configuration Pattern
 

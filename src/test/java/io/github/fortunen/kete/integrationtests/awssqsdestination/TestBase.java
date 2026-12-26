@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -61,11 +62,15 @@ public class TestBase {
 		}
 	}
 
-	@SuppressWarnings("resource")
 	protected void startLocalStack() {
+		startLocalStack("sqs");
+	}
+
+	@SuppressWarnings("resource")
+	protected void startLocalStack(String services) {
 		localstack = new GenericContainer<>(DockerImageName.parse(LOCALSTACK_IMAGE))
 			.withExposedPorts(LOCALSTACK_PORT)
-			.withEnv("SERVICES", "sqs");
+			.withEnv("SERVICES", services);
 		localstack.start();
 		waitForLocalStackReady();
 		sqsClient = buildVerificationSqsClient();
@@ -166,7 +171,7 @@ public class TestBase {
 		// require two consecutive successful probes; the emulator can answer once while
 		// still warming up and then fail the next call
 
-		var consecutiveSuccesses = new java.util.concurrent.atomic.AtomicInteger();
+		var consecutiveSuccesses = new AtomicInteger();
 
 		var baseUrl = getLocalStackBaseUrl();
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {

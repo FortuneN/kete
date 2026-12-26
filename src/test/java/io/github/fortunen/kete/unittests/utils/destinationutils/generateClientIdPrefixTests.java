@@ -2,24 +2,13 @@ package io.github.fortunen.kete.unittests.utils.destinationutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.utils.DestinationUtils;
 
 public class generateClientIdPrefixTests {
-
-	@Test
-	public void shouldReturnNonNullValue() {
-
-		// act
-
-		var result = DestinationUtils.generateClientIdPrefix();
-
-		// assert
-
-		assertThat(result).isNotNull();
-	}
 
 	@Test
 	public void shouldStartWithConstantsId() {
@@ -56,7 +45,7 @@ public class generateClientIdPrefixTests {
 		// assert
 
 		var uuid = result.substring(Constants.ID.length() + 1);
-		assertThat(uuid).isEqualTo(uuid.toLowerCase());
+		assertThat(uuid).isEqualTo(uuid.toLowerCase(Locale.ROOT));
 	}
 
 	@Test

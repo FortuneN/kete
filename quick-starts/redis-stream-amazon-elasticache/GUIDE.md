@@ -96,7 +96,7 @@ XREVRANGE keycloak-events + - COUNT 10
 | Connection refused | Ensure you're in the same VPC and security group allows port 6379 |
 | Authentication failed | Verify AUTH token |
 | TLS errors | Ensure `tls.enabled=true` |
-| Streams not supported | Use Redis engine version 6.2 or higher |
+| Streams not supported | Use Redis engine version 5.0 or higher |
 
 ## Cleanup
 

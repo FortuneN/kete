@@ -4,29 +4,49 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.net.URI;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.LogRecord;
 
+import org.apache.commons.pool2.impl.GenericObjectPool;
 import org.junit.jupiter.api.Test;
 import org.keycloak.events.Event;
 import org.keycloak.events.EventType;
 import org.mockito.ArgumentCaptor;
 
+import com.nimbusds.oauth2.sdk.TokenRequest;
+import com.nimbusds.oauth2.sdk.token.AccessToken;
+import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
+
+import io.github.fortunen.kete.Destination;
+import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.OAuthMaterial;
+import io.github.fortunen.kete.OAuthMaterial.OAuthMode;
 import io.github.fortunen.kete.ProviderFactory;
+import io.github.fortunen.kete.Route;
 import io.github.fortunen.kete.Serializer;
 import io.github.fortunen.kete.SerializerRoutes;
+import io.github.fortunen.kete.utils.JwtUtils;
 import io.github.fortunen.kete.utils.LogThrottle;
 import io.github.fortunen.kete.utils.MetricsUtils;
+import lombok.SneakyThrows;
 
 class acceptEventTests extends TestBase {
 
@@ -172,6 +192,186 @@ class acceptEventTests extends TestBase {
 		assertThat(getLoggedMessages()).containsExactly("Failed to send LOGIN : event-1 : to route : failing-route (12 similar failures suppressed in the last minute)");
 	}
 
+	@Test
+	void shouldNotLoopWhenKeycloakRefusesTheClientsOfTwoRoutes() {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var auditRoute = createRoute("audit-route", serializer);
+		var ordersRoute = createOAuthRoute("orders-route", serializer, "orders-client");
+		var billingRoute = createOAuthRoute("billing-route", serializer, "billing-client");
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(ordersRoute, billingRoute, auditRoute)) });
+
+		// act
+
+		var refusedClients = deliverWithKeycloak(createEvent("event-1", EventType.LOGIN_ERROR), clientId -> {
+			throw new IOException("OAuth token request failed: invalid_client");
+		});
+
+		// assert
+
+		assertThat(refusedClients).containsExactly("orders-client", "billing-client");
+		verify(auditRoute, times(3)).send(any());
+	}
+
+	@Test
+	void shouldNotLoopWhenEveryTokenLivesOnlySeconds() {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var route = createOAuthRoute("orders-route", serializer, "orders-client");
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(route)) });
+
+		// act
+
+		var clientsThatLoggedIn = deliverWithKeycloak(createEvent("event-1", EventType.LOGIN), clientId -> new BearerAccessToken("token", 20, null));
+
+		// assert
+
+		assertThat(clientsThatLoggedIn).containsExactly("orders-client");
+	}
+
+	@Test
+	void shouldForwardRefusedLoginsOfItsOwnClientWhileTheRouteGetsTokens() throws Exception {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var route = createOAuthRoute("orders-route", serializer, "orders-client");
+		var destination = route.getDestinationPool().borrowObject();
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(route)) });
+		var guessedSecret = createRefusedLogin("event-1", "orders-client");
+
+		// act
+
+		deliverWithKeycloak(guessedSecret, clientId -> new BearerAccessToken("token", 300, null));
+
+		// assert
+
+		var messages = ArgumentCaptor.forClass(EventMessage.class);
+		verify(destination, times(2)).send(messages.capture());
+		assertThat(messages.getAllValues()).extracting(EventMessage::eventType).containsExactly("CLIENT_LOGIN_ERROR", "CLIENT_LOGIN");
+	}
+
+	@Test
+	void shouldKeepTryingWithEveryOtherEventUntilTheRouteGetsATokenAgain() throws Exception {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var route = createOAuthRoute("orders-route", serializer, "orders-client");
+		var destination = route.getDestinationPool().borrowObject();
+		var refusals = new AtomicInteger(3);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(route)) });
+		TokenEndpoint tokenEndpoint = clientId -> {
+
+			if (refusals.getAndDecrement() > 0) {
+				throw new IOException("OAuth token request failed: invalid_client");
+			}
+
+			return new BearerAccessToken("token", 300, null);
+		};
+
+		// act
+
+		deliverWithKeycloak(createEvent("event-1", EventType.LOGIN), tokenEndpoint);
+		deliverWithKeycloak(createRefusedLogin("event-2", "shop"), tokenEndpoint);
+		deliverWithKeycloak(createRefusedLogin("event-3", null), tokenEndpoint);
+		deliverWithKeycloak(createRefusedLogin("event-4", "shop"), tokenEndpoint);
+		deliverWithKeycloak(createRefusedLogin("event-5", "orders-client"), tokenEndpoint);
+
+		// assert
+
+		assertThat(refusals).as("every event led to one token request until one succeeded").hasValue(-1);
+		var messages = ArgumentCaptor.forClass(EventMessage.class);
+		verify(destination, times(6)).send(messages.capture());
+		assertThat(messages.getAllValues()).extracting(EventMessage::eventId).containsExactly("event-1", "event-2", "event-3", "event-4", "login-of-orders-client", "event-5");
+	}
+
+	// answers token requests like Keycloak, which reports each of them as an event of its own, and returns the clients that asked
+
+	private List<String> deliverWithKeycloak(Event event, TokenEndpoint tokenEndpoint) {
+
+		var clients = new ArrayList<String>();
+		var events = new ArrayDeque<Event>(List.of(event));
+
+		try (var jwtUtils = mockStatic(JwtUtils.class)) {
+
+			jwtUtils.when(() -> JwtUtils.exchange(any(), anyInt())).thenAnswer(invocation -> {
+
+				var clientId = invocation.<TokenRequest>getArgument(0).getClientAuthentication().getClientID().getValue();
+
+				clients.add(clientId);
+
+				try {
+
+					var token = tokenEndpoint.request(clientId);
+					var login = createEvent("login-of-" + clientId, EventType.CLIENT_LOGIN);
+					login.setClientId(clientId);
+					events.add(login);
+
+					return token;
+
+				} catch (IOException exception) {
+					events.add(createRefusedLogin("refused-login-of-" + clientId, clientId));
+					throw exception;
+				}
+			});
+
+			while (!events.isEmpty() && clients.size() < 100) {
+				factory.accept(events.poll());
+			}
+		}
+
+		return clients;
+	}
+
+	@SuppressWarnings("unchecked")
+	@SneakyThrows
+	private static Route createOAuthRoute(String name, Serializer serializer, String clientId) {
+
+		var oauth = OAuthMaterial.builder()
+			.withEnabled(true)
+			.withMode(OAuthMode.EXTERNAL)
+			.withTokenUri(URI.create("http://localhost/token"))
+			.withClientId(clientId)
+			.withClientSecret("test-secret")
+			.build();
+
+		var destinationConfig = mock(DestinationConfig.class);
+		when(destinationConfig.getOauth()).thenReturn(oauth);
+
+		var destination = mock(Destination.class);
+		doAnswer(invocation -> oauth.getAccessToken()).when(destination).send(any());
+
+		var destinationPool = mock(GenericObjectPool.class);
+		when(destinationPool.borrowObject()).thenReturn(destination);
+
+		var route = new Route();
+		route.setName(name);
+		route.setSerializer(serializer);
+		route.setDestinationPool(destinationPool);
+		route.setDestinationConfig(destinationConfig);
+
+		return route;
+	}
+
+	private static Event createRefusedLogin(String id, String clientId) {
+
+		var event = createEvent(id, EventType.CLIENT_LOGIN_ERROR);
+		event.setClientId(clientId);
+		event.setError("invalid_client_credentials");
+
+		return event;
+	}
+
+	@FunctionalInterface
+	private interface TokenEndpoint {
+		AccessToken request(String clientId) throws IOException;
+	}
+
 	private static Serializer createSerializer() {
 
 		var serializer = mock(Serializer.class);
@@ -206,5 +406,29 @@ class acceptEventTests extends TestBase {
 
 		verify(route, never()).send(any());
 		assertThat(getLoggedMessages()).contains("Event has null type, skipping: event-1");
+	}
+
+	@Test
+	void shouldSendOnlyToRoutesThatAcceptTheRealmAndTheEvent() {
+
+		// arrange
+
+		var serializer = createSerializer();
+		var acceptingRoute = createRoute("accepting-route", serializer);
+		var otherRealmRoute = createRoute("other-realm-route", serializer);
+		when(otherRealmRoute.acceptRealm("master")).thenReturn(false);
+		var otherEventRoute = createRoute("other-event-route", serializer);
+		when(otherEventRoute.acceptEvent("LOGIN")).thenReturn(false);
+		factory.setSerializersWithRoutes(new SerializerRoutes[] { new SerializerRoutes(serializer, List.of(otherRealmRoute, otherEventRoute, acceptingRoute)) });
+
+		// act
+
+		factory.accept(createEvent("event-1", EventType.LOGIN));
+
+		// assert
+
+		verify(acceptingRoute).send(any());
+		verify(otherRealmRoute, never()).send(any());
+		verify(otherEventRoute, never()).send(any());
 	}
 }

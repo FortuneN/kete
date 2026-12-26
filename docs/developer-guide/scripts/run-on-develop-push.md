@@ -27,7 +27,7 @@ After tests pass, [`run-coverage-badge.ps1`](run-coverage-badge.md) reads the Ja
 | ≥ 40% | yellow |
 | < 40% | red |
 
-The Develop workflow (`develop.yml`) produces the same file from the merged shard data and uploads it as the `coverage-badge` workflow artifact, next to `mutation-badge`; the release pipeline publishes both with the documentation site (see [Release Push](run-on-release-push.md#coverage-badge)). CI never commits the files.
+The Develop workflow (`develop.yml`) produces the same file from the merged shard data and uploads it as the `coverage-badge` workflow artifact, next to `mutation-badge`; the release pipeline publishes both with the documentation site (see [Release Push](run-on-release-push.md#coverage-badges)). CI never commits the files.
 
 ## Output
 

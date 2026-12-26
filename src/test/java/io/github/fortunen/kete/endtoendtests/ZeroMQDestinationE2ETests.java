@@ -83,7 +83,7 @@ class ZeroMQDestinationE2ETests extends EndToEndTestBase {
 
 				triggerLoginEvent(keycloak);
 
-				// assert — wait for message from Keycloak via ZeroMQ
+				// assert - wait for message from Keycloak via ZeroMQ
 
 				var receivedMessage = new AtomicReference<byte[]>();
 

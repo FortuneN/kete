@@ -3,6 +3,7 @@ package io.github.fortunen.kete.integrationtests.redispubsubdestination;
 import static org.awaitility.Awaitility.await;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -244,7 +245,7 @@ public class TestBase {
 			messages.add(message);
 		}
 
-		public java.util.List<String> getMessages() {
+		public List<String> getMessages() {
 			return messages;
 		}
 	}
