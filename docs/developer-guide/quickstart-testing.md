@@ -10,8 +10,10 @@ Each quickstart can be tested manually using the following general pattern:
 
 ```bash
 cd quick-starts/<quickstart-name>
-docker compose up -d
+docker compose up -d --pull always
 ```
+
+`--pull always` fetches the newest images. Leave it out to test images that you built yourself, because it would replace them with the released ones.
 
 ### 2. Wait for Services
 

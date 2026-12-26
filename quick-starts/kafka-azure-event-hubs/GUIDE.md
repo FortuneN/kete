@@ -79,7 +79,7 @@ EVENTHUB_CONNECTION_STRING=Endpoint=sb://my-keycloak-ns.servicebus.windows.net/;
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

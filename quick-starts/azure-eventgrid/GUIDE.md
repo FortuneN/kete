@@ -101,7 +101,7 @@ EVENTGRID_KEY=your-access-key-here
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

@@ -91,7 +91,7 @@ SERVICEBUS_SAS_KEY=your-sas-key-here
 ## Running
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ## Testing

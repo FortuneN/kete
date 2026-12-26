@@ -103,7 +103,7 @@ services:
 ### Step 2: Start the stack
 
 ```bash
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ### Step 3: See events flowing
