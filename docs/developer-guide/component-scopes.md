@@ -32,7 +32,7 @@ Inspired by .NET Core DI concepts (Transient/Scoped/Singleton):
 - Stateless services
 - Request-scoped operations
 - Operations that should not share state
-- All 31 destinations, the 4 matchers and the 11 certificate loaders
+- All 32 destinations, the 4 matchers and the 11 certificate loaders
 - The `template`, `multipart-form` and `url-encoded-form` serializers (the other 10 serializers are SINGLETON)
 
 **Lifecycle**:

@@ -1,0 +1,24 @@
+# Azure SQL Managed Instance (Service Broker)
+# See GUIDE.md for setup instructions
+
+services:
+
+  keycloak:
+    image: ghcr.io/fortunen/kete/quick-start-keycloak
+    command: start-dev
+    ports:
+      - 8080:8080
+      - 9000:9000
+    environment:
+      # Azure SQL Managed Instance configuration
+      # Replace these values or use a .env file
+      kete.routes.quick-start.destination.kind: sqlserver-service-broker
+      kete.routes.quick-start.destination.host: ${AZURE_SQL_MI_HOST:-<YOUR-INSTANCE-NAME>.public.<YOUR-DNS-ZONE>.database.windows.net}
+      kete.routes.quick-start.destination.port: 3342
+      kete.routes.quick-start.destination.database: events
+      kete.routes.quick-start.destination.username: keycloak
+      kete.routes.quick-start.destination.password: ${AZURE_SQL_MI_PASSWORD:-<YOUR-PASSWORD>}
+      kete.routes.quick-start.destination.from-service: keycloak
+      kete.routes.quick-start.destination.to-service: keycloak-events
+      kete.routes.quick-start.destination.tls.enabled: "true"
+      kete.routes.quick-start.destination.tls.verify-hostname: "true"

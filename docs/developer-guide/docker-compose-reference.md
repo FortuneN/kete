@@ -90,6 +90,7 @@ All Docker images are built from Dockerfiles in `quick-starts/$images/`:
 | `quick-start-redis` | `quick-starts/$images/redis/Dockerfile` | Redis |
 | `quick-start-redpanda` | `quick-starts/$images/redpanda/Dockerfile` | Redpanda (Kafka-compatible) |
 | `quick-start-datastax-luna` | `quick-starts/$images/datastax-luna/Dockerfile` | DataStax Luna Streaming (Pulsar-compatible) |
+| `quick-start-sqlserver` | `quick-starts/$images/sqlserver/Dockerfile` | SQL Server (Developer edition) |
 | `quick-start-stomp-emqx` | `quick-starts/$images/stomp-emqx/Dockerfile` | EMQX configured for STOMP |
 | `quick-start-valkey` | `quick-starts/$images/valkey/Dockerfile` | Valkey (Redis fork) |
 | `quick-start-vernemq` | `quick-starts/$images/vernemq/Dockerfile` | VerneMQ MQTT broker |

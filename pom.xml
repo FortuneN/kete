@@ -406,6 +406,11 @@
 			<version>42.7.15</version>
 		</dependency>
 		<dependency>
+			<groupId>com.microsoft.sqlserver</groupId>
+			<artifactId>mssql-jdbc</artifactId>
+			<version>13.6.3.jre11</version>
+		</dependency>
+		<dependency>
 			<groupId>io.nats</groupId>
 			<artifactId>jnats</artifactId>
 			<version>2.27.0</version>
@@ -936,9 +941,15 @@
 										<exclude>META-INF/jandex.idx</exclude>
 									</excludes>
 								</filter>
-								<!-- without this file no code in Keycloak finds KETE's copy of the driver through java.sql.DriverManager -->
+								<!-- without this file no code in Keycloak finds KETE's copy of these drivers through java.sql.DriverManager -->
 								<filter>
 									<artifact>org.postgresql:postgresql</artifact>
+									<excludes>
+										<exclude>META-INF/services/java.sql.Driver</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>com.microsoft.sqlserver:mssql-jdbc</artifact>
 									<excludes>
 										<exclude>META-INF/services/java.sql.Driver</exclude>
 									</excludes>
@@ -1206,6 +1217,19 @@
 								<relocation>
 									<pattern>org.postgresql</pattern>
 									<shadedPattern>kete.org.postgresql</shadedPattern>
+								</relocation>
+								<!-- Microsoft JDBC driver for SQL Server -->
+								<relocation>
+									<pattern>com.microsoft.sqlserver</pattern>
+									<shadedPattern>kete.com.microsoft.sqlserver</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>microsoft.sql</pattern>
+									<shadedPattern>kete.microsoft.sql</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>mssql</pattern>
+									<shadedPattern>kete.mssql</shadedPattern>
 								</relocation>
 								<!-- NATS client -->
 								<relocation>

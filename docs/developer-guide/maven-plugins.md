@@ -34,7 +34,7 @@ The build uses the standard Maven test directory structure:
 
 ## Uber-JAR
 
-The `maven-shade-plugin` creates a single JAR (`kete.jar`) containing all dependencies, relocated under `kete.*` (108 relocations; `com.github.luben.zstd` and `org.xerial.snappy` keep their names, because their native libraries look the classes up by name). Transformers: `ServicesResourceTransformer` (merges `META-INF/services`), `ManifestResourceTransformer` (Implementation-Title/Version, Build-Timestamp, Build-Jdk), `ApacheLicenseResourceTransformer` and `ApacheNoticeResourceTransformer`. Filters strip `module-info.class`, signature files and `META-INF/maven/**` from dependencies.
+The `maven-shade-plugin` creates a single JAR (`kete.jar`) containing all dependencies, relocated under `kete.*` (111 relocations; `com.github.luben.zstd` and `org.xerial.snappy` keep their names, because their native libraries look the classes up by name). Transformers: `ServicesResourceTransformer` (merges `META-INF/services`), `ManifestResourceTransformer` (Implementation-Title/Version, Build-Timestamp, Build-Jdk), `ApacheLicenseResourceTransformer` and `ApacheNoticeResourceTransformer`. Filters strip `module-info.class`, signature files and `META-INF/maven/**` from dependencies.
 
 
 

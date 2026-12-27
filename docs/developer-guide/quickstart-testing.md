@@ -43,7 +43,7 @@ curl -X POST 'http://localhost:8080/realms/master/protocol/openid-connect/token'
 
 #### For Message Brokers (Kafka, MQTT, AMQP, etc.)
 
-Almost every quickstart (97 of 99) ships a `check-event-reception.ps1`. For the local quickstarts it consumes from the destination and reports whether the event arrived; run it after triggering the login. For the cloud services it checks nothing, because it has no access to your account: follow the `GUIDE.md` there. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
+Almost every quickstart (101 of 103) ships a `check-event-reception.ps1`. For the local quickstarts it consumes from the destination and reports whether the event arrived; run it after triggering the login. For the cloud services it checks nothing, because it has no access to your account: follow the `GUIDE.md` there. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
 
 **Kafka:**
 ```bash
@@ -70,6 +70,12 @@ docker exec <rabbitmq-container> rabbitmqadmin get queue=keycloak-events
 ```bash
 docker exec <postgresql-container> psql -U kete -d events \
   -c "SELECT message FROM pgmq.read('keycloak-events', 0, 10)"
+```
+
+**SQL Server Service Broker:**
+```bash
+docker exec <sqlserver-container> /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Password123!' -d events -y 0 \
+  -Q "SELECT CAST(message_body AS varchar(max)) FROM [keycloak-events] WHERE message_type_name = 'DEFAULT'"
 ```
 
 #### For HTTP/WebSocket
@@ -125,7 +131,7 @@ If you're running multiple quickstarts simultaneously, you may encounter port co
 
 ## Quickstart Inventory
 
-Total quickstarts: 99 (plus `$images/` with the 53 Dockerfiles they use)
+Total quickstarts: 103 (plus `$images/` with the 54 Dockerfiles they use)
 
 ### AMQP 0.9.1 (4)
 - amqp-0.9.1-amazon-mq
@@ -222,6 +228,12 @@ Total quickstarts: 99 (plus `$images/` with the 53 Dockerfiles they use)
 - postgresql-pgmq-postgresql
 - postgresql-pgmq-supabase
 
+### SQL Server Service Broker (4)
+- sqlserver-service-broker-amazon-rds
+- sqlserver-service-broker-azure-sql-managed-instance
+- sqlserver-service-broker-google-cloud-sql
+- sqlserver-service-broker-sqlserver
+
 ### Pulsar (2)
 - pulsar-apache
 - pulsar-datastax
@@ -272,7 +284,7 @@ Total quickstarts: 99 (plus `$images/` with the 53 Dockerfiles they use)
 
 ## Automated Testing
 
-`run-quick-starts.ps1` (repository root) runs quickstarts end to end: it starts each compose stack, waits for Keycloak, triggers a login, checks the `kete_events_forwarded_total` metric on port 9000 and then runs the quickstart's `check-event-reception.ps1` to confirm the event reached the destination. Quickstarts containing a `dont-run-this-quickstart` marker (the 37 cloud-service ones that need real credentials) are skipped.
+`run-quick-starts.ps1` (repository root) runs quickstarts end to end: it starts each compose stack, waits for Keycloak, triggers a login, checks the `kete_events_forwarded_total` metric on port 9000 and then runs the quickstart's `check-event-reception.ps1` to confirm the event reached the destination. Quickstarts containing a `dont-run-this-quickstart` marker (the 40 cloud-service ones that need real credentials) are skipped.
 
 ```powershell
 # One quickstart
