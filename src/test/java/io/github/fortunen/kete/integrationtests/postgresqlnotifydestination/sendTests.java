@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.integrationtests.postgresqlnotifydestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
@@ -67,6 +68,73 @@ public class sendTests extends TestBase {
 		// assert
 
 		assertThat(receive(listener)).containsExactly("{\"type\":\"LOGIN\"}");
+	}
+
+	@Test
+	public void shouldSend_TlsWhenCertificateIsForAnotherHost() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.withTrustStorePassword("changeit")
+			.withKeyStorePassword("changeit")
+			.withKeyPassword("changeit")
+			.withServerHostNames(new String[] { "other-host.example" })
+			.build();
+
+		start(createContainer().withTls(tls, false));
+		initializeDestination(Map.of(
+			"tls.enabled", true,
+			"tls.trust-store.loader.kind", "jks-file-path",
+			"tls.trust-store.loader.path", tls.getTrustStoreFilePath(),
+			"tls.trust-store.password", tls.getTrustStorePassword()
+		));
+
+		var listener = listen();
+
+		// act
+
+		destination.send(createMessage("{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8)));
+
+		// assert
+
+		assertThat(receive(listener)).containsExactly("{\"type\":\"LOGIN\"}");
+	}
+
+	@Test
+	public void shouldNotSend_TlsWhenCertificateIsForAnotherHostAndVerifyHostnameIsTrue() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder()
+			.withEnabled(true)
+			.withTrustStorePassword("changeit")
+			.withKeyStorePassword("changeit")
+			.withKeyPassword("changeit")
+			.withServerHostNames(new String[] { "other-host.example" })
+			.build();
+
+		start(createContainer().withTls(tls, false));
+
+		var settings = Map.<String, Object>of(
+			"tls.enabled", true,
+			"tls.verify-hostname", true,
+			"tls.trust-store.loader.kind", "jks-file-path",
+			"tls.trust-store.loader.path", tls.getTrustStoreFilePath(),
+			"tls.trust-store.password", tls.getTrustStorePassword()
+		);
+
+		// act
+
+		var thrown = catchThrowable(() -> {
+			initializeDestination(settings);
+			destination.send(createMessage("{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8)));
+		});
+
+		// assert
+
+		assertThat(thrown).hasStackTraceContaining("No subject alternative");
 	}
 
 	@Test

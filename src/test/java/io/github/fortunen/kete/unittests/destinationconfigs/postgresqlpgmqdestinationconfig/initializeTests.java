@@ -41,6 +41,22 @@ public class initializeTests {
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage(message);
 	}
 
+	private static void shouldThrowWhenMissing(String key) {
+
+		// arrange
+
+		var settings = createRequiredSettings();
+		settings.remove(key);
+
+		// act
+
+		var thrown = catchThrowable(() -> createConfig(settings).initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage(key + " is required");
+	}
+
 	@Test
 	public void shouldUseTheDefaults() {
 
@@ -163,8 +179,18 @@ public class initializeTests {
 	}
 
 	@Test
+	public void shouldThrowWhenHostIsMissing() {
+		shouldThrowWhenMissing("host");
+	}
+
+	@Test
 	public void shouldThrowWhenHostIsBlank() {
 		shouldThrow("host", "   ", "host is required");
+	}
+
+	@Test
+	public void shouldThrowWhenDatabaseIsMissing() {
+		shouldThrowWhenMissing("database");
 	}
 
 	@Test
@@ -173,8 +199,18 @@ public class initializeTests {
 	}
 
 	@Test
+	public void shouldThrowWhenUsernameIsMissing() {
+		shouldThrowWhenMissing("username");
+	}
+
+	@Test
 	public void shouldThrowWhenUsernameIsBlank() {
 		shouldThrow("username", "   ", "username is required");
+	}
+
+	@Test
+	public void shouldThrowWhenQueueIsMissing() {
+		shouldThrowWhenMissing("queue");
 	}
 
 	@Test
