@@ -3,6 +3,7 @@ package io.github.fortunen.kete.destinations.grpc;
 import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.MethodDescriptor;
 import io.grpc.okhttp.OkHttpChannelBuilder;
@@ -69,18 +70,9 @@ public class GrpcDestinationConfig extends DestinationConfig {
 
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
 
-		// precomputed
+		// precomputed fields
 
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
-
-		// channel builder
-
-		channelBuilder = OkHttpChannelBuilder.forAddress(host, port);
-
-		if (usePlaintext) {
-			channelBuilder.usePlaintext();
-		} else if (tls.isEnabled()) {
-			channelBuilder.sslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-		}
+		channelBuilder = GrpcUtils.createChannelBuilder(host, port, usePlaintext, tls);
 	}
 }

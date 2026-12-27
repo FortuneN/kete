@@ -10,6 +10,7 @@ import org.apache.commons.configuration2.MapConfiguration;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.HttpEndpointUtils;
+import io.github.fortunen.kete.utils.SoapUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.github.fortunen.kete.OAuthMaterial;
@@ -31,11 +32,6 @@ public class SoapDestinationConfig extends DestinationConfig {
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
 	public static final String SOAP_ACTION = "soap-action";
 	public static final String SOAP_VERSION = "soap-version";
-
-	public static final String SOAP_11_NAMESPACE = "http://schemas.xmlsoap.org/soap/envelope/";
-	public static final String SOAP_12_NAMESPACE = "http://www.w3.org/2003/05/soap-envelope";
-	public static final String SOAP_11_CONTENT_TYPE = "text/xml";
-	public static final String SOAP_12_CONTENT_TYPE = "application/soap+xml";
 
 	private int port;
 	private String url;
@@ -106,28 +102,13 @@ public class SoapDestinationConfig extends DestinationConfig {
 		authHeaderName = authentication.headerName();
 		authHeaderValue = authentication.headerValue();
 
-		// precomputed fields
+		// soapVersion
 
-		isUrlTemplated = TemplateUtils.containsTemplate(url);
-		timeout = Duration.ofSeconds(timeoutSeconds);
+		soapVersion = configuration.getString(SOAP_VERSION, SoapUtils.VERSION_11).trim();
 
-		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet);
+		ValidationUtils.requireTrue(SoapUtils.VERSION_11.equals(soapVersion) || SoapUtils.VERSION_12.equals(soapVersion), SOAP_VERSION + " must be '1.1' or '1.2'");
 
-		// soap-version
-
-		soapVersion = configuration.getString(SOAP_VERSION, "1.1").trim();
-
-		ValidationUtils.requireTrue("1.1".equals(soapVersion) || "1.2".equals(soapVersion), SOAP_VERSION + " must be '1.1' or '1.2'");
-
-		if ("1.2".equals(soapVersion)) {
-			soapNamespace = SOAP_12_NAMESPACE;
-			soapContentType = SOAP_12_CONTENT_TYPE;
-		} else {
-			soapNamespace = SOAP_11_NAMESPACE;
-			soapContentType = SOAP_11_CONTENT_TYPE;
-		}
-
-		// soap-action (optional)
+		// soapAction (optional)
 
 		var soapActionValue = configuration.getString(SOAP_ACTION, "").trim();
 
@@ -135,8 +116,13 @@ public class SoapDestinationConfig extends DestinationConfig {
 			soapAction = soapActionValue;
 		}
 
-		// clientBuilder
+		// precomputed fields
 
+		isUrlTemplated = TemplateUtils.containsTemplate(url);
+		timeout = Duration.ofSeconds(timeoutSeconds);
+		soapNamespace = SoapUtils.getNamespace(soapVersion);
+		soapContentType = SoapUtils.getContentType(soapVersion);
+		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet);
 		clientBuilder = HttpEndpointUtils.createClientBuilder(timeoutSeconds, tls);
 	}
 }

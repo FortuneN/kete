@@ -1,7 +1,10 @@
 package io.github.fortunen.kete.utils;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
@@ -14,8 +17,10 @@ import org.keycloak.models.KeycloakSession;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.TlsMaterial;
+import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 
 // the HTTP-based destinations (HTTP, SOAP) share one way of resolving their endpoint, authentication and client
@@ -29,6 +34,12 @@ public final class HttpEndpointUtils {
 	public static final String HOST = "host";
 	public static final String PORT = "port";
 	public static final String OAUTH = "oauth";
+	public static final String AUTHORIZATION = "Authorization";
+	public static final String CONTENT_ENCODING = "Content-Encoding";
+	public static final String CONTENT_TRANSFER_ENCODING = "Content-Transfer-Encoding";
+	public static final String MESSAGE_HEADER_CONTENT_TYPE = "Content-Type";
+	public static final String MESSAGE_HEADER_EVENT_TYPE = "x-" + Constants.MESSAGE_HEADER_EVENT_TYPE;
+	public static final String MESSAGE_HEADER_EVENT_KIND = "x-" + Constants.MESSAGE_HEADER_EVENT_KIND;
 	public static final int DEFAULT_HTTP_PORT = 80;
 	public static final int DEFAULT_HTTPS_PORT = 443;
 	public static final String API_KEY_VALUE = "api-key-value";
@@ -150,7 +161,7 @@ public final class HttpEndpointUtils {
 			case "basic" -> {
 				var username = ValidationUtils.requireNonBlank(configuration.getString(BASIC_USERNAME, "").trim(), BASIC_USERNAME + " is required when authentication-type is 'basic'");
 				var password = ValidationUtils.requireNonBlank(configuration.getString(BASIC_PASSWORD, "").trim(), BASIC_PASSWORD + " is required when authentication-type is 'basic'");
-				yield new Authentication("Authorization", "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8)), null, false);
+				yield new Authentication(AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8)), null, false);
 			}
 			case "api-key" -> new Authentication("Api-Key", ValidationUtils.requireNonBlank(configuration.getString(API_KEY_VALUE, "").trim(), API_KEY_VALUE + " is required when authentication-type is 'api-key'"), null, false);
 			case "x-api-key" -> new Authentication("X-API-Key", ValidationUtils.requireNonBlank(configuration.getString(X_API_KEY_VALUE, "").trim(), X_API_KEY_VALUE + " is required when authentication-type is 'x-api-key'"), null, false);
@@ -164,14 +175,10 @@ public final class HttpEndpointUtils {
 
 		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
 
-		var contentTypeHeader = "Content-Type";
-		var eventKindHeader = "x-" + Constants.MESSAGE_HEADER_EVENT_KIND;
-		var eventTypeHeader = "x-" + Constants.MESSAGE_HEADER_EVENT_TYPE;
-
 		return customHeaders.stream()
 			.filter(entry -> {
 				var key = entry.getKey();
-				return !contentTypeHeader.equalsIgnoreCase(key) && !eventKindHeader.equalsIgnoreCase(key) && !eventTypeHeader.equalsIgnoreCase(key);
+				return !MESSAGE_HEADER_CONTENT_TYPE.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_KIND.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_TYPE.equalsIgnoreCase(key);
 			})
 			.collect(Collectors.toSet());
 	}
@@ -188,5 +195,76 @@ public final class HttpEndpointUtils {
 		}
 
 		return clientBuilder;
+	}
+
+	// any answer proves the connection, whatever its status
+
+	@SneakyThrows
+	public static void verifyConnection(HttpClient httpClient, String uri, Duration timeout) {
+
+		ValidationUtils.requireNonNull(httpClient, "httpClient is required");
+
+		httpClient.send(createRequestBuilder(uri, timeout).GET().build(), HttpResponse.BodyHandlers.discarding());
+	}
+
+	public static HttpRequest.Builder createRequestBuilder(String uri, Duration timeout) {
+
+		ValidationUtils.requireNonNull(uri, "uri is required");
+
+		return HttpRequest.newBuilder().uri(URI.create(uri)).timeout(timeout);
+	}
+
+	// oauth is null when it is off; without either, the request goes out without authentication
+
+	public static void addAuthentication(HttpRequest.Builder requestBuilder, OAuthMaterial oauth, String headerName, String headerValue) {
+
+		ValidationUtils.requireNonNull(requestBuilder, "requestBuilder is required");
+
+		if (ValidationUtils.isNotNull(oauth)) {
+			requestBuilder.header(AUTHORIZATION, oauth.getAccessToken().toAuthorizationHeader());
+		} else if (ValidationUtils.isNotNull(headerName)) {
+			requestBuilder.header(headerName, headerValue);
+		}
+	}
+
+	public static void addHeaders(HttpRequest.Builder requestBuilder, Set<Map.Entry<String, String>> customHeaders, EventMessage message, String contentType) {
+
+		ValidationUtils.requireNonNull(requestBuilder, "requestBuilder is required");
+		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
+		ValidationUtils.requireNonNull(message, "message is required");
+
+		for (var entry : customHeaders) {
+			requestBuilder.header(entry.getKey(), entry.getValue());
+		}
+
+		requestBuilder
+			.header(MESSAGE_HEADER_EVENT_KIND, message.kind())
+			.header(MESSAGE_HEADER_EVENT_TYPE, message.eventType())
+			.header(MESSAGE_HEADER_CONTENT_TYPE, contentType);
+	}
+
+	// both encodings are optional (null)
+
+	public static void addEncodingHeaders(HttpRequest.Builder requestBuilder, String contentEncoding, String contentTransferEncoding) {
+
+		ValidationUtils.requireNonNull(requestBuilder, "requestBuilder is required");
+
+		if (ValidationUtils.isNotNull(contentEncoding)) {
+			requestBuilder.header(CONTENT_ENCODING, contentEncoding);
+		}
+
+		if (ValidationUtils.isNotNull(contentTransferEncoding)) {
+			requestBuilder.header(CONTENT_TRANSFER_ENCODING, contentTransferEncoding);
+		}
+	}
+
+	@SneakyThrows
+	public static void send(HttpClient httpClient, HttpRequest request) {
+
+		ValidationUtils.requireNonNull(httpClient, "httpClient is required");
+
+		var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+		ValidationUtils.requireTrue(response.statusCode() >= 200 && response.statusCode() < 300, () -> new IOException("HTTP " + response.statusCode() + " : " + response.body()));
 	}
 }

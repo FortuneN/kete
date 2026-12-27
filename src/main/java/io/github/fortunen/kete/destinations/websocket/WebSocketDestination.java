@@ -1,17 +1,10 @@
 package io.github.fortunen.kete.destinations.websocket;
 
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
-
-import javax.net.SocketFactory;
 
 import org.java_websocket.client.WebSocketClient;
-import org.java_websocket.drafts.Draft_6455;
-import org.java_websocket.handshake.ServerHandshake;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
@@ -19,6 +12,7 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
+import io.github.fortunen.kete.utils.WebSocketUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -37,14 +31,9 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 	private boolean isBinaryMode;
 	private boolean isUrlTemplated;
 	private boolean isOauthEnabled;
-	private SocketFactory socketFactory;
-	private int connectionTimeoutSeconds;
-	private TimeUnit connectionTimeoutUnit;
 	private WebSocketClient webSocketClient;
-	private boolean hasConnectionLostTimeout;
-	private int connectionLostTimeoutSeconds;
-	private Draft_6455 draft;
 	private Map<String, String> customHeaders;
+	private WebSocketUtils.Settings connectionSettings;
 	private ConcurrentHashMap<String, WebSocketClient> clientCache = new ConcurrentHashMap<>();
 
 	@Override
@@ -57,19 +46,14 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 		oauth = config.getOauth();
 		isBinaryMode = config.isBinaryMode();
 		isOauthEnabled = config.isOauthEnabled();
-		socketFactory = config.getSocketFactory();
 		customHeaders = config.getCustomHeaders();
 		isUrlTemplated = config.isUrlTemplated();
-		draft = config.getDraft();
-		connectionTimeoutUnit = config.getConnectionTimeoutUnit();
-		connectionTimeoutSeconds = config.getConnectionTimeoutSeconds();
-		hasConnectionLostTimeout = config.isHasConnectionLostTimeout();
-		connectionLostTimeoutSeconds = config.getConnectionLostTimeoutSeconds();
+		connectionSettings = new WebSocketUtils.Settings(config.getDraft(), config.getSocketFactory(), config.getConnectionTimeoutSeconds(), config.getConnectionTimeoutUnit(), config.isHasConnectionLostTimeout() ? config.getConnectionLostTimeoutSeconds() : null);
 
 		// verify connection (templated URLs are only known per event; their clients connect on first use)
 
 		if (!isUrlTemplated) {
-			webSocketClient = createAndConnect(url);
+			webSocketClient = connect(url);
 		}
 	}
 
@@ -91,11 +75,8 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// client
-
 		var actualUrl = isUrlTemplated ? TemplateUtils.substitute(url, message) : url;
-
-		var client = isUrlTemplated ? clientCache.computeIfAbsent(actualUrl, this::createAndConnect) : webSocketClient;
+		var client = isUrlTemplated ? clientCache.computeIfAbsent(actualUrl, this::connect) : webSocketClient;
 
 		if (isBinaryMode) {
 			client.send(message.eventBody());
@@ -104,68 +85,8 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 		}
 	}
 
-	@SneakyThrows
-	private WebSocketClient createAndConnect(String targetUrl) {
-
-		var handshakeHeaders = new HashMap<>(customHeaders);
-
-		if (isOauthEnabled) {
-			handshakeHeaders.put("Authorization", oauth.getAccessToken().toAuthorizationHeader());
-		}
-
-		var wsClient = ValidationUtils.isNotNull(draft)
-			? new WebSocketClient(URI.create(targetUrl), draft, handshakeHeaders, connectionTimeoutSeconds * 1000) {
-
-				@Override
-				public void onOpen(ServerHandshake handshake) {}
-
-				@Override
-				public void onMessage(String msg) {}
-
-				@Override
-				public void onClose(int code, String reason, boolean remote) {
-					log.debug("WebSocket closed: code={}, reason={}, remote={}", code, reason, remote);
-				}
-
-				@Override
-				public void onError(Exception exception) {
-					log.warn("WebSocket error", exception);
-				}
-			}
-			: new WebSocketClient(URI.create(targetUrl), handshakeHeaders) {
-
-				@Override
-				public void onOpen(ServerHandshake handshake) {}
-
-				@Override
-				public void onMessage(String msg) {}
-
-				@Override
-				public void onClose(int code, String reason, boolean remote) {
-					log.debug("WebSocket closed: code={}, reason={}, remote={}", code, reason, remote);
-				}
-
-				@Override
-				public void onError(Exception exception) {
-					log.warn("WebSocket error", exception);
-				}
-			};
-
-		if (ValidationUtils.isNotNull(socketFactory)) {
-			wsClient.setSocketFactory(socketFactory);
-		}
-
-		if (hasConnectionLostTimeout) {
-			wsClient.setConnectionLostTimeout(connectionLostTimeoutSeconds);
-		}
-
-		var connected = wsClient.connectBlocking(connectionTimeoutSeconds, connectionTimeoutUnit);
-
-		if (!connected) {
-			throw new RuntimeException("failed to connect to WebSocket server at " + targetUrl);
-		}
-
-		return wsClient;
+	private WebSocketClient connect(String targetUrl) {
+		return WebSocketUtils.connect(targetUrl, WebSocketUtils.createHandshakeHeaders(customHeaders, isOauthEnabled ? oauth : null), connectionSettings, log);
 	}
 
 	@Override

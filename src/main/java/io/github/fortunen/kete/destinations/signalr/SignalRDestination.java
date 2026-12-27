@@ -1,14 +1,13 @@
 package io.github.fortunen.kete.destinations.signalr;
 
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.TimeUnit;
 
 import com.microsoft.signalr.HubConnection;
-import com.microsoft.signalr.HubConnectionState;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.SignalRUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -40,18 +39,12 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 
 		// verify connection
 
-		var connected = hubConnection.start().blockingAwait(timeoutSeconds, TimeUnit.SECONDS);
-
-		ValidationUtils.requireTrue(connected, "failed to connect to SignalR hub within " + timeoutSeconds + " seconds");
+		SignalRUtils.connect(hubConnection, timeoutSeconds);
 	}
 
 	@Override
 	public boolean isHealthy() {
-
-		// getConnectionState() is an unlocked plain field read (not volatile in signalr 10.0.2; a
-		// stale read is benign); the java client has no auto-reconnect, so DISCONNECTED is terminal
-
-		return ValidationUtils.isNotNull(hubConnection) && hubConnection.getConnectionState() == HubConnectionState.CONNECTED;
+		return ValidationUtils.isNotNull(hubConnection) && SignalRUtils.isConnected(hubConnection);
 	}
 
 	@Override
@@ -61,7 +54,6 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 		ValidationUtils.requireNonNull(message, "message is required");
 
 		var actualHubMethod = isHubMethodTemplated ? TemplateUtils.substitute(hubMethod, message) : hubMethod;
-
 		var body = new String(message.eventBody(), StandardCharsets.UTF_8);
 
 		hubConnection.send(actualHubMethod, body);
@@ -69,12 +61,6 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 
 	@Override
 	public void close() {
-		if (ValidationUtils.isNotNull(hubConnection)) {
-			try {
-				hubConnection.stop().blockingAwait(timeoutSeconds, TimeUnit.SECONDS);
-			} catch (Exception ignored) {
-				// best-effort cleanup
-			}
-		}
+		SignalRUtils.close(hubConnection, timeoutSeconds);
 	}
 }
