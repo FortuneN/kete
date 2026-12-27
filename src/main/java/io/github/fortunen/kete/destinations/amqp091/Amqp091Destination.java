@@ -53,9 +53,6 @@ public class Amqp091Destination extends Destination<Amqp091DestinationConfig> {
 		timeToLiveExpiration = config.getTimeToLiveExpiration();
 		publisherConfirms = config.isPublisherConfirms();
 		confirmTimeoutMillis = config.getConfirmTimeoutSeconds() * 1000L;
-
-		// verify connection
-
 		connection = config.getConnectionFactory().newConnection();
 		channel = connection.createChannel();
 

@@ -59,44 +59,26 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// connection-string (conditional)
-
 		connectionString = configuration.getString(CONNECTION_STRING, "").trim();
-
-		// authentication-type (optional)
 
 		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
-		// fully-qualified-namespace (required for managed-identity / default-azure-credential)
-
 		var fullyQualifiedNamespace = configuration.getString(FULLY_QUALIFIED_NAMESPACE, "").trim();
-
-		// queue (optional — mutually exclusive with topic)
 
 		queue = configuration.getString(QUEUE, "").trim();
 		hasQueue = ValidationUtils.isNotBlank(queue);
-
-		// topic (optional — mutually exclusive with queue)
-
 		topic = configuration.getString(TOPIC, "").trim();
 		hasTopic = ValidationUtils.isNotBlank(topic);
-
-		// exactly one of queue or topic is required
 
 		ValidationUtils.requireTrue(hasQueue || hasTopic, "either '" + QUEUE + "' or '" + TOPIC + "' is required for azure-servicebus destinations");
 		ValidationUtils.requireFalse(hasQueue && hasTopic, "'" + QUEUE + "' and '" + TOPIC + "' are mutually exclusive — set one, not both");
 
-		// subject (optional, templatable)
-
 		subject = configuration.getString(SUBJECT, "").trim();
 		hasSubject = ValidationUtils.isNotBlank(subject);
-
-		// session-id (optional, templatable)
-
 		sessionId = configuration.getString(SESSION_ID, "").trim();
 		hasSessionId = ValidationUtils.isNotBlank(sessionId);
 
-		// custom-endpoint-address (optional — for emulators)
+		// only for emulators
 
 		customEndpointAddress = configuration.getString(CUSTOM_ENDPOINT_ADDRESS, "").trim();
 		hasCustomEndpointAddress = ValidationUtils.isNotBlank(customEndpointAddress);
@@ -105,25 +87,16 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 			ValidationUtils.requireValidUrl(customEndpointAddress, CUSTOM_ENDPOINT_ADDRESS + " must be a valid absolute URL");
 		}
 
-		// settings of other destinations
-
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-servicebus destinations", "stream", "event-hub", "partition-key", "partition-id", "endpoint", "access-key");
-
-		// timeout
 
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
 		hasTimeoutSeconds = configuration.containsKey(TIMEOUT_SECONDS);
 
-		// precomputed fields
-
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
 		isSessionIdTemplated = TemplateUtils.containsTemplate(sessionId);
-
-		// Service Bus client builder (destination calls .sender().queueName()/topicName().buildClient())
-
 		serviceBusClientBuilder = new ServiceBusClientBuilder();
 
 		if (hasTimeoutSeconds) {
@@ -141,7 +114,7 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 			serviceBusClientBuilder.customEndpointAddress(customEndpointAddress);
 		}
 
-		// service endpoint (for connection verification via TCP — Service Bus uses AMQP protocol)
+		// only to verify the connection
 
 		var serviceEndpoint = AzureServiceBusUtils.getServiceEndpoint(customEndpointAddress, connectionString, fullyQualifiedNamespace);
 

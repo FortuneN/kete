@@ -38,9 +38,6 @@ public class NatsJetStreamDestination extends Destination<NatsJetStreamDestinati
 		subject = config.getSubject();
 		isSubjectTemplated = config.isSubjectTemplated();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
-
-		// verify connection and stream
-
 		connection = Nats.connect(config.getNatsOptions());
 		ValidationUtils.requireTrue(NatsUtils.isConnected(connection), "failed to connect to NATS server");
 		NatsUtils.requireStream(connection, config.getStream());

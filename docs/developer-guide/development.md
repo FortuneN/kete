@@ -571,7 +571,7 @@ public class MyComponent {
 ### Documentation
 
 - **No JavaDoc**: Code should be self-documenting through clear naming
-- **Inline Comments**: Minimal - only for truly complex logic
+- **Inline Comments**: Minimal - for reasons and facts that the code does not show, never to repeat a name
 - **README**: Keep README.md up to date
 - **Developer Docs**: Update docs/ when adding features
 

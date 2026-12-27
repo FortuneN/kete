@@ -57,8 +57,6 @@ public final class SocketIOUtils {
 			options.extraHeaders = extraHeaders;
 		}
 
-		// tls
-
 		if (tls.isEnabled()) {
 
 			var clientBuilder = new OkHttpClient.Builder().readTimeout(timeoutSeconds, TimeUnit.SECONDS);

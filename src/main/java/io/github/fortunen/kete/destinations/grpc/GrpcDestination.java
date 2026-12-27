@@ -38,8 +38,6 @@ public class GrpcDestination extends Destination<GrpcDestinationConfig> {
 		methodDescriptor = GrpcUtils.createMethodDescriptor(config.getFullMethodName());
 		channel = config.getChannelBuilder().build();
 
-		// verify connection
-
 		GrpcUtils.verifyConnection(channel, methodDescriptor, timeout);
 	}
 

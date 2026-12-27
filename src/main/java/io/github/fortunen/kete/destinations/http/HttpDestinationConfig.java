@@ -67,7 +67,7 @@ public class HttpDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint (url wins over host/port/path-and-query/tls.enabled; an https url turns TLS on)
+		// url wins over host/port/path-and-query/tls.enabled, and an https url turns TLS on
 
 		var endpoint = HttpEndpointUtils.resolveEndpoint(configuration, tls);
 
@@ -87,17 +87,9 @@ public class HttpDestinationConfig extends DestinationConfig {
 		pathAndQuery = endpoint.pathAndQuery();
 		urlFromConfig = endpoint.urlFromConfig();
 		hasTlsEnabled = endpoint.hasTlsEnabled();
-
-		// method
-
 		method = configuration.getString(METHOD, POST).trim().toUpperCase(Locale.ROOT);
 		methodIsPost = POST.equals(method);
-
-		// timeoutSeconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// authentication-type
 
 		var authentication = HttpEndpointUtils.resolveAuthentication(configuration, hasAuthenticationType ? authenticationType : null, keycloakRealm, keycloakSession);
 
@@ -105,8 +97,6 @@ public class HttpDestinationConfig extends DestinationConfig {
 		oauthEnabled = authentication.oauthEnabled();
 		authHeaderName = authentication.headerName();
 		authHeaderValue = authentication.headerValue();
-
-		// precomputed fields
 
 		isUrlTemplated = TemplateUtils.containsTemplate(url);
 		timeout = Duration.ofSeconds(timeoutSeconds);

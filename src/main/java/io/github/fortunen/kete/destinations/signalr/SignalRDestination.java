@@ -37,8 +37,6 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 		isHubMethodTemplated = config.isHubMethodTemplated();
 		hubConnection = config.getHubConnectionBuilder().build();
 
-		// verify connection
-
 		SignalRUtils.connect(hubConnection, timeoutSeconds);
 	}
 

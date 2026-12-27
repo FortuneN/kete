@@ -48,8 +48,6 @@ public class SocketIODestination extends Destination<SocketIODestinationConfig> 
 			SocketIOUtils.addAuthorization(options, oauth);
 		}
 
-		// verify connection
-
 		socket = IO.socket(URI.create(config.getSocketUrl()), options);
 		SocketIOUtils.connect(socket, timeoutSeconds);
 	}

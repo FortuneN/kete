@@ -39,8 +39,6 @@ public class ZeroMQDestination extends Destination<ZeroMQDestinationConfig> {
 			isEnvelopeTemplated = config.isEnvelopeTemplated();
 		}
 
-		// socket
-
 		context = new ZContext(1);
 		socket = context.createSocket(config.getSocketTypeValue());
 		ZeroMQUtils.configureSocket(socket, config.getLinger(), config.isHasSendHighWaterMark() ? config.getSendHighWaterMark() : null, config.isHasSendTimeout() ? config.getSendTimeoutSeconds() : null);
@@ -48,8 +46,6 @@ public class ZeroMQDestination extends Destination<ZeroMQDestinationConfig> {
 		if (config.isCurveEnabled()) {
 			ZeroMQUtils.useCurve(socket, new ZeroMQUtils.CurveKeys(config.getCurveServerKey(), config.getCurvePublicKey(), config.getCurveSecretKey()));
 		}
-
-		// verify connection
 
 		ZeroMQUtils.open(socket, config.getConnectionMode(), config.getEndpoint());
 	}

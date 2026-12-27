@@ -144,7 +144,7 @@ These tests work by:
 
 **MANDATORY RULE**: Destinations and their configs say *what* happens; the *how* lives in `utils/XxxUtils`. `docs/developer-guide/extending.md` shows the three classes, `postgresql-notify` is the smallest real example.
 
-- **`XxxDestinationConfig`**: one line per setting that reads, trims and checks it (`port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);`), then the precomputed fields.
+- **`XxxDestinationConfig`**: one line per setting that reads, trims and checks it (`port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);`), then the precomputed fields. No label comments such as `// port`: a comment gives a reason or a fact that the code does not show.
 - **`XxxDestination`**: only the fields, `doInitialize()`, `isHealthy()`, `doSend()` and `close()`. Every client is kept in its field before the next step that can fail, because `close()` runs after a failed `doInitialize()`.
 - **`XxxUtils`**: small static methods, records for settings, no knowledge of destination classes. Every public method has its own direct unit tests, and `run-mutation-tests.ps1 -Classes XxxUtils` finds nothing that they miss.
 - **Settings that destinations of one vendor share** (AWS, Azure, Google Cloud) are read and checked in `AwsUtils`, `AzureUtils` and `GcpUtils`.

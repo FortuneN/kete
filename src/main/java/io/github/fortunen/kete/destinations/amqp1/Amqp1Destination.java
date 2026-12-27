@@ -45,9 +45,6 @@ public class Amqp1Destination extends Destination<Amqp1DestinationConfig> {
 		isDestinationIsQueue = config.isDestinationIsQueue();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 		isQueueOrTopicNameTemplated = config.isQueueOrTopicNameTemplated();
-
-		// verify connection
-
 		connection = config.getConnectionFactory().createConnection();
 		connection.start();
 

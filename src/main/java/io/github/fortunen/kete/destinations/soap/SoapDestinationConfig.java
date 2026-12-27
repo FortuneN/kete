@@ -68,7 +68,7 @@ public class SoapDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint (url wins over host/port/path-and-query/tls.enabled; an https url turns TLS on)
+		// url wins over host/port/path-and-query/tls.enabled, and an https url turns TLS on
 
 		var endpoint = HttpEndpointUtils.resolveEndpoint(configuration, tls);
 
@@ -88,12 +88,7 @@ public class SoapDestinationConfig extends DestinationConfig {
 		pathAndQuery = endpoint.pathAndQuery();
 		urlFromConfig = endpoint.urlFromConfig();
 		hasTlsEnabled = endpoint.hasTlsEnabled();
-
-		// timeoutSeconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// authentication-type
 
 		var authentication = HttpEndpointUtils.resolveAuthentication(configuration, hasAuthenticationType ? authenticationType : null, keycloakRealm, keycloakSession);
 
@@ -101,22 +96,15 @@ public class SoapDestinationConfig extends DestinationConfig {
 		oauthEnabled = authentication.oauthEnabled();
 		authHeaderName = authentication.headerName();
 		authHeaderValue = authentication.headerValue();
-
-		// soapVersion
-
 		soapVersion = configuration.getString(SOAP_VERSION, SoapUtils.VERSION_11).trim();
 
 		ValidationUtils.requireTrue(SoapUtils.VERSION_11.equals(soapVersion) || SoapUtils.VERSION_12.equals(soapVersion), SOAP_VERSION + " must be '1.1' or '1.2'");
-
-		// soapAction (optional)
 
 		var soapActionValue = configuration.getString(SOAP_ACTION, "").trim();
 
 		if (ValidationUtils.isNotBlank(soapActionValue)) {
 			soapAction = soapActionValue;
 		}
-
-		// precomputed fields
 
 		isUrlTemplated = TemplateUtils.containsTemplate(url);
 		timeout = Duration.ofSeconds(timeoutSeconds);

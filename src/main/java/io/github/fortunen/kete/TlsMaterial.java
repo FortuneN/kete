@@ -397,8 +397,6 @@ public class TlsMaterial {
 				return material;
 			}
 
-			// init
-
 			material.version = ValidationUtils.requireNonBlankElse(material.version, DEFAULT_TLS_VERSION).trim();
 
 			if (ValidationUtils.isNull(material.keyStore)) {
@@ -554,8 +552,6 @@ public class TlsMaterial {
 
 				}
 			}
-
-			// return
 
 			return material;
 		}

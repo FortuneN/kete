@@ -50,7 +50,7 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 		isUrlTemplated = config.isUrlTemplated();
 		connectionSettings = new WebSocketUtils.Settings(config.getDraft(), config.getSocketFactory(), config.getConnectionTimeoutSeconds(), config.getConnectionTimeoutUnit(), config.isHasConnectionLostTimeout() ? config.getConnectionLostTimeoutSeconds() : null);
 
-		// verify connection (templated URLs are only known per event; their clients connect on first use)
+		// a templated URL is only known per event, so its client connects on first use
 
 		if (!isUrlTemplated) {
 			webSocketClient = connect(url);

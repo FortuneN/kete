@@ -39,38 +39,20 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint-url (optional)
-
 		endpointUrl = AwsUtils.getEndpointUrl(configuration);
-
-		// authentication-type (optional)
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
 		}
 
-		// region
-
 		region = AwsUtils.requireRegion(configuration);
-
-		// stream (required)
-
 		stream = ValidationUtils.requireNonBlank(configuration.getString(STREAM, "").trim(), "'" + STREAM + "' is required for aws-kinesis destinations");
-
-		// partition-key (required)
-
 		partitionKey = ValidationUtils.requireNonBlank(configuration.getString(PARTITION_KEY, "").trim(), "'" + PARTITION_KEY + "' is required for aws-kinesis destinations");
-
-		// settings of other destinations
 
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-kinesis destinations", "queue", "topic", "subject", "message-group-id", "message-deduplication-id");
 
-		// timeout
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// precomputed fields
 
 		isStreamTemplated = TemplateUtils.containsTemplate(stream);
 		isPartitionKeyTemplated = TemplateUtils.containsTemplate(partitionKey);

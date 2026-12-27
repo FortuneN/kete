@@ -40,8 +40,6 @@ public class Mqtt3Destination extends Destination<Mqtt3DestinationConfig> {
 		isTopicTemplated = config.isTopicTemplated();
 		client = Mqtt3Utils.createClient(config.getUrl(), MqttUtils.createClientId(config.getClientIdPrefix(), config.getClientIdCounter()));
 
-		// verify connection
-
 		Mqtt3Utils.connect(client, config.getConnectOptions(), config.getConnectionTimeoutSeconds());
 	}
 

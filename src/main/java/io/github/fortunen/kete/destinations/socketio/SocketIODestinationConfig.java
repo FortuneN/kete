@@ -43,33 +43,14 @@ public class SocketIODestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// url (required)
-
 		url = ValidationUtils.requireNonBlank(configuration.getString(URL, "").trim(), URL + " is required");
-
-		// event-name (required)
-
 		eventName = ValidationUtils.requireNonBlank(configuration.getString(EVENT_NAME, "").trim(), EVENT_NAME + " is required");
-
-		// namespace (optional)
-
 		namespace = configuration.getString(NAMESPACE, "").trim();
-
-		// path
-
 		path = configuration.getString(PATH, DEFAULT_PATH).trim();
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// oauth
-
 		oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
 
 		oauthEnabled = ValidationUtils.isNotNull(oauth) && oauth.isEnabled();
-
-		// precomputed fields
 
 		isEventNameTemplated = TemplateUtils.containsTemplate(eventName);
 		socketUrl = SocketIOUtils.createSocketUrl(url, namespace);

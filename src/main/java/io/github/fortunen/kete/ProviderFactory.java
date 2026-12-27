@@ -103,12 +103,8 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 
 		ValidationUtils.requireNonNull(session, "session is required");
 
-		// realmProvider
-
 		var realmProvider = ValidationUtils.requireNonNull(session.realms(), "realmProvider is required");
 		var realms = ValidationUtils.requireNonNull(realmProvider.getRealmsStream().toArray(RealmModel[]::new), "realms are required");
-
-		// moduleConfiguration
 
 		configuration = ConfigurationUtils.createConfiguration(scope, environment);
 
@@ -129,12 +125,7 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		}
 
 		log.info("{} ({}) initializing", Constants.ID, Constants.VERSION);
-
-		// metrics
-
 		MetricsUtils.configure(configuration.isMetricsEnabled());
-
-		// routes
 
 		var routes = configuration.getRoutes();
 		var configuredRoutes = new ArrayList<Route>();
@@ -205,8 +196,6 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 		MetricsUtils.recordFailedRoutes(unrecoverableRoutes.get() + pendingRoutes.size());
 
 		scheduleInitializationRetry(INITIAL_INITIALIZATION_RETRY_DELAY);
-
-		// listeners
 
 		for (var realm : realms) {
 			registerRealm(realm);
@@ -471,18 +460,11 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 	@Override
 	public void close() {
 
-		// log - closing
-
 		if (ValidationUtils.isNotNull(configuration)) {
 			log.info("{} closing", Constants.ID);
 		}
 
-		// eventExecutor
-
 		ExecutorUtils.shutdown(eventExecutor, "event executor");
-
-		// initialization retries
-
 		ExecutorUtils.shutdown(initializationRetryScheduler, "initialization retry scheduler");
 
 		for (var route : pendingRoutes) {
@@ -491,8 +473,6 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 
 		pendingRoutes.clear();
 
-		// routes
-
 		if (ValidationUtils.isNotNull(serializersWithRoutes)) {
 			for (var serializerRoutes : serializersWithRoutes) {
 				for (var route : serializerRoutes.routes()) {
@@ -500,8 +480,6 @@ public class ProviderFactory implements EventListenerProviderFactory, ProviderEv
 				}
 			}
 		}
-
-		// log - closed
 
 		if (ValidationUtils.isNotNull(configuration)) {
 			log.info("{} closed", Constants.ID);

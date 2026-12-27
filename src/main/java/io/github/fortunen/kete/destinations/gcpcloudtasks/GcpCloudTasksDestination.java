@@ -56,8 +56,6 @@ public class GcpCloudTasksDestination extends Destination<GcpCloudTasksDestinati
 		parentPathPrefix = config.getParentPathPrefix();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 
-		// verify connection
-
 		if (isQueueTemplated) {
 			GcpCloudTasksUtils.verifyLocation(stub, GcpCloudTasksUtils.getLocationPath(config.getProject(), config.getLocation()), timeout);
 		} else {

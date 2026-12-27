@@ -91,8 +91,6 @@ public final class PulsarUtils {
 			clientBuilder.authentication(settings.authentication());
 		}
 
-		// tls
-
 		if (tls.isEnabled()) {
 
 			clientBuilder.enableTlsHostnameVerification(tls.isVerifyHostname());

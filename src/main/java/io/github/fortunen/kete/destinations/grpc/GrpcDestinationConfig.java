@@ -42,35 +42,13 @@ public class GrpcDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
-
-		// service
-
 		service = ValidationUtils.requireNonBlank(configuration.getString(SERVICE, "").trim(), SERVICE + " is required");
-
-		// method
-
 		method = ValidationUtils.requireNonBlank(configuration.getString(METHOD, "").trim(), METHOD + " is required");
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// use-plaintext
-
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
-
-		// precomputed fields
 
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
 		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forAddress(host, port), usePlaintext, tls);

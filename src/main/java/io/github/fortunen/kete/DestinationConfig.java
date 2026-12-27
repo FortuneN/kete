@@ -104,11 +104,7 @@ public abstract class DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// destinationKind
-
 		destinationKind = ValidationUtils.requireNonBlank(configuration.getString(Constants.KIND, "").trim(), Constants.KIND + " is required");
-
-		// pool configuration (optional)
 
 		var poolConfig = ConfigurationUtils.getSubSet(configuration, POOL);
 
@@ -134,18 +130,14 @@ public abstract class DestinationConfig {
 		ValidationUtils.requireTrue(poolMaxTotal >= poolMinIdle, POOL_MAX_TOTAL + " must be >= " + POOL_MIN_IDLE);
 		ValidationUtils.requireGreaterThan(poolMaxWaitSeconds, -2, POOL_MAX_WAIT_SECONDS + " must be -1 or greater");
 
-		// tls
-
 		tls = TlsMaterial.builder()
 			.withConfiguration(ConfigurationUtils.getSubSet(configuration, TLS))
 			.build();
 
-		// authentication-type
-
 		authenticationType = configuration.getString(AUTHENTICATION_TYPE, "").trim().toLowerCase(Locale.ROOT);
 		hasAuthenticationType = ValidationUtils.isNotBlank(authenticationType);
 
-		// headers (filter out reserved message header keys - message headers always take priority)
+		// the headers of the event always take priority, so settings with their names are left out
 
 		var headers = ConfigurationUtils.getSubSet(configuration, HEADERS);
 
@@ -166,8 +158,6 @@ public abstract class DestinationConfig {
 
 		customHeadersEntrySet = customHeaders.entrySet();
 
-		// content-transfer-encoding (optional)
-
 		var cteValue = configuration.getString(CONTENT_TRANSFER_ENCODING, "").trim().toLowerCase(Locale.ROOT);
 
 		if (ValidationUtils.isNotBlank(cteValue)) {
@@ -175,16 +165,12 @@ public abstract class DestinationConfig {
 			contentTransferEncodingName = cteValue;
 		}
 
-		// content-encoding (optional)
-
 		var ceValue = configuration.getString(CONTENT_ENCODING, "").trim().toLowerCase(Locale.ROOT);
 
 		if (ValidationUtils.isNotBlank(ceValue)) {
 			contentEncoding = ValidationUtils.requireNonNull(IocUtils.get(ceValue, ContentEncoding.class), "unknown " + CONTENT_ENCODING + ": " + ceValue);
 			contentEncodingName = ceValue;
 		}
-
-		// initialize subclass
 
 		doInitialize();
 	}

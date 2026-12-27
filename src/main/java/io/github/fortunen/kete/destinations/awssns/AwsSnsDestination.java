@@ -54,8 +54,6 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 		hasFifoDeduplicationId = config.isHasFifoDeduplicationId();
 		messageDeduplicationId = config.getMessageDeduplicationId();
 
-		// verify connection
-
 		snsClient.listTopics();
 	}
 
@@ -79,8 +77,6 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 				actualTopicArn = topicArnPrefix + actualTopic;
 			}
 		}
-
-		// request
 
 		var request = PublishRequest.builder()
 			.topicArn(actualTopicArn)

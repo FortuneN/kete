@@ -35,8 +35,6 @@ public class AwsKinesisDestination extends Destination<AwsKinesisDestinationConf
 		kinesisClient = config.getKinesisClientBuilder().build();
 		isPartitionKeyTemplated = config.isPartitionKeyTemplated();
 
-		// verify connection
-
 		kinesisClient.listStreams(r -> r.limit(1));
 	}
 

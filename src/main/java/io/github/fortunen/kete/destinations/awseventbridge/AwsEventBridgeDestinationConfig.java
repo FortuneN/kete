@@ -42,42 +42,21 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint-url (optional)
-
 		endpointUrl = AwsUtils.getEndpointUrl(configuration);
-
-		// authentication-type (optional)
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
 		}
 
-		// region
-
 		region = AwsUtils.requireRegion(configuration);
-
-		// event-bus (required)
-
 		eventBus = ValidationUtils.requireNonBlank(configuration.getString(EVENT_BUS, "").trim(), "'" + EVENT_BUS + "' is required for aws-eventbridge destinations");
-
-		// source (required)
-
 		source = ValidationUtils.requireNonBlank(configuration.getString(SOURCE, "").trim(), "'" + SOURCE + "' is required for aws-eventbridge destinations");
-
-		// detail-type (required)
-
 		detailType = ValidationUtils.requireNonBlank(configuration.getString(DETAIL_TYPE, "").trim(), "'" + DETAIL_TYPE + "' is required for aws-eventbridge destinations");
-
-		// settings of other destinations
 
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-eventbridge destinations", "queue", "topic", "stream", "subject", "partition-key", "connection-string");
 
-		// timeout
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// precomputed fields
 
 		isSourceTemplated = TemplateUtils.containsTemplate(source);
 		isEventBusTemplated = TemplateUtils.containsTemplate(eventBus);

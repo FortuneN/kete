@@ -52,7 +52,7 @@ public class WebSocketDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint (url wins over host/port/path; a wss url turns TLS on)
+		// url wins over host/port/path, and a wss url turns TLS on
 
 		var endpoint = WebSocketUtils.resolveEndpoint(configuration, tls);
 
@@ -62,29 +62,17 @@ public class WebSocketDestinationConfig extends DestinationConfig {
 		port = endpoint.port();
 		path = endpoint.path();
 		scheme = endpoint.scheme();
-
-		// binaryMode
-
 		binaryMode = configuration.getBoolean(BINARY_MODE, false);
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), 0, CONNECTION_TIMEOUT_SECONDS + " must be greater than 0");
-
-		// connectionLostTimeoutSeconds
 
 		if (configuration.containsKey(CONNECTION_LOST_TIMEOUT_SECONDS)) {
 			connectionLostTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_LOST_TIMEOUT_SECONDS, DEFAULT_CONNECTION_LOST_TIMEOUT_SECONDS), CONNECTION_LOST_TIMEOUT_SECONDS + " must be non-negative");
 			hasConnectionLostTimeout = true;
 		}
 
-		// oauth
-
 		oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
 
 		oauthEnabled = ValidationUtils.isNotNull(oauth) && oauth.isEnabled();
-
-		// precomputed fields
 
 		isUrlTemplated = TemplateUtils.containsTemplate(url);
 		draft = WebSocketUtils.createDraft(configuration.getString(SUBPROTOCOL, "").trim());

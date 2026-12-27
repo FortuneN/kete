@@ -45,8 +45,6 @@ public class AzureEventHubsDestination extends Destination<AzureEventHubsDestina
 		isPartitionKeyTemplated = config.isPartitionKeyTemplated();
 		producerClient = config.getEventHubClientBuilder().buildProducerClient();
 
-		// verify connection
-
 		producerClient.getEventHubProperties();
 	}
 

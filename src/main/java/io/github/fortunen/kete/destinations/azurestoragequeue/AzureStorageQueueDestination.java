@@ -49,8 +49,6 @@ public class AzureStorageQueueDestination extends Destination<AzureStorageQueueD
 			queueClient = AzureStorageQueueUtils.createClient(queueClientBuilder, queue);
 		}
 
-		// verify connection
-
 		HttpEndpointUtils.verifyConnection(config.getQueueServiceEndpoint(), timeout, config.getTls());
 	}
 

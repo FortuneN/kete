@@ -53,8 +53,6 @@ public class PulsarDestination extends Destination<PulsarDestinationConfig> {
 			defaultProducer = PulsarUtils.createProducer(client, topic, producerSettings);
 		}
 
-		// verify connection
-
 		PulsarUtils.verifyConnection(client, topic, isTopicTemplated, config.getOperationTimeoutSeconds());
 	}
 

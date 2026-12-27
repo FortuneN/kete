@@ -54,7 +54,7 @@ public class HttpDestination extends Destination<HttpDestinationConfig> {
 		httpClient = config.getClientBuilder().build();
 		customHeaders = config.getFilteredCustomHeaders();
 
-		// verify connection (templated URLs are only known per event)
+		// a templated URL is only known per event
 
 		if (!isUrlTemplated) {
 			HttpEndpointUtils.verifyConnection(httpClient, config.getScheme() + "://" + config.getHost() + ":" + config.getPort(), timeout);

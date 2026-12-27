@@ -58,43 +58,33 @@ public class ZeroMQDestinationConfig extends DestinationConfig {
 	@SneakyThrows
 	protected void doInitialize() {
 
-		// endpoint
-
 		endpoint = ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required");
-
-		// socket type
-
 		socketType = configuration.getString(SOCKET_TYPE, DEFAULT_SOCKET_TYPE).trim().toUpperCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(socketType.equals(PUBLISH) || socketType.equals(PUSH), SOCKET_TYPE + " must be one of : " + PUBLISH + " or " + PUSH);
 
 		socketTypeValue = ZeroMQUtils.getSocketType(socketType);
-
-		// connection mode
-
 		connectionMode = configuration.getString(CONNECTION_MODE, DEFAULT_CONNECTION_MODE).trim().toUpperCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(connectionMode.equals(BIND) || connectionMode.equals(CONNECT), CONNECTION_MODE + " must be one of : " + BIND + " or " + CONNECT);
 
-		// linger (milliseconds to wait for pending messages on close, -1 = infinite, 0 = discard immediately)
+		// milliseconds to wait for pending messages on close: -1 waits forever, 0 discards them
 
 		linger = ValidationUtils.requireGreaterThan(configuration.getInt(LINGER, DEFAULT_LINGER), -2, LINGER + " must be -1 or greater");
 
-		// send-high-water-mark (0 = unlimited, maps to ZMQ_SNDHWM)
+		// ZMQ_SNDHWM: 0 means unlimited
 
 		if (configuration.containsKey(SEND_HIGH_WATER_MARK)) {
 			sendHighWaterMark = ValidationUtils.requireNonNegative(configuration.getInt(SEND_HIGH_WATER_MARK, 1000), SEND_HIGH_WATER_MARK + " must be non-negative");
 			hasSendHighWaterMark = true;
 		}
 
-		// send-timeout-seconds (maps to ZMQ_SNDTIMEO; 0 = fail immediately when the message cannot be queued)
+		// ZMQ_SNDTIMEO: 0 fails immediately when the message cannot be queued
 
 		if (configuration.containsKey(SEND_TIMEOUT_SECONDS)) {
 			sendTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(SEND_TIMEOUT_SECONDS, 0), SEND_TIMEOUT_SECONDS + " must be non-negative");
 			hasSendTimeout = true;
 		}
-
-		// authentication-type
 
 		if (hasAuthenticationType) {
 
@@ -107,8 +97,6 @@ public class ZeroMQDestinationConfig extends DestinationConfig {
 			curvePublicKey = curveKeys.publicKey();
 			curveSecretKey = curveKeys.secretKey();
 		}
-
-		// envelope (optional, PUBLISH only)
 
 		var envelopeStr = configuration.getString(ENVELOPE, "").trim();
 

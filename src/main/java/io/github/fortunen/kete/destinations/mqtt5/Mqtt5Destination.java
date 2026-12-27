@@ -45,8 +45,6 @@ public class Mqtt5Destination extends Destination<Mqtt5DestinationConfig> {
 		staticUserProperties = config.getStaticUserProperties();
 		client = Mqtt5Utils.createClient(config.getUrl(), MqttUtils.createClientId(config.getClientIdPrefix(), config.getClientIdCounter()));
 
-		// verify connection
-
 		Mqtt5Utils.connect(client, config.getConnectOptions(), config.getConnectionTimeoutSeconds());
 	}
 

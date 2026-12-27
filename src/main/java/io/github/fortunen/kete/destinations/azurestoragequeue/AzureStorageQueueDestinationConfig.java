@@ -47,46 +47,26 @@ public class AzureStorageQueueDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// connection-string (conditional)
-
 		connectionString = configuration.getString(CONNECTION_STRING, "").trim();
-
-		// authentication-type (optional)
 
 		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
-		// endpoint (required for managed-identity / default-azure-credential)
-
 		var endpoint = configuration.getString(ENDPOINT, "").trim();
-
-		// queue
 
 		queue = ValidationUtils.requireNonBlank(configuration.getString(QUEUE, "").trim(), QUEUE + " is required");
 
-		// message-ttl (optional — -1 means no expiry, 0 means default 7 days)
+		// -1 means no expiry, 0 the default of 7 days
 
 		messageTtl = configuration.getInt(MESSAGE_TTL, 0);
 
 		ValidationUtils.requireTrue(messageTtl >= -1, MESSAGE_TTL + " must be -1 or greater");
 
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// precomputed fields
 
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
 		messageTtlDuration = messageTtl == 0 ? null : Duration.ofSeconds(messageTtl);
-
-		// Azure HTTP client (with optional TLS)
-
 		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
-
-		// Queue client builder (destination calls .queueName(name).buildClient())
 
 		queueClientBuilder = new QueueClientBuilder()
 			.messageEncoding(QueueMessageEncoding.BASE64)
@@ -96,7 +76,7 @@ public class AzureStorageQueueDestinationConfig extends DestinationConfig {
 			value -> queueClientBuilder.connectionString(value),
 			credential -> queueClientBuilder.endpoint(AzureUtils.requireEndpoint(endpoint, authenticationType)).credential(credential));
 
-		// queue service endpoint (for connection verification)
+		// only to verify the connection
 
 		queueServiceEndpoint = ValidationUtils.isNotBlank(connectionString) ? AzureStorageQueueUtils.getServiceEndpoint(connectionString) : endpoint;
 	}

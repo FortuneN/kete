@@ -64,8 +64,6 @@ public final class Amqp091Utils {
 			connectionFactory.setVirtualHost(settings.virtualHost());
 		}
 
-		// tls
-
 		if (tls.isEnabled()) {
 
 			var sslContext = tls.getKeyStoreAndTrustStoreSSLContext();

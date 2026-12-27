@@ -63,7 +63,7 @@ public class SoapDestination extends Destination<SoapDestinationConfig> {
 		soapNamespace = config.getSoapNamespace();
 		soapContentType = config.getSoapContentType();
 
-		// verify connection (templated URLs are only known per event)
+		// a templated URL is only known per event
 
 		if (!isUrlTemplated) {
 			HttpEndpointUtils.verifyConnection(httpClient, config.getScheme() + "://" + config.getHost() + ":" + config.getPort(), timeout);

@@ -38,33 +38,20 @@ public class KafkaDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// producerConfiguration
-
 		producerConfiguration = KafkaUtils.createProducerConfiguration(configuration);
 
-		// bootstrapServers
-
 		ValidationUtils.requireNonBlank(producerConfiguration.getProperty(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG), ProducerConfig.BOOTSTRAP_SERVERS_CONFIG + " is required");
-
-		// topic
 
 		topic = ValidationUtils.requireNonBlank(producerConfiguration.getProperty(TOPIC), TOPIC + " is required").trim();
 
 		producerConfiguration.remove(TOPIC);
-
-		// login modules, defaults and tls
-
 		KafkaUtils.useShadedLoginModules(producerConfiguration);
 		KafkaUtils.applyDefaults(producerConfiguration);
 		KafkaUtils.applyTls(producerConfiguration, tls);
 
-		// transactional
-
 		transactional = producerConfiguration.containsKey(ProducerConfig.TRANSACTIONAL_ID_CONFIG);
 
 		ValidationUtils.requireFalse(transactional, "transactional producers are not supported with connection pooling");
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		customHeadersBytes = KafkaUtils.createHeaderBytes(getCustomHeaders());

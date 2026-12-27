@@ -43,29 +43,13 @@ public class SignalRDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// url (required)
-
 		url = ValidationUtils.requireNonBlank(configuration.getString(URL, "").trim(), URL + " is required");
-
-		// hub-method
-
 		hubMethod = ValidationUtils.requireNonBlank(configuration.getString(HUB_METHOD, DEFAULT_HUB_METHOD).trim(), HUB_METHOD + " must not be blank");
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// access-token
-
 		accessToken = configuration.getString(ACCESS_TOKEN, "").trim();
-
-		// oauth
-
 		oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
 
 		oauthEnabled = ValidationUtils.isNotNull(oauth) && oauth.isEnabled();
-
-		// precomputed fields
 
 		isHubMethodTemplated = TemplateUtils.containsTemplate(hubMethod);
 		hubConnectionBuilder = SignalRUtils.createConnectionBuilder(url, customHeaders, oauthEnabled ? oauth : null, accessToken, timeoutSeconds, tls);

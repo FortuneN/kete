@@ -52,8 +52,6 @@ public class GcpPubSubDestination extends Destination<GcpPubSubDestinationConfig
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 		pubsub = GcpPubSubUtils.createClient(config.getHttpTransport(), config.getUrl(), GcpPubSubUtils.createRequestInitializer(config.getCredentials(), config.isHasTimeoutSeconds() ? timeout : null));
 
-		// verify connection
-
 		if (isTopicTemplated) {
 			GcpPubSubUtils.verifyProject(pubsub, config.getProject());
 		} else {

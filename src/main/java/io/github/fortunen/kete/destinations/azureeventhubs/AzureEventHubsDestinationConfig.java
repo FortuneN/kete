@@ -51,38 +51,25 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// connection-string (conditional)
-
 		connectionString = configuration.getString(CONNECTION_STRING, "").trim();
-
-		// authentication-type (optional)
 
 		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
-		// fully-qualified-namespace (required for managed-identity / default-azure-credential)
-
 		var fullyQualifiedNamespace = configuration.getString(FULLY_QUALIFIED_NAMESPACE, "").trim();
 
-		// event-hub (optional — can be embedded in connection string)
+		// optional, because it can be part of the connection string
 
 		eventHub = configuration.getString(EVENT_HUB, "").trim();
 		hasEventHub = ValidationUtils.isNotBlank(eventHub);
 
-		// partition-key (optional, templatable)
-
 		partitionKey = configuration.getString(PARTITION_KEY, "").trim();
 		hasPartitionKey = ValidationUtils.isNotBlank(partitionKey);
-
-		// partition-id (optional)
-
 		partitionId = configuration.getString(PARTITION_ID, "").trim();
 		hasPartitionId = ValidationUtils.isNotBlank(partitionId);
 
-		// partition-key and partition-id are mutually exclusive
-
 		ValidationUtils.requireFalse(hasPartitionKey && hasPartitionId, "'" + PARTITION_KEY + "' and '" + PARTITION_ID + "' are mutually exclusive — set one or neither, not both");
 
-		// custom-endpoint-address (optional — for emulators)
+		// only for emulators
 
 		customEndpointAddress = configuration.getString(CUSTOM_ENDPOINT_ADDRESS, "").trim();
 		hasCustomEndpointAddress = ValidationUtils.isNotBlank(customEndpointAddress);
@@ -91,22 +78,13 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 			ValidationUtils.requireValidUrl(customEndpointAddress, CUSTOM_ENDPOINT_ADDRESS + " must be a valid absolute URL");
 		}
 
-		// settings of other destinations
-
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-eventhubs destinations", "queue", "topic", "stream", "subject", "endpoint", "access-key");
-
-		// timeout
 
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
 		hasTimeoutSeconds = configuration.containsKey(TIMEOUT_SECONDS);
 
-		// precomputed fields
-
 		isPartitionKeyTemplated = TemplateUtils.containsTemplate(partitionKey);
-
-		// Event Hub client builder (destination calls .buildProducerClient())
-
 		eventHubClientBuilder = new EventHubClientBuilder();
 
 		if (hasTimeoutSeconds) {

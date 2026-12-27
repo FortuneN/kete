@@ -200,8 +200,6 @@ public final class SqlserverUtils {
 
 		properties.setProperty("socketFactoryClass", TrackingSocketFactory.class.getName());
 
-		// tls
-
 		properties.setProperty("encrypt", String.valueOf(tls.isEnabled()));
 
 		if (tls.isEnabled()) {

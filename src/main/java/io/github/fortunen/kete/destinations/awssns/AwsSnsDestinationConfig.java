@@ -58,57 +58,28 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint-url (optional)
-
 		endpointUrl = AwsUtils.getEndpointUrl(configuration);
-
-		// authentication-type (optional)
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
 		}
 
-		// region
-
 		region = AwsUtils.requireRegion(configuration);
-
-		// topic (required)
-
 		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), "'" + TOPIC + "' is required for aws-sns destinations");
-
-		// subject (optional)
-
 		subject = configuration.getString(SUBJECT, "").trim();
-
-		// settings of other destinations
 
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-sns destinations", "queue", "stream", "partition-key");
 
-		// account-id
-
 		accountId = AwsUtils.getAccountId(configuration, endpointUrl);
-
-		// FIFO rules
-
 		messageGroupId = configuration.getString(MESSAGE_GROUP_ID, "").trim();
 		messageDeduplicationId = configuration.getString(MESSAGE_DEDUPLICATION_ID, "").trim();
 
 		AwsUtils.validateFifo("topic", topic, messageGroupId);
 
-		// timeout
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// attributes
-
 		attributesConfig = ConfigurationUtils.getSubSet(configuration, ATTRIBUTES);
-
-		// topic ARN
-
 		topicArn = AwsUtils.buildSnsTopicArn(region, accountId, topic);
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		topicArnPrefix = topicArn.substring(0, topicArn.lastIndexOf(':') + 1);

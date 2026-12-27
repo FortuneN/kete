@@ -44,8 +44,6 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 		heartBeatOutgoingNanos = TimeUnit.SECONDS.toNanos(config.getHeartBeatOutgoingSeconds());
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 
-		// verify connection
-
 		connection.open(StompUtils.openSocket(config.getSocketFactory(), config.getHost(), config.getPort(), config.getReadTimeoutSeconds(), config.getTls()));
 		connection.connect(config.getConnectHeaders());
 		lastFrameNanoTime = System.nanoTime();

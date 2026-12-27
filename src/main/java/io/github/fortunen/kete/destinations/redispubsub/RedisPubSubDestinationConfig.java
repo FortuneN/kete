@@ -65,48 +65,21 @@ public class RedisPubSubDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// mode (standalone, sentinel, cluster — default: standalone)
-
 		mode = configuration.getString(MODE, RedisUtils.MODE_STANDALONE).trim().toLowerCase(Locale.ROOT);
 		isClusterMode = mode.equals(RedisUtils.MODE_CLUSTER);
 
-		// host (required for standalone, optional for sentinel/cluster)
+		// sentinel and cluster bring their own nodes
 
 		host = configuration.getString(HOST, "").trim();
 
-		// channel
-
 		channel = ValidationUtils.requireNonBlank(configuration.getString(CHANNEL, "").trim(), CHANNEL + " is required");
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_PORT), PORT);
-
-		// database
-
 		database = ValidationUtils.requireNonNegative(configuration.getInt(DATABASE, DEFAULT_DATABASE), DATABASE + " must be non-negative");
-
-		// username
-
 		username = configuration.getString(USERNAME, "").trim();
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// clientName
-
 		clientName = configuration.getString(CLIENT_NAME, DEFAULT_CLIENT_NAME).trim();
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
-
-		// commandTimeoutSeconds
-
 		commandTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(COMMAND_TIMEOUT_SECONDS, DEFAULT_COMMAND_TIMEOUT_SECONDS), COMMAND_TIMEOUT_SECONDS + " must be non-negative");
-
-		// precomputed fields
 
 		isChannelTemplated = TemplateUtils.containsTemplate(channel);
 

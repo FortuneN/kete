@@ -74,8 +74,6 @@ public class AzureServiceBusDestination extends Destination<AzureServiceBusDesti
 			senderClient = AzureServiceBusUtils.createSender(serviceBusClientBuilder, topic, false);
 		}
 
-		// verify connection
-
 		AzureServiceBusUtils.verifyConnection(serviceEndpointHost, serviceEndpointPort, timeoutMillis);
 	}
 

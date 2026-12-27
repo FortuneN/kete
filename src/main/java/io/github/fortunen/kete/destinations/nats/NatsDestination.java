@@ -36,9 +36,6 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 		subject = config.getSubject();
 		isSubjectTemplated = config.isSubjectTemplated();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
-
-		// verify connection
-
 		connection = Nats.connect(config.getNatsOptions());
 		ValidationUtils.requireTrue(NatsUtils.isConnected(connection), "failed to connect to NATS server");
 	}

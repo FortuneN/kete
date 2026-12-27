@@ -68,58 +68,32 @@ public class Amqp1DestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// transportType
-
 		transportType = configuration.getString(TRANSPORT_TYPE, Amqp1Utils.TRANSPORT_AMQP).trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(transportType.equals(Amqp1Utils.TRANSPORT_AMQP) || transportType.equals(Amqp1Utils.TRANSPORT_WEB_SOCKETS), TRANSPORT_TYPE + " must be 'amqp' or 'amqp-web-sockets'");
 
-		// username
-
 		username = configuration.getString(USERNAME, "").trim();
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// queueOrTopicName
-
 		queueOrTopicName = ValidationUtils.requireNonBlank(configuration.getString(DESTINATION_NAME, "").trim(), DESTINATION_NAME + " is required");
-
-		// destinationType
-
 		destinationType = configuration.getString(DESTINATION_TYPE, "queue").trim().toLowerCase(Locale.ROOT);
 
 		ValidationUtils.requireTrue(destinationType.equals("queue") || destinationType.equals("topic"), DESTINATION_TYPE + " must be 'queue' or 'topic'");
 
 		destinationIsQueue = destinationType.equals("queue");
-
-		// scheme
-
 		scheme = Amqp1Utils.getScheme(transportType, tls.isEnabled());
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, Amqp1Utils.getDefaultPort(transportType, tls.isEnabled())), PORT);
-
-		// idleTimeoutSeconds
 
 		if (configuration.containsKey(IDLE_TIMEOUT_SECONDS)) {
 			idleTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(IDLE_TIMEOUT_SECONDS, DEFAULT_IDLE_TIMEOUT_SECONDS), IDLE_TIMEOUT_SECONDS + " must be non-negative");
 		}
 
-		// sendTimeoutSeconds (opt-in: bounds how long a synchronous send waits for the broker's acknowledgement)
+		// opt-in: bounds how long a synchronous send waits for the broker's acknowledgement
 
 		if (configuration.containsKey(SEND_TIMEOUT_SECONDS)) {
 			sendTimeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(SEND_TIMEOUT_SECONDS, 0), SEND_TIMEOUT_SECONDS + " must be positive");
 			hasSendTimeout = true;
 		}
-
-		// deliveryMode
 
 		deliveryModeString = configuration.getString(DELIVERY_MODE, "persistent").trim().toLowerCase(Locale.ROOT);
 
@@ -127,18 +101,12 @@ public class Amqp1DestinationConfig extends DestinationConfig {
 
 		deliveryMode = deliveryModeString.equals("persistent") ? DeliveryMode.PERSISTENT : DeliveryMode.NON_PERSISTENT;
 
-		// priority
-
 		if (configuration.containsKey(PRIORITY)) {
 			priority = ValidationUtils.requireInRange(configuration.getInt(PRIORITY, DEFAULT_PRIORITY), MIN_PRIORITY, MAX_PRIORITY, PRIORITY + " must be between " + MIN_PRIORITY + " and " + MAX_PRIORITY);
 			hasPriority = true;
 		}
 
-		// timeToLiveSeconds
-
 		timeToLiveSeconds = ValidationUtils.requireNonNegative(configuration.getLong(TIME_TO_LIVE_SECONDS, DEFAULT_TIME_TO_LIVE_SECONDS), TIME_TO_LIVE_SECONDS + " must be non-negative");
-
-		// precomputed fields
 
 		isQueueOrTopicNameTemplated = TemplateUtils.containsTemplate(queueOrTopicName);
 		url = Amqp1Utils.createUrl(scheme, host, port, configuration.containsKey(IDLE_TIMEOUT_SECONDS) ? idleTimeoutSeconds : null, hasSendTimeout ? sendTimeoutSeconds : null);

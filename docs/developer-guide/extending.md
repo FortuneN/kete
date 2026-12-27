@@ -23,7 +23,7 @@ A destination consists of three classes. The first two say *what* happens, the t
 
 ### 1. Create the Config Class
 
-One line per setting: read it, trim it, check it. The name of the setting is a constant.
+One line per setting: read it, trim it, check it. The name of the setting is a constant, so the line needs no comment. Comments are for reasons and facts that the code does not show, such as `// -1 means no expiry`.
 
 ```java
 package io.github.fortunen.kete.destinations.mysystem;
@@ -60,23 +60,10 @@ public class MySystemDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
-
-		// topic
-
 		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), TOPIC + " is required");
-
-		// timeoutSeconds
-
 		timeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), 0, TIMEOUT_SECONDS + " must be greater than 0");
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		connectionSettings = new MySystemUtils.Settings(host, port, timeoutSeconds);

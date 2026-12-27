@@ -43,8 +43,6 @@ public class AzureEventGridDestination extends Destination<AzureEventGridDestina
 		isEventTypeTemplated = config.isEventTypeTemplated();
 		publisherClient = config.getEventGridClientBuilder().buildEventGridEventPublisherClient();
 
-		// verify connection
-
 		HttpEndpointUtils.verifyConnection(config.getEndpoint(), config.getTimeout(), config.getTls());
 	}
 

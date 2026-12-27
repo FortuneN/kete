@@ -73,56 +73,23 @@ public class RedisStreamDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// mode (standalone, sentinel, cluster — default: standalone)
-
 		mode = configuration.getString(MODE, RedisUtils.MODE_STANDALONE).trim().toLowerCase(Locale.ROOT);
 		isClusterMode = mode.equals(RedisUtils.MODE_CLUSTER);
 
-		// host (required for standalone, optional for sentinel/cluster)
+		// sentinel and cluster bring their own nodes
 
 		host = configuration.getString(HOST, "").trim();
 
-		// stream
-
 		stream = ValidationUtils.requireNonBlank(configuration.getString(STREAM, "").trim(), STREAM + " is required");
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_PORT), PORT);
-
-		// maxLen
-
 		maxLen = ValidationUtils.requireNonNegative(configuration.getLong(MAX_LEN, DEFAULT_MAX_LEN), MAX_LEN + " must be non-negative");
-
-		// approximateTrimming
-
 		approximateTrimming = configuration.getBoolean(APPROXIMATE_TRIMMING, DEFAULT_APPROXIMATE_TRIMMING);
-
-		// database
-
 		database = ValidationUtils.requireNonNegative(configuration.getInt(DATABASE, DEFAULT_DATABASE), DATABASE + " must be non-negative");
-
-		// username
-
 		username = configuration.getString(USERNAME, "").trim();
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// clientName
-
 		clientName = configuration.getString(CLIENT_NAME, Constants.ID).trim();
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
-
-		// commandTimeoutSeconds
-
 		commandTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(COMMAND_TIMEOUT_SECONDS, DEFAULT_COMMAND_TIMEOUT_SECONDS), COMMAND_TIMEOUT_SECONDS + " must be non-negative");
-
-		// precomputed fields
 
 		isStreamTemplated = TemplateUtils.containsTemplate(stream);
 		staticXAddArgs = RedisUtils.createXAddArgs(maxLen, approximateTrimming);

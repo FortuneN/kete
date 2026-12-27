@@ -50,8 +50,6 @@ public class AwsSqsDestination extends Destination<AwsSqsDestinationConfig> {
 		hasFifoDeduplicationId = config.isHasFifoDeduplicationId();
 		messageDeduplicationId = config.getMessageDeduplicationId();
 
-		// verify connection
-
 		sqsClient.listQueues(r -> r.maxResults(1));
 	}
 
@@ -75,8 +73,6 @@ public class AwsSqsDestination extends Destination<AwsSqsDestinationConfig> {
 				actualQueueUrl = queueUrlBase + actualQueue;
 			}
 		}
-
-		// request
 
 		var request = SendMessageRequest.builder()
 			.queueUrl(actualQueueUrl)

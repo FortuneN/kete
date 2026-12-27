@@ -56,47 +56,16 @@ public class StompDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
 		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_TCP_PORT), PORT);
-
-		// destination
-
 		destination = ValidationUtils.requireNonBlank(configuration.getString(DESTINATION, "").trim(), DESTINATION + " is required");
-
-		// virtualHost
-
 		virtualHost = configuration.getString(VIRTUAL_HOST, host).trim();
-
-		// username
-
 		username = configuration.getString(USERNAME, "").trim();
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// receiptEnabled
-
 		receiptEnabled = configuration.getBoolean(RECEIPT_ENABLED, DEFAULT_RECEIPT_ENABLED);
-
-		// heartBeatOutgoingSeconds
-
 		heartBeatOutgoingSeconds = ValidationUtils.requireNonNegative(configuration.getInt(HEART_BEAT_OUTGOING_SECONDS, DEFAULT_HEART_BEAT_SECONDS), HEART_BEAT_OUTGOING_SECONDS + " must be non-negative");
-
-		// heartBeatIncomingSeconds
-
 		heartBeatIncomingSeconds = ValidationUtils.requireNonNegative(configuration.getInt(HEART_BEAT_INCOMING_SECONDS, DEFAULT_HEART_BEAT_SECONDS), HEART_BEAT_INCOMING_SECONDS + " must be non-negative");
-
-		// readTimeoutSeconds
-
 		readTimeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(READ_TIMEOUT_SECONDS, DEFAULT_READ_TIMEOUT_SECONDS), 0, READ_TIMEOUT_SECONDS + " must be greater than 0");
-
-		// precomputed fields
 
 		isDestinationTemplated = TemplateUtils.containsTemplate(destination);
 		socketFactory = StompUtils.createSocketFactory(tls);

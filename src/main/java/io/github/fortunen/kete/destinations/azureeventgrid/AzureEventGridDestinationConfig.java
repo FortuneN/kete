@@ -52,50 +52,24 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint (required)
-
 		endpoint = ValidationUtils.requireValidUrl(ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required"), ENDPOINT + " must be a valid absolute URL");
-
-		// access-key (conditional)
-
 		accessKey = configuration.getString(ACCESS_KEY, "").trim();
-
-		// authentication-type (optional)
 
 		AzureUtils.validateAuthentication(authenticationType, ACCESS_KEY, accessKey);
 
-		// subject (optional, templatable)
-
 		subject = configuration.getString(SUBJECT, "").trim();
 		hasSubject = ValidationUtils.isNotBlank(subject);
-
-		// event-type (optional, defaults to "KeycloakEvent", templatable)
-
 		eventType = ValidationUtils.requireNonBlank(configuration.getString(EVENT_TYPE, DEFAULT_EVENT_TYPE).trim(), EVENT_TYPE + " cannot be blank");
-
-		// data-version (optional, defaults to "1.0")
-
 		dataVersion = ValidationUtils.requireNonBlank(configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim(), DATA_VERSION + " cannot be blank");
 
-		// settings of other destinations
-
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-eventgrid destinations", "queue", "topic", "stream", "event-hub", "session-id", "partition-id", "partition-key", "connection-string");
-
-		// timeout
 
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
 
-		// precomputed fields
-
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
 		isEventTypeTemplated = TemplateUtils.containsTemplate(eventType);
-
-		// Azure HTTP client (with optional TLS)
-
 		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
-
-		// Event Grid client builder (destination calls .buildEventGridEventPublisherClient())
 
 		eventGridClientBuilder = new EventGridPublisherClientBuilder()
 			.endpoint(endpoint)

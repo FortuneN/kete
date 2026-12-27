@@ -56,53 +56,27 @@ public class AwsSqsDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint-url (optional)
-
 		endpointUrl = AwsUtils.getEndpointUrl(configuration);
-
-		// authentication-type (optional)
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
 		}
 
-		// region
-
 		region = AwsUtils.requireRegion(configuration);
-
-		// queue (required)
-
 		queue = ValidationUtils.requireNonBlank(configuration.getString(QUEUE, "").trim(), "'" + QUEUE + "' is required for aws-sqs destinations");
-
-		// settings of other destinations
 
 		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-sqs destinations", "topic", SUBJECT, "stream", "partition-key");
 
-		// account-id
-
 		accountId = AwsUtils.getAccountId(configuration, endpointUrl);
-
-		// FIFO rules
-
 		messageGroupId = configuration.getString(MESSAGE_GROUP_ID, "").trim();
 		messageDeduplicationId = configuration.getString(MESSAGE_DEDUPLICATION_ID, "").trim();
 
 		AwsUtils.validateFifo("queue", queue, messageGroupId);
 
-		// timeout
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// attributes
-
 		attributesConfig = ConfigurationUtils.getSubSet(configuration, ATTRIBUTES);
-
-		// queue URL
-
 		queueUrl = AwsUtils.buildSqsQueueUrl(endpointUrl, region, accountId, queue);
-
-		// precomputed fields
 
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
 		queueUrlBase = queueUrl.substring(0, queueUrl.lastIndexOf('/') + 1);

@@ -92,8 +92,6 @@ public final class ConfigurationUtils {
 			merged.put(key, value);
 		});
 
-		// config
-
 		var map = new MapConfiguration(merged);
 		var configValues = ConfigurationUtils.getSubSet(map, Constants.ID);
 
@@ -102,17 +100,9 @@ public final class ConfigurationUtils {
 		}
 
 		var config = new Configuration();
-
-		// metrics
-
 		var metricsSubset = ConfigurationUtils.getSubSet(configValues, METRICS);
 		config.setMetricsEnabled(metricsSubset.getBoolean(ENABLED, false));
-
-		// support-the-project-message
-
 		config.setSupportTheProject(configValues.getBoolean(SUPPORT_THE_PROJECT_MESSAGE, true));
-
-		// routes
 
 		var routesSubset = ConfigurationUtils.getSubSet(configValues, ROUTES);
 		var routes = RouteUtils.createRoutes(routesSubset);
@@ -120,8 +110,6 @@ public final class ConfigurationUtils {
 		if (ValidationUtils.isNotNull(routes)) {
 			config.setRoutes(routes);
 		}
-
-		// return
 
 		return config;
 	}

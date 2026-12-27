@@ -49,8 +49,6 @@ public class Mqtt3DestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// settings shared by MQTT 3 and MQTT 5
-
 		var settings = MqttUtils.parseSettings(configuration, tls);
 
 		host = settings.host();
@@ -68,8 +66,6 @@ public class Mqtt3DestinationConfig extends DestinationConfig {
 		maxInflight = settings.maxInflight();
 		username = settings.username();
 		password = settings.password();
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		connectOptions = Mqtt3Utils.createConnectOptions(settings, tls);

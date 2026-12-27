@@ -47,45 +47,21 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// connection-string (conditional)
-
 		connectionString = configuration.getString(CONNECTION_STRING, "").trim();
-
-		// authentication-type (optional)
 
 		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
-		// endpoint (required for managed-identity / default-azure-credential)
-
 		var endpoint = configuration.getString(ENDPOINT, "").trim();
 
-		// hub (required)
-
 		hub = ValidationUtils.requireNonBlank(configuration.getString(HUB, "").trim(), HUB + " is required");
-
-		// group (optional)
-
 		group = configuration.getString(GROUP, "").trim();
 		hasGroup = ValidationUtils.isNotBlank(group);
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// precomputed fields
 
 		isHubTemplated = TemplateUtils.containsTemplate(hub);
 		isGroupTemplated = TemplateUtils.containsTemplate(group);
-
-		// Azure HTTP client (with optional TLS)
-
 		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
-
-		// WebPubSub client builder (destination calls .buildClient())
 
 		webPubSubClientBuilder = new WebPubSubServiceClientBuilder()
 			.hub(hub)
@@ -95,7 +71,7 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 			value -> webPubSubClientBuilder.connectionString(value),
 			credential -> webPubSubClientBuilder.endpoint(AzureUtils.requireEndpoint(endpoint, authenticationType)).credential(credential));
 
-		// service endpoint (for connection verification)
+		// only to verify the connection
 
 		serviceEndpoint = ValidationUtils.isNotBlank(connectionString) ? AzureWebPubSubUtils.getServiceEndpoint(connectionString) : endpoint;
 	}

@@ -52,8 +52,6 @@ public class AzureWebPubSubDestination extends Destination<AzureWebPubSubDestina
 			webPubSubClient = webPubSubClientBuilder.buildClient();
 		}
 
-		// verify connection
-
 		HttpEndpointUtils.verifyConnection(config.getServiceEndpoint(), timeout, config.getTls());
 	}
 
