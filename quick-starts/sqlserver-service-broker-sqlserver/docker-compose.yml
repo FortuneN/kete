@@ -1,9 +1,7 @@
 services:
 
-  # Microsoft's own image. The Developer edition is free, but licensed for development and testing only
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    platform: linux/amd64
+    image: ghcr.io/fortunen/kete/quick-start-sqlserver
     environment:
       ACCEPT_EULA: Y
       MSSQL_PID: Developer
@@ -17,8 +15,7 @@ services:
       retries: 30
 
   service-setup:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    platform: linux/amd64
+    image: ghcr.io/fortunen/kete/quick-start-sqlserver
     entrypoint: ["/opt/mssql-tools18/bin/sqlcmd", "-C", "-S", "sqlserver", "-U", "sa", "-P", "Password123!", "-b", "-i", "/create-services.sql"]
     volumes:
       - ./create-services.sql:/create-services.sql:ro

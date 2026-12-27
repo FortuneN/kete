@@ -131,7 +131,7 @@ If you're running multiple quickstarts simultaneously, you may encounter port co
 
 ## Quickstart Inventory
 
-Total quickstarts: 103 (plus `$images/` with the 53 Dockerfiles they use)
+Total quickstarts: 103 (plus `$images/` with the 54 Dockerfiles they use)
 
 ### AMQP 0.9.1 (4)
 - amqp-0.9.1-amazon-mq

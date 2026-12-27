@@ -43,7 +43,7 @@ services:
 
 Key conventions:
 
-- **Custom images**: All services use pre-built images from `ghcr.io/fortunen/kete/quick-start-<name>` (built from `quick-starts/$images/<name>/Dockerfile`), except SQL Server, which comes straight from Microsoft (`mcr.microsoft.com/mssql/server`)
+- **Custom images**: All services use pre-built images from `ghcr.io/fortunen/kete/quick-start-<name>` (built from `quick-starts/$images/<name>/Dockerfile`)
 - **Health checks**: Most local broker services define a health check (typically `interval: 5s`, `timeout: 5s`, `retries: 30`); `websocket-echo`, `zeromq-publish`, `zeromq-push` and the cloud-service quick-starts (no local broker) have none. Emulators that cannot check themselves are watched by an extra `wait-for-…` container
 - **Dependency ordering**: Keycloak waits for the broker's health check where there is one, directly or through a setup container
 - **Route name**: All quickstarts use `quick-start` as the route name
@@ -53,7 +53,7 @@ Key conventions:
 
 ## Image Sources
 
-All Docker images, except the one for SQL Server, are built from Dockerfiles in `quick-starts/$images/`:
+All Docker images are built from Dockerfiles in `quick-starts/$images/`:
 
 ### Core
 
@@ -90,6 +90,7 @@ All Docker images, except the one for SQL Server, are built from Dockerfiles in 
 | `quick-start-redis` | `quick-starts/$images/redis/Dockerfile` | Redis |
 | `quick-start-redpanda` | `quick-starts/$images/redpanda/Dockerfile` | Redpanda (Kafka-compatible) |
 | `quick-start-datastax-luna` | `quick-starts/$images/datastax-luna/Dockerfile` | DataStax Luna Streaming (Pulsar-compatible) |
+| `quick-start-sqlserver` | `quick-starts/$images/sqlserver/Dockerfile` | SQL Server (Developer edition) |
 | `quick-start-stomp-emqx` | `quick-starts/$images/stomp-emqx/Dockerfile` | EMQX configured for STOMP |
 | `quick-start-valkey` | `quick-starts/$images/valkey/Dockerfile` | Valkey (Redis fork) |
 | `quick-start-vernemq` | `quick-starts/$images/vernemq/Dockerfile` | VerneMQ MQTT broker |
