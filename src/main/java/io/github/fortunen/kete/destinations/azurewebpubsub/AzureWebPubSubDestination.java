@@ -70,12 +70,11 @@ public class AzureWebPubSubDestination extends Destination<AzureWebPubSubDestina
 		var actualHub = isHubTemplated ? TemplateUtils.substitute(hub, message) : hub;
 		var actualGroup = isGroupTemplated ? TemplateUtils.substitute(group, message) : group;
 		var client = isHubTemplated ? hubClientCache.computeIfAbsent(actualHub, name -> AzureWebPubSubUtils.createClient(webPubSubClientBuilder, name)) : webPubSubClient;
-		var toGroup = hasGroup || (isGroupTemplated && ValidationUtils.isNotBlank(actualGroup));
 
 		if (isTextPayload(message.contentType())) {
-			AzureWebPubSubUtils.sendText(client, toGroup ? actualGroup : null, message.contentType(), payload);
+			AzureWebPubSubUtils.sendText(client, hasGroup ? actualGroup : null, message.contentType(), payload);
 		} else {
-			AzureWebPubSubUtils.sendBinary(client, toGroup ? actualGroup : null, payload);
+			AzureWebPubSubUtils.sendBinary(client, hasGroup ? actualGroup : null, payload);
 		}
 	}
 

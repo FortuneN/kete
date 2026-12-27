@@ -29,6 +29,7 @@ import software.amazon.awssdk.auth.credentials.ProfileCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.auth.credentials.WebIdentityTokenFileCredentialsProvider;
 import uk.org.webcompere.systemstubs.environment.EnvironmentVariables;
+import uk.org.webcompere.systemstubs.properties.SystemProperties;
 
 public class createCredentialsProviderTests {
 
@@ -521,6 +522,26 @@ public class createCredentialsProviderTests {
 		// act
 
 		var credentials = environment.execute(() -> AwsUtils.createCredentialsProvider("credentials-file-text", config).resolveCredentials());
+
+		// assert
+
+		assertThat(credentials.accessKeyId()).isEqualTo("TEAMKEY");
+	}
+
+	@Test
+	public void shouldPreferProfileFromEnvironmentOverTheOneOfTheSystemProperty() throws Exception {
+
+		// arrange
+
+		var map = new HashMap<String, Object>();
+		map.put("credentials-file-text", CREDENTIALS_CONTENT + "[team]\naws_access_key_id=TEAMKEY\naws_secret_access_key=TEAMSECRET\n[custom]\naws_access_key_id=CUSTOMKEY\naws_secret_access_key=CUSTOMSECRET\n");
+		var config = new MapConfiguration(map);
+		var environment = new EnvironmentVariables("AWS_PROFILE", "team");
+		var systemProperties = new SystemProperties("aws.profile", "custom");
+
+		// act
+
+		var credentials = environment.execute(() -> systemProperties.execute(() -> AwsUtils.createCredentialsProvider("credentials-file-text", config).resolveCredentials()));
 
 		// assert
 

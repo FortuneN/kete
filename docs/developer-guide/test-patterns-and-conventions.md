@@ -1363,7 +1363,7 @@ Look in `testutils/` before writing such a server:
 | `RecordingHttpServer` | Any HTTP service, also with TLS and client certificates |
 | `RecordingGrpcServer` | Any gRPC service |
 | `RecordingWebSocketServer`, `FakeSocketioServer` | A WebSocket or Socket.IO server |
-| `FakeKafka`, `FakeMqttServer`, `FakeNats`, `FakeSqlserver` | The broker or server, as far as logging in and a few answers |
+| `FakeKafka`, `FakeMqttServer`, `FakeNats`, `FakePostgresql`, `FakeSqlserver` | The broker or server, as far as logging in and a few answers |
 | `FakeCloudTasks`, `RecordingAzureHttpClient` | Google Cloud Tasks and the Azure services |
 | `SilentServer` | A server that accepts the connection and never answers |
 | `TlsServer` | A server that accepts one TLS connection |
