@@ -11,7 +11,7 @@ Content encoding runs **after** serialization but **before** content transfer en
 
 ## Supported Destinations
 
-Encodings are applied by the destinations that carry an opaque payload over HTTP-style or SDK transports: `http`, `soap`, `grpc`, `aws-eventbridge`, `aws-sns`, `aws-sqs`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub` and `gcp-cloud-tasks`, and by `postgresql-notify`. All other destinations accept the property but do not apply it (the payload is sent unencoded).
+Encodings are applied by the destinations that carry an opaque payload over HTTP-style or SDK transports: `http`, `soap`, `grpc`, `aws-eventbridge`, `aws-sns`, `aws-sqs`, `azure-eventgrid`, `azure-storage-queue`, `azure-webpubsub` and `gcp-cloud-tasks`, and by `postgresql-notify` and `sqlserver-service-broker`. All other destinations accept the property but do not apply it (the payload is sent unencoded).
 
 Two groups need care:
 

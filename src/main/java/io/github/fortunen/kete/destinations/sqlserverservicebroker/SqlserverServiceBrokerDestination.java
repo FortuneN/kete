@@ -19,13 +19,15 @@ public class SqlserverServiceBrokerDestination extends Destination<SqlserverServ
 	// SEND itself never fails for a service that is missing or refuses the event, and an event is lost without a trace when its conversation
 	// ends before the refusal arrives. So the conversation only ends once the event is in the target queue (far_broker_instance is set), or
 	// when the server keeps the event to deliver it later: its queue is disabled, or it is on another server that has not answered yet.
-	// Messages 9791 and 9793: the broker of this database is disabled, and there is no such service.
+	// A refusal comes from the server and is not counted in receive_sequence. A consumer that had the event and ended with an error is.
+	// The status of the event is a text in the language of the login, so it is compared with the messages of the server up to their first value:
+	// no route (9750), the broker of this database is disabled (9791), no such service (9793, 9796), no access to its database (28005).
 
 	public static final String SQL = """
 		SET NOCOUNT, XACT_ABORT ON;
 
 		DECLARE @from sysname = ?, @to nvarchar(256) = ?, @contract sysname = ?, @type sysname = ?, @body varbinary(max) = ?;
-		DECLARE @conversation uniqueidentifier, @state char(2), @receiver nvarchar(128), @problem nvarchar(2048), @polls int = 0;
+		DECLARE @conversation uniqueidentifier, @state char(2), @receiver nvarchar(128), @status nvarchar(4000), @problem nvarchar(2048), @answers bigint, @polls int = 0;
 
 		BEGIN TRANSACTION;
 		BEGIN DIALOG CONVERSATION @conversation FROM SERVICE @from TO SERVICE @to ON CONTRACT @contract WITH ENCRYPTION = OFF;
@@ -34,20 +36,25 @@ public class SqlserverServiceBrokerDestination extends Destination<SqlserverServ
 
 		WHILE 1 = 1
 		BEGIN
-			SELECT @state = state, @receiver = far_broker_instance FROM sys.conversation_endpoints WHERE conversation_handle = @conversation;
+			SELECT @state = state, @answers = receive_sequence, @receiver = far_broker_instance FROM sys.conversation_endpoints WHERE conversation_handle = @conversation;
 			IF @state = 'ER' OR @receiver IS NOT NULL OR @polls = 25 BREAK;
 			SET @polls += 1;
 			WAITFOR DELAY '00:00:00.010';
 		END;
 
-		IF @state = 'ER'
-			SET @problem = CONCAT('The service ', @to, ' refused the event. Does it support the contract ', @contract, '?');
+		IF @state = 'ER' AND @answers = 0
+			SET @problem = CONCAT('The service ', @to, ' refused the event. Does it support the contract ', @contract, ', and does the message type ', @type, ' accept the content?');
 		ELSE IF @receiver IS NULL
-			SELECT @problem = text FROM sys.messages WHERE message_id IN (9791, 9793) AND text = GET_TRANSMISSION_STATUS(@conversation);
+		BEGIN
+			SET @status = GET_TRANSMISSION_STATUS(@conversation);
+			SELECT @problem = @status FROM sys.messages
+				WHERE message_id IN (9750, 9791, 9793, 9796, 28005) AND LEFT(@status, CHARINDEX('%', text + '%') - 1) = LEFT(text, CHARINDEX('%', text + '%') - 1);
+		END;
 
 		IF @problem IS NOT NULL
 		BEGIN
 			END CONVERSATION @conversation WITH CLEANUP;
+			SET @problem = REPLACE(@problem, '%', '%%');
 			THROW 50000, @problem, 1;
 		END;
 

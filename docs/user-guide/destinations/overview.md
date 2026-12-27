@@ -91,10 +91,10 @@ kete.routes.production.destination.pool.max-total=30
 | **Unstable networks** | Keep the default validation on; consider a shorter `time-between-eviction-runs-seconds` for faster idle culling |
 
 !!! warning "Match the pool to the client"
-    Every pooled instance sends one event at a time, so `pool.max-total` limits how many events a route sends at once. Every instance is also a complete client, and some of them are expensive: a `KafkaProducer` (own I/O thread and 32 MiB buffer), a `PulsarClient`, a Redis connection, a PostgreSQL connection (one process on the server), an HTTP client (HTTP, SOAP, Azure and GCP), a NATS connection or a gRPC channel. For those, use as many as you need and no more: **events per second × seconds per send**. When a send takes 20 ms, `4` instances carry about 200 events per second; when it takes 200 ms, they carry only about 20. MQTT, STOMP, ZeroMQ and AMQP 0.9.1 connections are light, and a larger pool costs little there.
+    Every pooled instance sends one event at a time, so `pool.max-total` limits how many events a route sends at once. Every instance is also a complete client, and some of them are expensive: a `KafkaProducer` (own I/O thread and 32 MiB buffer), a `PulsarClient`, a Redis connection, a PostgreSQL connection (one process on the server), a SQL Server connection, an HTTP client (HTTP, SOAP, Azure and GCP), a NATS connection or a gRPC channel. For those, use as many as you need and no more: **events per second × seconds per send**. When a send takes 20 ms, `4` instances carry about 200 events per second; when it takes 200 ms, they carry only about 20. MQTT, STOMP, ZeroMQ and AMQP 0.9.1 connections are light, and a larger pool costs little there.
 
 !!! tip "Performance vs. Reliability"
-    **Validation is on by default** for create, borrow, return, and idle instances. Health checks read client state only (no network I/O), so the cost is negligible; for AMQP, MQTT, NATS, PostgreSQL, Redis, SignalR, Socket.IO, STOMP (when idle for longer than the heart-beat) and non-templated Pulsar and WebSocket routes, broken connections are destroyed and replaced before they can fail a send. The other destinations report a broken connection when a send fails; the instance is then discarded and the route retries. The evictor (every 60 seconds) proactively culls dead idle connections and recycles excess connections idle for 30+ minutes. To tune:
+    **Validation is on by default** for create, borrow, return, and idle instances. Health checks read client state only (no network I/O), so the cost is negligible; for AMQP, MQTT, NATS, PostgreSQL, Redis, SignalR, Socket.IO, SQL Server, STOMP (when idle for longer than the heart-beat) and non-templated Pulsar and WebSocket routes, broken connections are destroyed and replaced before they can fail a send. The other destinations report a broken connection when a send fails; the instance is then discarded and the route retries. The evictor (every 60 seconds) proactively culls dead idle connections and recycles excess connections idle for 30+ minutes. To tune:
     
     - Reduce `max-idle` to match `max-total` more closely (avoid holding excess idle connections)
     - Set `time-between-eviction-runs-seconds=-1` to disable the evictor thread, or `test-on-borrow=false` etc. to disable validation per route
@@ -234,6 +234,7 @@ Header names are **all lowercase with no dashes or underscores** for maximum com
 | [Redis Pub/Sub](redis-pubsub.md) | ❌ | Not supported | Protocol limitation |
 | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) | ❌ | Not supported | Protocol limitation |
 | [PostgreSQL PGMQ](postgresql-pgmq.md) | ✅ | `contenttype` header | All three in the PGMQ message headers |
+| [SQL Server Service Broker](sqlserver-service-broker.md) | ❌ | Not supported | Protocol limitation |
 | [HTTP](http.md) | ✅ | Standard `Content-Type` header | `x-eventkind`, `x-eventtype` as custom headers; `Content-Type` as standard header |
 | [WebSocket](websocket.md) | ❌ | Not supported | Custom `destination.headers.*` are sent once as HTTP handshake headers; per-event headers cannot be delivered over the long-lived connection |
 | [SignalR](signalr.md) | ❌ | Not supported | Custom `destination.headers.*` are sent as HTTP handshake headers; no per-event headers |
@@ -271,7 +272,7 @@ Most destinations support TLS encryption via the standard `tls.*` configuration 
 |----------|---------|-------------|
 | `destination.tls.enabled` | `false` | Enable TLS |
 | `destination.tls.version` | `TLS` | TLS protocol version (e.g., `TLSv1.2`, `TLSv1.3`). No effect on AWS, Azure, Pulsar and Redis destinations, whose client libraries choose the version themselves |
-| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against the certificate. Read by AMQP 1.0, MQTT, NATS, PostgreSQL, Pulsar, Redis, SignalR, Socket.IO and STOMP; the other destinations always verify the hostname, whatever this is set to. For Redis, `false` turns off certificate validation completely |
+| `destination.tls.verify-hostname` | `false` | Verify the server's hostname against the certificate. Read by AMQP 1.0, MQTT, NATS, PostgreSQL, Pulsar, Redis, SignalR, Socket.IO, SQL Server and STOMP; the other destinations always verify the hostname, whatever this is set to. For Redis, `false` turns off certificate validation completely |
 | `destination.tls.trust-store.loader.kind` | — | Certificate loader kind (see below) |
 | `destination.tls.trust-store.loader.*` | — | Loader-specific properties |
 | `destination.tls.trust-store.password` | _(empty)_ | Trust store password (see note on password fallbacks below) |
@@ -358,6 +359,7 @@ For detailed information about each loader and their properties, see **[Certific
 | **[redis-stream](redis-stream.md)** | Redis RESP | Redis 5.0+, Valkey, Dragonfly, KeyDB, ElastiCache, Azure Cache for Redis, Google Memorystore, Upstash |
 | **[postgresql-notify](postgresql-notify.md)** | PostgreSQL wire protocol | PostgreSQL, Amazon RDS / Aurora, Azure Database for PostgreSQL, Google Cloud SQL, Supabase |
 | **[postgresql-pgmq](postgresql-pgmq.md)** | PostgreSQL wire protocol | PostgreSQL with PGMQ 1.5+, Amazon RDS / Aurora, Azure Database for PostgreSQL, Google Cloud SQL, Supabase Queues |
+| **[sqlserver-service-broker](sqlserver-service-broker.md)** | TDS (SQL Server) | SQL Server, Azure SQL Managed Instance, Amazon RDS, Google Cloud SQL (not Azure SQL Database) |
 | **[nats](nats.md)** | NATS Protocol | NATS Server, Synadia Cloud |
 | **[nats-jetstream](nats-jetstream.md)** | NATS JetStream | NATS Server, Synadia Cloud |
 | **[pulsar](pulsar.md)** | Pulsar Protocol | Apache Pulsar, StreamNative Cloud, DataStax Astra Streaming, DataStax Luna Streaming |
@@ -392,9 +394,11 @@ KETE works with major cloud messaging services through protocol compatibility:
 | **Azure Event Grid** | `azure-eventgrid`, `http`, `mqtt-3`, or `mqtt-5` | [Azure Event Grid](azure-eventgrid.md) / [HTTP](http.md) / [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **Azure Cache for Redis** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Azure Database for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
+| **Azure SQL Managed Instance** | `sqlserver-service-broker` | [SQL Server Service Broker](sqlserver-service-broker.md) (Azure SQL Database does not support Service Broker) |
 | **Azure Storage Queue** | `azure-storage-queue` | [Azure Storage Queue](azure-storage-queue.md) |
 | **Amazon ElastiCache** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Amazon RDS / Aurora for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
+| **Amazon RDS for SQL Server** | `sqlserver-service-broker` | [SQL Server Service Broker](sqlserver-service-broker.md) |
 | **Amazon MSK** | `kafka` | [Kafka](kafka.md) |
 | **Amazon MQ (ActiveMQ)** | `amqp-1` or `stomp` | [AMQP 1](amqp-1.md) / [STOMP](stomp.md) |
 | **Amazon MQ (RabbitMQ)** | `amqp-0.9.1`, or `amqp-1` from RabbitMQ 4.2 on | [AMQP 0.9.1](amqp-0.9.1.md) / [AMQP 1](amqp-1.md) |
@@ -403,6 +407,7 @@ KETE works with major cloud messaging services through protocol compatibility:
 | **Azure IoT Hub** | `mqtt-3` | [MQTT 3](mqtt-3.md) |
 | **Google Cloud Memorystore** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
 | **Google Cloud SQL for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
+| **Google Cloud SQL for SQL Server** | `sqlserver-service-broker` | [SQL Server Service Broker](sqlserver-service-broker.md) |
 | **Google Cloud Pub/Sub** | `gcp-pubsub` | [GCP Pub/Sub](gcp-pubsub.md) |
 | **Google Cloud Tasks** | `gcp-cloud-tasks` | [GCP Cloud Tasks](gcp-cloud-tasks.md) |
 | **Amazon EventBridge** | `aws-eventbridge` | [AWS EventBridge](aws-eventbridge.md) |
@@ -627,6 +632,17 @@ kete.routes.events.destination.database=events
 kete.routes.events.destination.username=kete
 kete.routes.events.destination.password=secret
 kete.routes.events.destination.queue=keycloak_events
+```
+
+**SQL Server Service Broker:**
+```bash
+kete.routes.events.destination.kind=sqlserver-service-broker
+kete.routes.events.destination.host=sqlserver.example.com
+kete.routes.events.destination.database=events
+kete.routes.events.destination.username=kete
+kete.routes.events.destination.password=secret
+kete.routes.events.destination.from-service=keycloak
+kete.routes.events.destination.to-service=keycloak-events
 ```
 
 **STOMP:**

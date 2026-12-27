@@ -63,7 +63,7 @@ Each quickstart can include a `check-event-reception.ps1` that returns:
 The script displays the test progress of each quickstart and a final summary:
 
 ```
-  Passed:  62
+  Passed:  63
   Failed:  0
   Skipped: 0
   Total Duration: 45:12

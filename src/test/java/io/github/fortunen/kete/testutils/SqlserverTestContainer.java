@@ -20,6 +20,7 @@ import com.github.dockerjava.api.model.Ports;
 import com.microsoft.sqlserver.jdbc.SQLServerDriver;
 
 import io.github.fortunen.kete.TlsMaterial;
+import lombok.SneakyThrows;
 
 // KETE logs in as "kete", a user that owns nothing: a test that needs more rights than the documentation names would fail
 
@@ -103,6 +104,20 @@ public class SqlserverTestContainer extends GenericContainer<SqlserverTestContai
 
 		for (var service : services) {
 			execute(DATABASE, createServiceSql(service));
+		}
+	}
+
+	@SneakyThrows
+	public void failNextMessage(String queue) {
+		execute(DATABASE, "DECLARE @conversation uniqueidentifier;\n"
+			+ "WAITFOR (RECEIVE TOP (1) @conversation = conversation_handle FROM [" + queue + "]), TIMEOUT 30000;\n"
+			+ "END CONVERSATION @conversation WITH ERROR = 1 DESCRIPTION = 'failed';");
+	}
+
+	public int count(String database, String table) throws SQLException {
+		try (var connection = connect(database); var statement = connection.createStatement(); var result = statement.executeQuery("SELECT COUNT(*) FROM " + table)) {
+			result.next();
+			return result.getInt(1);
 		}
 	}
 
