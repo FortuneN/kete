@@ -11,46 +11,27 @@ Component names must be lower case and unique among all components, not only amo
 
 ## Adding a New Destination
 
+A destination consists of three classes. The first two say *what* happens, the third knows *how*:
+
+| Class | Package | Job |
+|-------|---------|-----|
+| `MySystemDestinationConfig` | `destinations.mysystem` | Reads and checks the settings |
+| `MySystemDestination` | `destinations.mysystem` | Connects, sends, reports its health and closes. Reads like a recipe |
+| `MySystemUtils` | `utils` | Everything that needs knowledge of the client library or the protocol |
+
+`postgresql-notify` is the smallest complete example: `PostgresqlNotifyDestinationConfig`, `PostgresqlNotifyDestination` and `PostgresqlUtils`. For a system that KETE already talks to, extend the existing helper class, as `postgresql-pgmq` does.
+
 ### 1. Create the Config Class
 
-Each destination needs a configuration class extending `DestinationConfig`:
+One line per setting: read it, trim it, check it. The name of the setting is a constant.
 
 ```java
-package io.github.fortunen.kete.destinations.mydestination;
+package io.github.fortunen.kete.destinations.mysystem;
 
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.MySystemUtils;
+import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
-
-@Data
-@NoArgsConstructor
-@EqualsAndHashCode(callSuper = true)
-public class MyDestinationConfig extends DestinationConfig {
-    
-    private String host;
-    private int port;
-    private String topic;
-    
-    @Override
-    protected void doInitialize() {
-        // read and validate the settings; Lombok generates getters/setters
-        host = ValidationUtils.requireNonBlank(configuration.getString("host", "").trim(), "host is required");
-        port = configuration.getInt("port", 8080);
-        topic = ValidationUtils.requireNonBlank(configuration.getString("topic", "").trim(), "topic is required");
-    }
-}
-```
-
-### 2. Create the Destination Class
-
-```java
-package io.github.fortunen.kete.destinations.mydestination;
-
-import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Destination;
-import io.github.fortunen.kete.EventMessage;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -58,60 +39,180 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
-@Component(name = "my-destination")
-public class MyDestination extends Destination<MyDestinationConfig> {
+public class MySystemDestinationConfig extends DestinationConfig {
 
-    private MyClient client;
-    
-    @Override
-    protected void doInitialize() {
-        // config is already set and validated
-        client = new MyClient(config.getHost(), config.getPort());
+	public static final String HOST = "host";
+	public static final String PORT = "port";
+	public static final String TOPIC = "topic";
+	public static final int DEFAULT_PORT = 8080;
+	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
+	public static final String TIMEOUT_SECONDS = "timeout-seconds";
 
-        // tls is available via config.getTls() if configured; set it before connecting
-        if (config.getTls().isEnabled()) {
-            var sslContext = config.getTls().getKeyStoreAndTrustStoreSSLContext();
-            client.enableTls(sslContext);
-        }
+	private int port;
+	private String host;
+	private String topic;
+	private int timeoutSeconds;
+	private boolean isTopicTemplated;
+	private MySystemUtils.Settings connectionSettings;
 
-        client.connect();
-    }
-    
-    @Override
-    protected void doSend(EventMessage message) {
-        client.publish(config.getTopic(), message.eventBody());
-    }
-    
-    @Override
-    public boolean isHealthy() {
-        return client != null && client.isConnected();   // cheap state check, no I/O — used by the pool
-    }
+	@Override
+	protected void doInitialize() {
 
-    @Override
-    public void close() {
-        if (client != null) {
-            client.disconnect();
-        }
-    }
+		ValidationUtils.requireNonNull(configuration, "configuration is required");
+
+		// host
+
+		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
+
+		// port
+
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
+
+		// topic
+
+		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), TOPIC + " is required");
+
+		// timeoutSeconds
+
+		timeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), 0, TIMEOUT_SECONDS + " must be greater than 0");
+
+		// precomputed fields
+
+		isTopicTemplated = TemplateUtils.containsTemplate(topic);
+		connectionSettings = new MySystemUtils.Settings(host, port, timeoutSeconds);
+	}
 }
 ```
 
-### 3. Key Points
+The base class has already read the settings that all destinations share: `tls`, `customHeaders`, `authenticationType`, the pool, and the encodings.
+
+### 2. Create the Helper Class
+
+Small static methods with a clear name, and a record for the settings, so that a call does not need ten arguments. A helper class knows nothing about destinations.
+
+```java
+package io.github.fortunen.kete.utils;
+
+import com.example.mysystem.MyClient;
+
+import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.TlsMaterial;
+
+public final class MySystemUtils {
+
+	private MySystemUtils() {}
+
+	public record Settings(String host, int port, int timeoutSeconds) {}
+
+	public static MyClient connect(Settings settings, TlsMaterial tls) {
+
+		ValidationUtils.requireNonNull(settings, "settings is required");
+		ValidationUtils.requireNonNull(tls, "tls is required");
+
+		var client = new MyClient(settings.host(), settings.port());
+
+		client.setTimeout(settings.timeoutSeconds() * 1000);
+
+		if (tls.isEnabled()) {
+			client.enableTls(tls.getKeyStoreAndTrustStoreSSLContext());
+		}
+
+		try {
+			client.connect();
+		} catch (RuntimeException exception) {
+			ValidationUtils.tryClose(client, "client");
+			throw exception;
+		}
+
+		return client;
+	}
+
+	public static void publish(MyClient client, String topic, EventMessage message, byte[] payload) {
+
+		ValidationUtils.requireNonNull(client, "client is required");
+		ValidationUtils.requireNonNull(message, "message is required");
+
+		client.publish(topic, message.contentType(), payload);
+	}
+}
+```
+
+### 3. Create the Destination Class
+
+```java
+package io.github.fortunen.kete.destinations.mysystem;
+
+import com.example.mysystem.MyClient;
+
+import io.github.fortunen.kete.Component;
+import io.github.fortunen.kete.Destination;
+import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.MySystemUtils;
+import io.github.fortunen.kete.utils.TemplateUtils;
+import io.github.fortunen.kete.utils.ValidationUtils;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor(force = true)
+@EqualsAndHashCode(callSuper = true)
+@Component(name = "my-system")
+public class MySystemDestination extends Destination<MySystemDestinationConfig> {
+
+	private String topic;
+	private MyClient client;
+	private boolean isTopicTemplated;
+
+	@Override
+	public void doInitialize() {
+
+		ValidationUtils.requireNonNull(config, "config is required");
+
+		topic = config.getTopic();
+		isTopicTemplated = config.isTopicTemplated();
+		client = MySystemUtils.connect(config.getConnectionSettings(), config.getTls());
+	}
+
+	@Override
+	public boolean isHealthy() {
+		return ValidationUtils.isNotNull(client) && client.isConnected();
+	}
+
+	@Override
+	public void doSend(EventMessage message) {
+
+		ValidationUtils.requireNonNull(message, "message is required");
+
+		var actualTopic = isTopicTemplated ? TemplateUtils.substitute(topic, message) : topic;
+
+		MySystemUtils.publish(client, actualTopic, message, encodePayload(message.eventBody()));
+	}
+
+	@Override
+	public void close() {
+		ValidationUtils.tryClose(client, "client");
+	}
+}
+```
+
+### 4. Key Points
 
 | Aspect | Details |
 |--------|---------|
 | `@Component(name = "xxx")` | The name becomes `destination.kind` value |
 | Scope | Destinations are TRANSIENT (a new instance for every pooled object, up to `pool.max-total` per route) |
 | `config` field | Automatically populated before `doInitialize()` is called |
-| `doInitialize()` | Called each time the pool creates an instance; set up connections here |
-| `doSend(EventMessage)` | Called for each event, send the message here |
+| `doInitialize()` | Called each time the pool creates an instance; set up connections here. Keep every client in its field before the next step that can fail: when `doInitialize()` throws, `close()` is called and closes what the fields hold |
+| `doSend(EventMessage)` | Called for each event, send the message here. Let exceptions pass: KETE then discards the instance, and sends the event again if the route has [retry](../user-guide/retry.md) enabled |
 | `isHealthy()` | Cheap connection-state check used by the pool on borrow/return; must not perform I/O |
-| `close()` | Called by the pool when the instance is destroyed (invalidated, evicted or pool closed) |
+| `close()` | Called by the pool when the instance is destroyed (invalidated, evicted or pool closed); must not throw |
+| Helper class | One [unit test](test-patterns-and-conventions.md) class per method. [`run-mutation-tests.ps1 -Classes MySystemUtils`](scripts/run-mutation-tests.md) shows what the tests do not notice |
 
-### 4. Use the Destination
+### 5. Use the Destination
 
 ```bash
-kete.routes.my-route.destination.kind=my-destination
+kete.routes.my-route.destination.kind=my-system
 kete.routes.my-route.destination.host=example.com
 kete.routes.my-route.destination.port=9090
 kete.routes.my-route.destination.topic=events
