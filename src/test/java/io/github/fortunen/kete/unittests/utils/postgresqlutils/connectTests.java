@@ -18,12 +18,14 @@ import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Properties;
 import java.util.concurrent.CompletableFuture;
 
 import javax.net.ssl.SSLSocketFactory;
 
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.Test;
 import org.postgresql.Driver;
 
@@ -35,9 +37,17 @@ public class connectTests {
 
 	private static final int TLS_REQUEST = 80877103;
 	private static final int PROTOCOL_VERSION_3 = 196608;
+	private static final String UNABLE_TO_CONNECT = "08001";
+	private static final String CONNECTION_FAILURE = "08006";
 
 	private static PostgresqlUtils.ConnectionMaterial createMaterial(String host, int port, int connectionTimeoutSeconds) {
 		return PostgresqlUtils.createConnectionMaterial(new PostgresqlUtils.Settings(host, port, "events", "user", "secret", "kete", 5, connectionTimeoutSeconds), TlsMaterial.builder().build());
+	}
+
+	// the driver translates its messages, so a test can only compare the state
+
+	private static String sqlStateOf(Throwable thrown) {
+		return assertThat(thrown).asInstanceOf(InstanceOfAssertFactories.throwable(SQLException.class)).actual().getSQLState();
 	}
 
 	// answers the first message of the client with the given bytes, hangs up and returns that message without its length
@@ -78,7 +88,7 @@ public class connectTests {
 			var message = firstMessage.join();
 			assertThat(message.getInt()).isEqualTo(PROTOCOL_VERSION_3);
 			assertThat(StandardCharsets.UTF_8.decode(message).toString()).contains("user\0user\0", "database\0events\0");
-			assertThat(thrown).hasMessage("The connection attempt failed.");
+			assertThat(sqlStateOf(thrown)).isEqualTo(UNABLE_TO_CONNECT);
 		}
 	}
 
@@ -108,7 +118,8 @@ public class connectTests {
 			// assert
 
 			assertThat(firstMessage.join().getInt()).isEqualTo(TLS_REQUEST);
-			assertThat(thrown).hasMessage("SSL error: the factory of this connection");
+			assertThat(sqlStateOf(thrown)).isEqualTo(CONNECTION_FAILURE);
+			assertThat(thrown).hasRootCauseMessage("the factory of this connection");
 			verify(socketFactory).createSocket(any(Socket.class), eq("127.0.0.1"), eq(port), eq(true));
 			assertThat(material.properties()).isEqualTo(properties);
 		}
@@ -129,7 +140,7 @@ public class connectTests {
 
 			// assert
 
-			assertThat(thrown).hasMessage("Connection attempt timed out.");
+			assertThat(sqlStateOf(thrown)).isEqualTo(UNABLE_TO_CONNECT);
 			assertThat(Duration.ofNanos(System.nanoTime() - start)).isBetween(Duration.ofMillis(900), Duration.ofSeconds(4));
 		}
 	}
