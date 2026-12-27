@@ -97,7 +97,7 @@ kete/
 │   │   │   │   └── Pkcs7FilePathCertificateLoader.java
 │   │   │   ├── contentencodings/                 # gzip, deflate
 │   │   │   ├── contenttransferencodings/         # base64
-│   │   │   ├── destinations/                     # Destination implementations (29 destinations)
+│   │   │   ├── destinations/                     # Destination implementations (31 destinations)
 │   │   │   │   ├── amqp091/                      # AMQP 0-9-1 (RabbitMQ)
 │   │   │   │   ├── amqp1/                        # AMQP 1.0 (Qpid JMS)
 │   │   │   │   ├── awseventbridge/               # AWS EventBridge
@@ -118,6 +118,8 @@ kete/
 │   │   │   │   ├── mqtt5/                        # MQTT 5.0
 │   │   │   │   ├── nats/                         # NATS
 │   │   │   │   ├── natsjetstream/                # NATS JetStream
+│   │   │   │   ├── postgresqlnotify/             # PostgreSQL LISTEN/NOTIFY
+│   │   │   │   ├── postgresqlpgmq/               # PostgreSQL PGMQ
 │   │   │   │   ├── pulsar/                       # Apache Pulsar
 │   │   │   │   ├── redispubsub/                  # Redis Pub/Sub
 │   │   │   │   ├── redisstream/                  # Redis Streams
@@ -173,6 +175,7 @@ kete/
 │   │   │       ├── MetricsUtils.java
 │   │   │       ├── MqttUtils.java
 │   │   │       ├── NatsUtils.java
+│   │   │       ├── PostgresqlUtils.java
 │   │   │       ├── ProtobufUtils.java
 │   │   │       ├── PulsarUtils.java
 │   │   │       ├── RedisUtils.java
@@ -198,7 +201,7 @@ kete/
 │       │   │   ├── destinationconfig/
 │       │   │   ├── destinationconfigs/
 │       │   │   ├── destinationpooledobjectfactory/
-│       │   │   ├── destinations/                 # zero-I/O destination tests (29)
+│       │   │   ├── destinations/                 # zero-I/O destination tests (31)
 │       │   │   ├── eventmessage/
 │       │   │   ├── matchers/
 │       │   │   ├── natsauthmaterial/
@@ -210,7 +213,7 @@ kete/
 │       │   │   ├── serializers/
 │       │   │   ├── tlsmaterial/
 │       │   │   └── utils/
-│       │   ├── integrationtests/                 # Integration tests (29 destinations)
+│       │   ├── integrationtests/                 # Integration tests (31 destinations)
 │       │   │   ├── amqp091destination/
 │       │   │   ├── amqp1destination/
 │       │   │   ├── awseventbridgedestination/
@@ -231,6 +234,8 @@ kete/
 │       │   │   ├── mqtt5destination/
 │       │   │   ├── natsdestination/
 │       │   │   ├── natsjetstreamdestination/
+│       │   │   ├── postgresqlnotifydestination/
+│       │   │   ├── postgresqlpgmqdestination/
 │       │   │   ├── pulsardestination/
 │       │   │   ├── redispubsubdestination/
 │       │   │   ├── redisstreamdestination/
@@ -244,7 +249,7 @@ kete/
 │       │   └── testutils/                        # Shared test helpers
 │       └── resources/                            # (empty)
 ├── docs/                                         # Documentation (MkDocs)
-├── quick-starts/                                 # 89 quick-starts (60 run locally, 29 need a cloud account) + $images/ (50 Dockerfiles)
+├── quick-starts/                                 # 99 quick-starts (62 run locally, 37 need a cloud account) + $images/ (53 Dockerfiles)
 ├── schemas/                                      # avro/, json/, protobuf/ message schemas
 ├── stress-test/                                  # Stress-test harness
 ├── logo/                                         # Logo assets
@@ -287,7 +292,7 @@ kete/
 **What is shaded:**
 Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is relocated under `kete.*`, except `com.github.luben.zstd` and `org.xerial.snappy`, whose native libraries need the original class names
 
-**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (107 relocations)
+**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (108 relocations)
 
 **NEVER:** Add runtime dependencies without corresponding `<relocation>` entries.
 

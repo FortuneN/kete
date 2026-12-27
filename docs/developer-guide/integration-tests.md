@@ -55,8 +55,8 @@ integrationtests/<destination>destination/
 ```
 
 - **`sendTests.java`** — three send tests per destination by default: plain, TLS (server authentication) and mTLS (mutual authentication). Destinations whose protocol has no TLS (ZeroMQ uses CurveZMQ) replace the TLS pair with protocol-specific variants (`shouldSend_PushPull`, `shouldSend_PublishSubscribe`, `shouldSend_PublishSubscribeWithEnvelope`, `shouldSend_CurveSecurity`, `shouldSend_ConnectMode`).
-- Other exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests.java`.
-- **`isHealthyTests.java`** — present for eight of the destinations with a connection probe (`amqp091`, `mqtt3`, `mqtt5`, `nats`, `natsjetstream`, `pulsar`, `redispubsub`, `redisstream`): pauses/stops the broker, asserts `isHealthy()` turns false and the pool recovers after the broker returns. The probes of `amqp1`, `signalr`, `socketio`, `stomp` and `websocket` are covered by unit tests only.
+- Other exceptions: Azure Event Hubs and Service Bus have only the plain test (the SDK manages TLS); AMQP 1.0, PostgreSQL, Redis and WebSocket add two tests for hostname verification; Redis Streams adds a cluster test; NATS adds `credentialsFileTests.java`.
+- **`isHealthyTests.java`** — present for ten of the destinations with a connection probe (`amqp091`, `mqtt3`, `mqtt5`, `nats`, `natsjetstream`, `postgresqlnotify`, `postgresqlpgmq`, `pulsar`, `redispubsub`, `redisstream`): pauses/stops the broker, asserts `isHealthy()` turns false and the pool recovers after the broker returns. The probes of `amqp1`, `signalr`, `socketio`, `stomp` and `websocket` are covered by unit tests only.
 - **`initializeTests.java`** — present for `kafka`, `mqtt3`, `mqtt5` and `signalr`: connects to a server that accepts the connection and never answers (`SilentServer` from `testutils/`, no container) and asserts that the destination gives up in time, because Keycloak waits for it at start-up. The one for `signalr` does the same with an OAuth token server.
 - No other integration files (`initializeTests` with a container, `closeTests`, extra send variants) — container tests are expensive.
 
@@ -125,7 +125,7 @@ See [Container File Mounting Best Practices](#container-file-mounting-best-pract
 
 ### Images used
 
-Pinned image tags are the convention (no `:latest`). Examples in use: `rabbitmq:3.13-management`, `apache/kafka:3.8.0`, `hivemq/hivemq-ce:2024.3`, `eclipse-mosquitto:2.0`, `redis:7-alpine`, `apache/activemq-artemis:2.40.0-alpine`, `nginx:1.27-alpine`, `mcr.microsoft.com/azure-storage/azurite:3.37.0`, `google/cloud-sdk:emulators`.
+Pinned image tags are the convention (no `:latest`). Examples in use: `rabbitmq:3.13-management`, `apache/kafka:3.8.0`, `hivemq/hivemq-ce:2024.3`, `eclipse-mosquitto:2.0`, `redis:7-alpine`, `postgres:17-alpine`, `ghcr.io/pgmq/pg18-pgmq:v1.13.2`, `apache/activemq-artemis:2.40.0-alpine`, `nginx:1.27-alpine`, `mcr.microsoft.com/azure-storage/azurite:3.37.0`, `google/cloud-sdk:emulators`.
 
 
 

@@ -1,0 +1,47 @@
+services:
+
+  postgresql:
+    image: ghcr.io/fortunen/kete/quick-start-postgresql
+    environment:
+      POSTGRES_DB: events
+      POSTGRES_USER: kete
+      POSTGRES_PASSWORD: kete
+    ports:
+      - 5432:5432
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "kete", "-d", "events"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  subscriber:
+    image: ghcr.io/fortunen/kete/quick-start-postgresql-subscriber
+    environment:
+      PGHOST: postgresql
+      PGDATABASE: events
+      PGUSER: kete
+      PGPASSWORD: kete
+      POSTGRESQL_CHANNEL: keycloak-events
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  keycloak:
+    image: ghcr.io/fortunen/kete/quick-start-keycloak
+    command: start-dev
+    ports:
+      - 8080:8080
+      - 9000:9000
+    environment:
+      kete.routes.quick-start.destination.kind: postgresql-notify
+      kete.routes.quick-start.destination.host: postgresql
+      kete.routes.quick-start.destination.port: 5432
+      kete.routes.quick-start.destination.database: events
+      kete.routes.quick-start.destination.username: kete
+      kete.routes.quick-start.destination.password: kete
+      kete.routes.quick-start.destination.channel: keycloak-events
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      subscriber:
+        condition: service_started

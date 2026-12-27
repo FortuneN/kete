@@ -146,6 +146,8 @@ nav:
       - MQTT 5: user-guide/destinations/mqtt-5.md
       - NATS: user-guide/destinations/nats.md
       - NATS JetStream: user-guide/destinations/nats-jetstream.md
+      - PostgreSQL LISTEN/NOTIFY: user-guide/destinations/postgresql-notify.md
+      - PostgreSQL PGMQ: user-guide/destinations/postgresql-pgmq.md
       - Pulsar: user-guide/destinations/pulsar.md
       - Redis Pub/Sub: user-guide/destinations/redis-pubsub.md
       - Redis Stream: user-guide/destinations/redis-stream.md

@@ -67,6 +67,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `pooled-jms` | 3.2.6 | Declared, but not used by KETE's own code (pooling is done with `commons-pool2`) |
 | `pulsar-client` | 4.0.15 | Apache Pulsar producer |
 | `lettuce-core` | 6.8.2.RELEASE | Redis Pub/Sub and Streams client |
+| `postgresql` | 42.7.15 | PostgreSQL JDBC driver (LISTEN/NOTIFY and PGMQ) |
 | `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
 | `activemq-stomp` | 6.4.1 | STOMP protocol client |
 | `activemq-client` | 6.4.1 | Needed by `activemq-stomp` |
