@@ -68,22 +68,30 @@ public final class AzureUtils {
 	}
 
 	public static void configureAuthentication(String authenticationType, MapConfiguration configuration, String primaryAuthenticationType, Runnable onPrimaryAuth, Consumer<TokenCredential> onTokenCredential) {
+
 		if (authenticationType.equals(primaryAuthenticationType)) {
 			onPrimaryAuth.run();
-		} else if ("managed-identity".equals(authenticationType)) {
-			onTokenCredential.accept(createManagedIdentityCredential(configuration));
-		} else if ("default-azure-credential".equals(authenticationType)) {
-			onTokenCredential.accept(createDefaultAzureCredential());
-		} else {
-			throw new IllegalStateException("unsupported authentication-type: '" + authenticationType + "' — valid options: " + primaryAuthenticationType + ", managed-identity, default-azure-credential");
+			return;
 		}
+
+		if ("managed-identity".equals(authenticationType)) {
+			onTokenCredential.accept(createManagedIdentityCredential(configuration));
+			return;
+		}
+
+		if ("default-azure-credential".equals(authenticationType)) {
+			onTokenCredential.accept(createDefaultAzureCredential());
+			return;
+		}
+
+		throw new IllegalStateException("unsupported authentication-type: '" + authenticationType + "' — valid options: " + primaryAuthenticationType + ", managed-identity, default-azure-credential");
 	}
 
 	public static TokenCredential createManagedIdentityCredential(MapConfiguration configuration) {
-		
+
         var miBuilder = new ManagedIdentityCredentialBuilder();
 		var clientId = configuration.getString(MANAGED_IDENTITY_CLIENT_ID, "").trim();
-		
+
         if (ValidationUtils.isNotBlank(clientId)) {
 			miBuilder.clientId(clientId);
 		}
@@ -109,9 +117,9 @@ public final class AzureUtils {
 	@SneakyThrows
 	public static HttpClient createHttpClient(TlsMaterial tls, Duration timeout, Duration responseTimeout) {
 		if (tls.isEnabled()) {
-			
+
             var sslBuilder = SslContextBuilder.forClient();
-			
+
             if (ValidationUtils.isNotNull(tls.getTrustManagerFactory())) {
 				sslBuilder.trustManager(tls.getTrustManagerFactory());
 			}
@@ -122,7 +130,7 @@ public final class AzureUtils {
 
 			var sslContext = sslBuilder.build();
 			var reactorHttpClient = reactor.netty.http.client.HttpClient.create().secure(spec -> spec.sslContext(sslContext));
-			
+
             return new NettyAsyncHttpClientBuilder(reactorHttpClient).connectTimeout(timeout).readTimeout(timeout).writeTimeout(timeout).responseTimeout(responseTimeout).build();
 
 		} else {

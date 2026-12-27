@@ -154,17 +154,22 @@ public final class HttpEndpointUtils {
 		}
 
 		return switch (authenticationType) {
+
 			case "oauth" -> {
 				var oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
 				yield new Authentication(null, null, oauth, ValidationUtils.isNotNull(oauth) && oauth.isEnabled());
 			}
+
 			case "basic" -> {
 				var username = ValidationUtils.requireNonBlank(configuration.getString(BASIC_USERNAME, "").trim(), BASIC_USERNAME + " is required when authentication-type is 'basic'");
 				var password = ValidationUtils.requireNonBlank(configuration.getString(BASIC_PASSWORD, "").trim(), BASIC_PASSWORD + " is required when authentication-type is 'basic'");
 				yield new Authentication(AUTHORIZATION, "Basic " + Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8)), null, false);
 			}
+
 			case "api-key" -> new Authentication("Api-Key", ValidationUtils.requireNonBlank(configuration.getString(API_KEY_VALUE, "").trim(), API_KEY_VALUE + " is required when authentication-type is 'api-key'"), null, false);
+
 			case "x-api-key" -> new Authentication("X-API-Key", ValidationUtils.requireNonBlank(configuration.getString(X_API_KEY_VALUE, "").trim(), X_API_KEY_VALUE + " is required when authentication-type is 'x-api-key'"), null, false);
+
 			default -> throw new IllegalStateException(DestinationConfig.AUTHENTICATION_TYPE + " must be one of: oauth, basic, api-key, x-api-key");
 		};
 	}

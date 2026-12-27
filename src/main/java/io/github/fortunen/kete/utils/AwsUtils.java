@@ -317,7 +317,6 @@ public final class AwsUtils {
 
 		var profile = resolveProfile(config);
 		var profileFile = ProfileFile.builder().content(tempFile).type(ProfileFile.Type.CREDENTIALS).build();
-
 		var builder = ProfileCredentialsProvider.builder().profileFile(profileFile);
 
 		if (ValidationUtils.isNotBlank(profile)) {

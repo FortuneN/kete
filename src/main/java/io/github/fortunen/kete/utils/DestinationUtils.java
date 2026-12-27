@@ -56,9 +56,13 @@ public final class DestinationUtils {
 				return configConstructor;
 
 			} catch (Exception exception) {
+
 				throw new RuntimeException("Failed to resolve DestinationConfig for kind '" + kind + "'", exception);
+
 			} finally {
+
 				ValidationUtils.tryClose(destination, "destination");
+
 			}
 		});
 
