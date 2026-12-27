@@ -83,9 +83,7 @@ public class ZeroMQDestinationConfig extends DestinationConfig {
 
 		// linger (milliseconds to wait for pending messages on close, -1 = infinite, 0 = discard immediately)
 
-		linger = configuration.getInt(LINGER, DEFAULT_LINGER);
-
-		ValidationUtils.requireGreaterThan(linger, -2, LINGER + " must be -1 or greater");
+		linger = ValidationUtils.requireGreaterThan(configuration.getInt(LINGER, DEFAULT_LINGER), -2, LINGER + " must be -1 or greater");
 
 		// send-high-water-mark (0 = unlimited, maps to ZMQ_SNDHWM)
 

@@ -110,9 +110,7 @@ public final class RouteUtils {
 
 		// destinationConfig
 
-		var destinationConfig = DestinationUtils.createDestinationConfig(ConfigurationUtils.getSubSet(configuration, DESTINATION));
-
-		ValidationUtils.requireNonNull(destinationConfig, DESTINATION + " is required");
+		var destinationConfig = ValidationUtils.requireNonNull(DestinationUtils.createDestinationConfig(ConfigurationUtils.getSubSet(configuration, DESTINATION)), DESTINATION + " is required");
 
 		route.setDestinationConfig(destinationConfig);
 

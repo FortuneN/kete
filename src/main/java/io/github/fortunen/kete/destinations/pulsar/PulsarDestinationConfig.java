@@ -3,11 +3,8 @@ package io.github.fortunen.kete.destinations.pulsar;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-import org.apache.pulsar.client.api.AuthenticationFactory;
 import org.apache.pulsar.client.api.ClientBuilder;
 import org.apache.pulsar.client.api.CompressionType;
-import org.apache.pulsar.client.api.PulsarClient;
-import org.apache.pulsar.client.impl.auth.AuthenticationBasic;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.OAuthMaterial;
@@ -170,66 +167,12 @@ public class PulsarDestinationConfig extends DestinationConfig {
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		hasProducerName = ValidationUtils.isNotBlank(producerName);
 
-		// clientBuilder
+		// clientBuilder (what is not configured stays with the Pulsar client)
 
-		clientBuilder = PulsarClient.builder()
-			.serviceUrl(serviceUrl);
-
-		if (configuration.containsKey(OPERATION_TIMEOUT_SECONDS)) {
-			clientBuilder.operationTimeout(operationTimeoutSeconds, TimeUnit.SECONDS);
-		}
-
-		if (configuration.containsKey(CONNECTION_TIMEOUT_SECONDS)) {
-			clientBuilder.connectionTimeout(connectionTimeoutSeconds, TimeUnit.SECONDS);
-		}
-
-		if (configuration.containsKey(KEEP_ALIVE_INTERVAL_SECONDS)) {
-			clientBuilder.keepAliveInterval(keepAliveIntervalSeconds, TimeUnit.SECONDS);
-		}
-
-		// listenerName (for multi-listener clusters)
-
-		if (ValidationUtils.isNotBlank(listenerName)) {
-			clientBuilder.listenerName(listenerName);
-		}
-
-		// authentication
-
-		if (ValidationUtils.isNotNull(oauth)) {
-			clientBuilder.authentication(AuthenticationFactory.token(() -> oauth.getAccessToken().getValue()));
-		} else if (ValidationUtils.isNotBlank(token)) {
-			clientBuilder.authentication(AuthenticationFactory.token(token));
-		} else if (ValidationUtils.isNotBlank(username)) {
-			var basicAuth = new AuthenticationBasic();
-			basicAuth.configure(PulsarUtils.createBasicAuthenticationParameters(username, password));
-			clientBuilder.authentication(basicAuth);
-		}
-
-		// tls
-
-		if (tls.isEnabled()) {
-
-			// hostname verification
-
-			clientBuilder.enableTlsHostnameVerification(tls.isVerifyHostname());
-
-			// use JKS-based TLS (is required even for just truststore-only TLS)
-
-			clientBuilder.useKeyStoreTls(true);
-
-			// truststore
-
-			clientBuilder.tlsTrustStoreType(tls.getTrustStoreType());
-			clientBuilder.tlsTrustStorePath(tls.getTrustStoreFilePath());
-			clientBuilder.tlsTrustStorePassword(tls.getTrustStorePassword());
-
-			// keystore (only for mTLS - when key-store was explicitly configured)
-
-			if (tls.isKeyStoreConfigured()) {
-				clientBuilder.tlsKeyStoreType(tls.getKeyStoreType());
-				clientBuilder.tlsKeyStorePath(tls.getKeyStoreFilePath());
-				clientBuilder.tlsKeyStorePassword(tls.getKeyStorePassword());
-			}
-		}
+		clientBuilder = PulsarUtils.createClientBuilder(new PulsarUtils.ClientSettings(serviceUrl, listenerName,
+			configuration.containsKey(OPERATION_TIMEOUT_SECONDS) ? operationTimeoutSeconds : null,
+			configuration.containsKey(CONNECTION_TIMEOUT_SECONDS) ? connectionTimeoutSeconds : null,
+			configuration.containsKey(KEEP_ALIVE_INTERVAL_SECONDS) ? keepAliveIntervalSeconds : null,
+			PulsarUtils.createAuthentication(oauth, token, username, password)), tls);
 	}
 }

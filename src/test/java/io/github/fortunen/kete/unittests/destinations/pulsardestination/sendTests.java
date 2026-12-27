@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.destinations.pulsar.PulsarDestination;
+import io.github.fortunen.kete.utils.PulsarUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 
 @SuppressWarnings("unchecked")
@@ -144,6 +145,7 @@ public class sendTests {
 		templatedDestination.setClient(client);
 		templatedDestination.setTopic("events-${realmLowerCase}");
 		templatedDestination.setTopicTemplated(true);
+		templatedDestination.setProducerSettings(new PulsarUtils.ProducerSettings(null, null, false, 0, null, null, false, 0, null));
 		templatedDestination.setCustomHeadersEntrySet(Set.of());
 
 		// act
@@ -201,6 +203,7 @@ public class sendTests {
 		target.setClient(client);
 		target.setTopic("events-${realmLowerCase}");
 		target.setTopicTemplated(true);
+		target.setProducerSettings(new PulsarUtils.ProducerSettings(null, null, false, 0, null, null, false, 0, null));
 		target.setCustomHeadersEntrySet(Set.of());
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);

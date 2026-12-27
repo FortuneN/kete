@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.Mqtt3Utils;
 import io.github.fortunen.kete.utils.MqttUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -71,33 +72,6 @@ public class Mqtt3DestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
-
-		// connectOptions
-
-		connectOptions = new MqttConnectOptions();
-		connectOptions.setMaxInflight(maxInflight);
-		connectOptions.setConnectionTimeout(connectionTimeoutSeconds);
-		connectOptions.setAutomaticReconnect(true);
-
-		if (settings.hasCleanSession()) {
-			connectOptions.setCleanSession(cleanSession);
-		}
-
-		if (settings.hasKeepAliveInterval()) {
-			connectOptions.setKeepAliveInterval(keepAliveIntervalSeconds);
-		}
-
-		if (ValidationUtils.isNotBlank(username)) {
-			connectOptions.setUserName(username);
-		}
-
-		if (ValidationUtils.isNotBlank(password)) {
-			connectOptions.setPassword(password.toCharArray());
-		}
-
-		if (tls.isEnabled()) {
-			connectOptions.setSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-			connectOptions.setHttpsHostnameVerificationEnabled(tls.isVerifyHostname());
-		}
+		connectOptions = Mqtt3Utils.createConnectOptions(settings, tls);
 	}
 }

@@ -88,13 +88,6 @@ public class NatsJetStreamDestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
-
-		// natsOptions
-
-		var builder = NatsUtils.createOptionsBuilder(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, tls);
-
-		authMaterial.applyTo(builder);
-
-		natsOptions = builder.build();
+		natsOptions = NatsUtils.createOptions(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, authMaterial, tls);
 	}
 }

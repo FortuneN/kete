@@ -2,6 +2,7 @@ package io.github.fortunen.kete.utils;
 
 import java.time.Duration;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 
@@ -39,6 +40,10 @@ public final class MqttUtils {
 	public static final String CONNECTION_TIMEOUT_SECONDS = "connection-timeout-seconds";
 	public static final String KEEP_ALIVE_INTERVAL_SECONDS = "keep-alive-interval-seconds";
 
+	// Paho treats a zero disconnect timeout as "wait forever", which only ends when the keep-alive timer trips (two minutes)
+
+	public static final long DISCONNECT_TIMEOUT_MILLIS = 1000;
+
 	public record Settings(String host, String transportType, String scheme, int port, String url, String topic, int qos, boolean retained, String clientIdPrefix,
 		boolean cleanSession, boolean hasCleanSession, int connectionTimeoutSeconds, int keepAliveIntervalSeconds, boolean hasKeepAliveInterval, int maxInflight, String username, String password) {}
 
@@ -46,6 +51,15 @@ public final class MqttUtils {
 
 	public static long connectTimeToWaitMillis(int connectionTimeoutSeconds) {
 		return Duration.ofSeconds(connectionTimeoutSeconds).toMillis() * CONNECT_STEPS;
+	}
+
+	// every pooled client of a route needs an id of its own
+
+	public static String createClientId(String clientIdPrefix, AtomicInteger counter) {
+
+		ValidationUtils.requireNonNull(counter, "counter is required");
+
+		return clientIdPrefix + "-" + counter.incrementAndGet();
 	}
 
 	public static Settings parseSettings(MapConfiguration configuration, TlsMaterial tls) {

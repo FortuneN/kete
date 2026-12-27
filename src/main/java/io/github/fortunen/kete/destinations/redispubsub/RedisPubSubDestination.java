@@ -3,6 +3,7 @@ package io.github.fortunen.kete.destinations.redispubsub;
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.RedisUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.lettuce.core.RedisClient;
@@ -48,21 +49,15 @@ public class RedisPubSubDestination extends Destination<RedisPubSubDestinationCo
 		isChannelTemplated = config.isChannelTemplated();
 
 		if (isClusterMode) {
-			clusterClient = RedisClusterClient.create(config.getClusterNodeUris());
-			clusterClient.setOptions(config.getClusterClientOptions());
+			clusterClient = RedisUtils.createClusterClient(config.getClusterNodeUris(), config.getClusterClientOptions());
 			clusterConnection = clusterClient.connect(StringCodec.UTF8);
 			clusterCommands = clusterConnection.sync();
-
-			var pong = clusterCommands.ping();
-			ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis cluster connection test failed - expected PONG, got: " + pong);
+			RedisUtils.verifyClusterConnection(clusterCommands);
 		} else {
-			client = RedisClient.create();
-			client.setOptions(config.getClientOptions());
+			client = RedisUtils.createClient(config.getClientOptions());
 			connection = client.connect(StringCodec.UTF8, config.getRedisUri());
 			commands = connection.sync();
-
-			var pong = commands.ping();
-			ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis connection test failed - expected PONG, got: " + pong);
+			RedisUtils.verifyConnection(commands);
 		}
 	}
 

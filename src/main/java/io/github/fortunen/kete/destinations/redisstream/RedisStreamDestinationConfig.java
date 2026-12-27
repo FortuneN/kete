@@ -37,9 +37,9 @@ public class RedisStreamDestinationConfig extends DestinationConfig {
 	public static final String PASSWORD = "password";
 	public static final String DATABASE = "database";
 	public static final String CLIENT_NAME = "client-name";
-	public static final String CLUSTER_NODES = "cluster-nodes";
-	public static final String SENTINEL_NODES = "sentinel-nodes";
-	public static final String SENTINEL_MASTER_ID = "sentinel-master-id";
+	public static final String CLUSTER_NODES = RedisUtils.CLUSTER_NODES;
+	public static final String SENTINEL_NODES = RedisUtils.SENTINEL_NODES;
+	public static final String SENTINEL_MASTER_ID = RedisUtils.SENTINEL_MASTER_ID;
 	public static final int DEFAULT_COMMAND_TIMEOUT_SECONDS = 10;
 	public static final boolean DEFAULT_APPROXIMATE_TRIMMING = true;
 	public static final int DEFAULT_CONNECTION_TIMEOUT_SECONDS = 10;
@@ -75,8 +75,8 @@ public class RedisStreamDestinationConfig extends DestinationConfig {
 
 		// mode (standalone, sentinel, cluster — default: standalone)
 
-		mode = configuration.getString(MODE, "standalone").trim().toLowerCase(Locale.ROOT);
-		isClusterMode = mode.equals("cluster");
+		mode = configuration.getString(MODE, RedisUtils.MODE_STANDALONE).trim().toLowerCase(Locale.ROOT);
+		isClusterMode = mode.equals(RedisUtils.MODE_CLUSTER);
 
 		// host (required for standalone, optional for sentinel/cluster)
 
@@ -88,9 +88,7 @@ public class RedisStreamDestinationConfig extends DestinationConfig {
 
 		// port
 
-		port = configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_PORT), PORT);
 
 		// maxLen
 
@@ -127,34 +125,12 @@ public class RedisStreamDestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		isStreamTemplated = TemplateUtils.containsTemplate(stream);
+		staticXAddArgs = RedisUtils.createXAddArgs(maxLen, approximateTrimming);
 
-		staticXAddArgs = new XAddArgs();
-
-		if (maxLen > 0) {
-			staticXAddArgs.maxlen(maxLen);
-			if (approximateTrimming) {
-				staticXAddArgs.approximateTrimming();
-			}
-		}
-
-		// mode-specific initialization
+		// what the client connects with depends on the mode
 
 		var settings = new RedisUtils.Settings(host, port, database, configuration.containsKey(DATABASE), username, password, clientName, commandTimeoutSeconds, connectionTimeoutSeconds);
-
-		var material = switch (mode) {
-			case RedisUtils.MODE_STANDALONE -> {
-				ValidationUtils.requireNonBlank(host, HOST + " is required for standalone mode");
-				yield RedisUtils.createStandalone(settings, tls);
-			}
-			case RedisUtils.MODE_SENTINEL -> RedisUtils.createSentinel(settings,
-				ValidationUtils.requireNonBlank(configuration.getString(SENTINEL_MASTER_ID, "").trim(), SENTINEL_MASTER_ID + " is required for sentinel mode"),
-				ValidationUtils.requireNonBlank(configuration.getString(SENTINEL_NODES, "").trim(), SENTINEL_NODES + " is required for sentinel mode"),
-				tls);
-			case RedisUtils.MODE_CLUSTER -> RedisUtils.createCluster(settings,
-				ValidationUtils.requireNonBlank(configuration.getString(CLUSTER_NODES, "").trim(), CLUSTER_NODES + " is required for cluster mode"),
-				tls);
-			default -> throw new IllegalStateException("unsupported " + MODE + ": '" + mode + "' — valid options: standalone, sentinel, cluster");
-		};
+		var material = RedisUtils.createClientMaterial(mode, settings, configuration, tls);
 
 		redisUri = material.redisUri();
 		clientOptions = material.clientOptions();

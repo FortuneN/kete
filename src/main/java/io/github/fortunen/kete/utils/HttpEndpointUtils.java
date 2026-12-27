@@ -110,9 +110,7 @@ public final class HttpEndpointUtils {
 
 			host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
 			scheme = tls.isEnabled() ? "https" : "http";
-			port = configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_HTTPS_PORT : DEFAULT_HTTP_PORT);
-
-			ValidationUtils.requireValidPort(port, PORT);
+			port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_HTTPS_PORT : DEFAULT_HTTP_PORT), PORT);
 
 			pathAndQuery = configuration.getString(PATH_AND_QUERY, "").trim();
 

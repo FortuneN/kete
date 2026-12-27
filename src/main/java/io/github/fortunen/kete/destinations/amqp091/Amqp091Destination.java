@@ -1,16 +1,14 @@
 package io.github.fortunen.kete.destinations.amqp091;
 
-import java.util.HashMap;
 import java.util.Map;
 
-import com.rabbitmq.client.AMQP;
 import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Connection;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.Amqp091Utils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -68,7 +66,7 @@ public class Amqp091Destination extends Destination<Amqp091DestinationConfig> {
 
 	@Override
 	public boolean isHealthy() {
-		return ValidationUtils.isNotNull(connection) && connection.isOpen() && ValidationUtils.isNotNull(channel) && channel.isOpen();
+		return ValidationUtils.isNotNull(connection) && ValidationUtils.isNotNull(channel) && Amqp091Utils.isOpen(connection, channel);
 	}
 
 	@Override
@@ -77,46 +75,14 @@ public class Amqp091Destination extends Destination<Amqp091DestinationConfig> {
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		var builder = new AMQP.BasicProperties.Builder();
 		var actualExchange = isExchangeTemplated ? TemplateUtils.substitute(exchange, message) : exchange;
 		var actualRoutingKey = isRoutingKeyTemplated ? TemplateUtils.substitute(routingKey, message) : routingKey;
+		var properties = Amqp091Utils.createProperties(message, staticHeaders, deliveryMode, hasPriority ? priority : null, timeToLiveExpiration);
 
-		// headers (start from precomputed static headers)
-
-		builder.contentType(message.contentType());
-
-		var headers = new HashMap<>(staticHeaders);
-
-		headers.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		headers.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-
-		builder.headers(headers);
-
-		// deliveryMode
-
-		builder.deliveryMode(deliveryMode);
-
-		// priority
-
-		if (hasPriority) {
-			builder.priority(priority);
-		}
-
-		// timeToLiveSeconds
-
-		if (ValidationUtils.isNotNull(timeToLiveExpiration)) {
-			builder.expiration(timeToLiveExpiration);
-		}
-
-		// publish
-
-		channel.basicPublish(actualExchange, actualRoutingKey, builder.build(), message.eventBody());
-
-		// without confirms basicPublish is fire-and-forget; block until the broker
-		// acknowledges (throws on nack or timeout)
+		channel.basicPublish(actualExchange, actualRoutingKey, properties, message.eventBody());
 
 		if (publisherConfirms) {
-			channel.waitForConfirmsOrDie(confirmTimeoutMillis);
+			Amqp091Utils.waitForConfirm(channel, confirmTimeoutMillis);
 		}
 	}
 

@@ -81,9 +81,7 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 		// region
 
-		region = AwsUtils.resolveRegion(configuration);
-
-		ValidationUtils.requireNonBlank(region, "region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
+		region = ValidationUtils.requireNonBlank(AwsUtils.resolveRegion(configuration), "region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
 
 		// topic (required)
 

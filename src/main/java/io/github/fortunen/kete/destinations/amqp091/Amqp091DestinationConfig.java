@@ -1,12 +1,12 @@
 package io.github.fortunen.kete.destinations.amqp091;
 
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
 import com.rabbitmq.client.ConnectionFactory;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.Amqp091Utils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -114,9 +114,7 @@ public class Amqp091DestinationConfig extends DestinationConfig {
 
 		// port
 
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 
 		// timeouts
 
@@ -169,59 +167,16 @@ public class Amqp091DestinationConfig extends DestinationConfig {
 		isExchangeTemplated = TemplateUtils.containsTemplate(exchange);
 		isRoutingKeyTemplated = TemplateUtils.containsTemplate(routingKey);
 		timeToLiveExpiration = (hasTimeToLiveSeconds && timeToLiveSeconds > 0) ? String.valueOf(timeToLiveSeconds * 1000) : null;
+		staticHeaders = Amqp091Utils.createStaticHeaders(customHeadersEntrySet);
 
-		staticHeaders = new HashMap<>();
+		// connectionFactory (what is not configured stays with the RabbitMQ client)
 
-		for (var entry : customHeadersEntrySet) {
-			staticHeaders.put(entry.getKey(), entry.getValue());
-		}
-
-		// connectionFactory
-
-		connectionFactory = new ConnectionFactory();
-
-		connectionFactory.setHost(host);
-		connectionFactory.setPort(port);
-
-		connectionFactory.setRequestedHeartbeat(requestedHeartbeatSeconds);
-		connectionFactory.setConnectionTimeout(connectionTimeoutSeconds * 1000);
-		connectionFactory.setChannelRpcTimeout(channelRpcTimeoutSeconds * 1000);
-
-		if (configuration.containsKey(HANDSHAKE_TIMEOUT_SECONDS)) {
-			connectionFactory.setHandshakeTimeout(handshakeTimeoutSeconds * 1000);
-		}
-
-		if (configuration.containsKey(AUTOMATIC_RECOVERY_ENABLED)) {
-			connectionFactory.setAutomaticRecoveryEnabled(automaticRecoveryEnabled);
-		}
-
-		if (configuration.containsKey(TOPOLOGY_RECOVERY_ENABLED)) {
-			connectionFactory.setTopologyRecoveryEnabled(topologyRecoveryEnabled);
-		}
-
-		if (configuration.containsKey(NETWORK_RECOVERY_INTERVAL_SECONDS)) {
-			connectionFactory.setNetworkRecoveryInterval(networkRecoveryIntervalSeconds * 1000);
-		}
-
-		if (ValidationUtils.isNotBlank(username)) {
-			connectionFactory.setUsername(username);
-		}
-
-		if (ValidationUtils.isNotBlank(password)) {
-			connectionFactory.setPassword(password);
-		}
-
-		if (ValidationUtils.isNotBlank(virtualHost) && configuration.containsKey(VIRTUAL_HOST)) {
-			connectionFactory.setVirtualHost(virtualHost);
-		}
-
-		if (tls.isEnabled()) {
-			var sslContext = tls.getKeyStoreAndTrustStoreSSLContext();
-			connectionFactory.setSslContextFactory(name -> sslContext);
-			connectionFactory.setSocketFactory(sslContext.getSocketFactory());
-			if (tls.isVerifyHostname()) {
-				connectionFactory.enableHostnameVerification();
-			}
-		}
+		connectionFactory = Amqp091Utils.createConnectionFactory(new Amqp091Utils.Settings(host, port, username, password,
+			configuration.containsKey(VIRTUAL_HOST) ? virtualHost : null,
+			requestedHeartbeatSeconds, connectionTimeoutSeconds, channelRpcTimeoutSeconds,
+			configuration.containsKey(HANDSHAKE_TIMEOUT_SECONDS) ? handshakeTimeoutSeconds : null,
+			configuration.containsKey(AUTOMATIC_RECOVERY_ENABLED) ? automaticRecoveryEnabled : null,
+			configuration.containsKey(TOPOLOGY_RECOVERY_ENABLED) ? topologyRecoveryEnabled : null,
+			configuration.containsKey(NETWORK_RECOVERY_INTERVAL_SECONDS) ? networkRecoveryIntervalSeconds : null), tls);
 	}
 }

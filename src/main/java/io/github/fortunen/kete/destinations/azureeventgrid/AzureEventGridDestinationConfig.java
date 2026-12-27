@@ -53,8 +53,7 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		// endpoint (required)
 
-		endpoint = ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required");
-		ValidationUtils.requireValidUrl(endpoint, ENDPOINT + " must be a valid absolute URL");
+		endpoint = ValidationUtils.requireValidUrl(ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required"), ENDPOINT + " must be a valid absolute URL");
 
 		// access-key (conditional)
 
@@ -75,13 +74,11 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		// event-type (optional, defaults to "KeycloakEvent", templatable)
 
-		eventType = configuration.getString(EVENT_TYPE, DEFAULT_EVENT_TYPE).trim();
-		ValidationUtils.requireNonBlank(eventType, EVENT_TYPE + " cannot be blank");
+		eventType = ValidationUtils.requireNonBlank(configuration.getString(EVENT_TYPE, DEFAULT_EVENT_TYPE).trim(), EVENT_TYPE + " cannot be blank");
 
 		// data-version (optional, defaults to "1.0")
 
-		dataVersion = configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim();
-		ValidationUtils.requireNonBlank(dataVersion, DATA_VERSION + " cannot be blank");
+		dataVersion = ValidationUtils.requireNonBlank(configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim(), DATA_VERSION + " cannot be blank");
 
 		// cross-destination property rejection
 

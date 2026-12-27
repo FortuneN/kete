@@ -1,7 +1,5 @@
 package io.github.fortunen.kete.destinations.mqtt5;
 
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -9,6 +7,7 @@ import org.eclipse.paho.mqttv5.client.MqttConnectionOptions;
 import org.eclipse.paho.mqttv5.common.packet.UserProperty;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.Mqtt5Utils;
 import io.github.fortunen.kete.utils.MqttUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -76,39 +75,7 @@ public class Mqtt5DestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
-
-		staticUserProperties = new ArrayList<>();
-
-		for (var entry : customHeadersEntrySet) {
-			staticUserProperties.add(new UserProperty(entry.getKey(), entry.getValue()));
-		}
-
-		// connectOptions
-
-		connectOptions = new MqttConnectionOptions();
-		connectOptions.setReceiveMaximum(maxInflight);
-		connectOptions.setConnectionTimeout(connectionTimeoutSeconds);
-		connectOptions.setAutomaticReconnect(true);
-
-		if (settings.hasCleanSession()) {
-			connectOptions.setCleanStart(cleanSession);
-		}
-
-		if (settings.hasKeepAliveInterval()) {
-			connectOptions.setKeepAliveInterval(keepAliveIntervalSeconds);
-		}
-
-		if (ValidationUtils.isNotBlank(username)) {
-			connectOptions.setUserName(username);
-		}
-
-		if (ValidationUtils.isNotBlank(password)) {
-			connectOptions.setPassword(password.getBytes(StandardCharsets.UTF_8));
-		}
-
-		if (tls.isEnabled()) {
-			connectOptions.setSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-			connectOptions.setHttpsHostnameVerificationEnabled(tls.isVerifyHostname());
-		}
+		staticUserProperties = Mqtt5Utils.createStaticUserProperties(customHeadersEntrySet);
+		connectOptions = Mqtt5Utils.createConnectOptions(settings, tls);
 	}
 }

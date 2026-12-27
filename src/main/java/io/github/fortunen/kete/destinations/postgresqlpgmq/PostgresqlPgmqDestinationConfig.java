@@ -52,9 +52,7 @@ public class PostgresqlPgmqDestinationConfig extends DestinationConfig {
 
 		// port
 
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 
 		// database
 

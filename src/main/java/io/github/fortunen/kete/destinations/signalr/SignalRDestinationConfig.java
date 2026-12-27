@@ -52,9 +52,7 @@ public class SignalRDestinationConfig extends DestinationConfig {
 
 		// hub-method
 
-		hubMethod = configuration.getString(HUB_METHOD, DEFAULT_HUB_METHOD).trim();
-
-		ValidationUtils.requireNonBlank(hubMethod, HUB_METHOD + " must not be blank");
+		hubMethod = ValidationUtils.requireNonBlank(configuration.getString(HUB_METHOD, DEFAULT_HUB_METHOD).trim(), HUB_METHOD + " must not be blank");
 
 		// timeout-seconds
 

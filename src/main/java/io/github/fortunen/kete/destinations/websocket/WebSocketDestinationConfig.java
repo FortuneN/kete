@@ -119,9 +119,7 @@ public class WebSocketDestinationConfig extends DestinationConfig {
 
 			// port
 
-			port = configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_WSS_PORT : DEFAULT_WS_PORT);
-
-			ValidationUtils.requireValidPort(port, PORT);
+			port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_WSS_PORT : DEFAULT_WS_PORT), PORT);
 
 			// path
 
@@ -142,15 +140,12 @@ public class WebSocketDestinationConfig extends DestinationConfig {
 
 		// connectionTimeoutSeconds
 
-		connectionTimeoutSeconds = configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS);
-
-		ValidationUtils.requireGreaterThan(connectionTimeoutSeconds, 0, CONNECTION_TIMEOUT_SECONDS + " must be greater than 0");
+		connectionTimeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), 0, CONNECTION_TIMEOUT_SECONDS + " must be greater than 0");
 
 		// connectionLostTimeoutSeconds
 
 		if (configuration.containsKey(CONNECTION_LOST_TIMEOUT_SECONDS)) {
-			connectionLostTimeoutSeconds = configuration.getInt(CONNECTION_LOST_TIMEOUT_SECONDS, DEFAULT_CONNECTION_LOST_TIMEOUT_SECONDS);
-			ValidationUtils.requireNonNegative(connectionLostTimeoutSeconds, CONNECTION_LOST_TIMEOUT_SECONDS + " must be non-negative");
+			connectionLostTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_LOST_TIMEOUT_SECONDS, DEFAULT_CONNECTION_LOST_TIMEOUT_SECONDS), CONNECTION_LOST_TIMEOUT_SECONDS + " must be non-negative");
 			hasConnectionLostTimeout = true;
 		}
 
