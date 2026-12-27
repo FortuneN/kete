@@ -42,7 +42,7 @@ public class applyTlsTests {
 		var clientBuilder = new OkHttpClient.Builder();
 		tls.setVerifyHostname(true);
 
-		try (var server = new RecordingHttpServer(204, "", tls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(tls, 204, "text/plain", "")) {
 
 			// act
 
@@ -51,7 +51,7 @@ public class applyTlsTests {
 			// assert
 
 			assertThat(get(clientBuilder.build(), server.getUrl())).isEqualTo(204);
-			assertThat(server.takeRequest().clientCertificate()).isEqualTo(tls.getKeyStore().getCertificate("client-key"));
+			assertThat(server.getRequests().getFirst().clientCertificate()).isEqualTo(tls.getKeyStore().getCertificate("client-key"));
 		}
 	}
 
@@ -63,7 +63,7 @@ public class applyTlsTests {
 		var tls = TlsMaterial.builder().withEnabled(true).build();
 		var clientBuilder = new OkHttpClient.Builder();
 
-		try (var server = new RecordingHttpServer(204, "", createTls("127.0.0.1").getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(createTls("127.0.0.1"), 204, "text/plain", "")) {
 
 			// act
 
@@ -73,7 +73,7 @@ public class applyTlsTests {
 
 			var thrown = catchThrowable(() -> get(clientBuilder.build(), server.getUrl()));
 			assertThat(thrown).isInstanceOf(SSLHandshakeException.class);
-			assertThat(server.getRequestCount()).isZero();
+			assertThat(server.getRequests()).isEmpty();
 		}
 	}
 
@@ -85,7 +85,7 @@ public class applyTlsTests {
 		var tls = createTls("other-host.example");
 		var clientBuilder = new OkHttpClient.Builder();
 
-		try (var server = new RecordingHttpServer(204, "", tls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(tls, 204, "text/plain", "")) {
 
 			// act
 
@@ -106,7 +106,7 @@ public class applyTlsTests {
 		var clientBuilder = new OkHttpClient.Builder();
 		tls.setVerifyHostname(true);
 
-		try (var server = new RecordingHttpServer(204, "", tls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(tls, 204, "text/plain", "")) {
 
 			// act
 
@@ -118,7 +118,7 @@ public class applyTlsTests {
 			var thrown = catchThrowable(() -> get(client, server.getUrl()));
 			assertThat(thrown).isInstanceOf(SSLPeerUnverifiedException.class);
 			assertThat(client.hostnameVerifier()).isSameAs(new OkHttpClient().hostnameVerifier());
-			assertThat(server.getRequestCount()).isZero();
+			assertThat(server.getRequests()).isEmpty();
 		}
 	}
 
@@ -132,7 +132,7 @@ public class applyTlsTests {
 		var serverTls = createTls("127.0.0.1");
 		when(tls.isVerifyHostname()).thenReturn(true);
 
-		try (var server = new RecordingHttpServer(204, "", serverTls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(serverTls, 204, "text/plain", "")) {
 
 			// act
 
@@ -142,7 +142,7 @@ public class applyTlsTests {
 
 			var thrown = catchThrowable(() -> get(clientBuilder.build(), server.getUrl()));
 			assertThat(thrown).isInstanceOf(SSLHandshakeException.class);
-			assertThat(server.getRequestCount()).isZero();
+			assertThat(server.getRequests()).isEmpty();
 		}
 	}
 

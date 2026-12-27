@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.google.cloud.tasks.v2.ListQueuesRequest;
 
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.testutils.FakeCloudTasks;
 import io.github.fortunen.kete.testutils.PortUtils;
 import io.github.fortunen.kete.testutils.SilentServer;
@@ -139,7 +139,7 @@ public class verifyLocationTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "text/html", "<html></html>")) {
+		try (var server = new RecordingHttpServer(200, "text/html", "<html></html>")) {
 
 			// act
 

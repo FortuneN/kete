@@ -44,7 +44,7 @@ public class sendTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(202, "accepted"); var httpClient = HttpClient.newHttpClient()) {
+		try (var server = new RecordingHttpServer(202, "text/plain", "accepted"); var httpClient = HttpClient.newHttpClient()) {
 
 			var request = HttpRequest.newBuilder(URI.create(server.getUrl() + "/events?x=1"))
 				.header("x-eventtype", "LOGIN")
@@ -57,12 +57,12 @@ public class sendTests {
 
 			// assert
 
-			var received = server.takeRequest();
+			var received = server.getRequests().getFirst();
 			assertThat(received.method()).isEqualTo("PUT");
 			assertThat(received.uri()).isEqualTo("/events?x=1");
-			assertThat(received.body()).isEqualTo("{\"name\":\"\u65E5\u672C\"}");
+			assertThat(received.text()).isEqualTo("{\"name\":\"\u65E5\u672C\"}");
 			assertThat(received.headers().get("x-eventtype")).containsExactly("LOGIN");
-			assertThat(server.getRequestCount()).isZero();
+			assertThat(server.getRequests()).hasSize(1);
 		}
 	}
 
@@ -109,7 +109,7 @@ public class sendTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(400, "{\"error\":\"\u540D is unknown\"}\n"); var httpClient = HttpClient.newHttpClient()) {
+		try (var server = new RecordingHttpServer(400, "text/plain", "{\"error\":\"\u540D is unknown\"}\n"); var httpClient = HttpClient.newHttpClient()) {
 
 			var request = HttpRequest.newBuilder(URI.create(server.getUrl())).build();
 
@@ -128,7 +128,7 @@ public class sendTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(503, ""); var httpClient = HttpClient.newHttpClient()) {
+		try (var server = new RecordingHttpServer(503, "text/plain", ""); var httpClient = HttpClient.newHttpClient()) {
 
 			var request = HttpRequest.newBuilder(URI.create(server.getUrl())).build();
 

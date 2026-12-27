@@ -20,7 +20,7 @@ import com.google.api.client.testing.http.MockHttpTransport;
 import com.google.api.services.pubsub.Pubsub;
 import com.google.api.services.pubsub.model.PubsubMessage;
 
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.testutils.SilentServer;
 import io.github.fortunen.kete.utils.GcpPubSubUtils;
 
@@ -40,7 +40,7 @@ public class publishTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "application/json", "{\"messageIds\":[\"1\"]}")) {
+		try (var server = new RecordingHttpServer(200, "application/json", "{\"messageIds\":[\"1\"]}")) {
 
 			// act
 
@@ -53,7 +53,7 @@ public class publishTests {
 			var request = server.getRequests().getFirst();
 
 			assertThat(request.method()).isEqualTo("POST");
-			assertThat(request.target()).isEqualTo("/v1/projects/my-project/topics/keycloak:publish");
+			assertThat(request.uri()).isEqualTo("/v1/projects/my-project/topics/keycloak:publish");
 			assertThat(request.header("Content-Type")).startsWith("application/json");
 		}
 	}
@@ -65,7 +65,7 @@ public class publishTests {
 
 		var initializer = GcpPubSubUtils.createRequestInitializer(null, TIMEOUT);
 
-		try (var server = new FakeCloudServer(200, "application/json", "{\"messageIds\":[\"1\"]}")) {
+		try (var server = new RecordingHttpServer(200, "application/json", "{\"messageIds\":[\"1\"]}")) {
 
 			var client = GcpPubSubUtils.createClient(new NetHttpTransport(), server.getUrl(), request -> {
 				initializer.initialize(request);
@@ -93,7 +93,7 @@ public class publishTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "application/json", "{\"messageIds\":[\"1\",\"2\"]}")) {
+		try (var server = new RecordingHttpServer(200, "application/json", "{\"messageIds\":[\"1\",\"2\"]}")) {
 
 			// act & assert
 
@@ -108,7 +108,7 @@ public class publishTests {
 
 			// arrange
 
-			try (var server = new FakeCloudServer(200, "application/json", answer)) {
+			try (var server = new RecordingHttpServer(200, "application/json", answer)) {
 
 				// act
 
@@ -126,7 +126,7 @@ public class publishTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "text/html", "<html>Log in to the network</html>")) {
+		try (var server = new RecordingHttpServer(200, "text/html", "<html>Log in to the network</html>")) {
 
 			// act
 
@@ -145,7 +145,7 @@ public class publishTests {
 
 			// arrange
 
-			try (var server = new FakeCloudServer(status, "application/json", "{\"error\":{\"code\":" + status + "}}")) {
+			try (var server = new RecordingHttpServer(status, "application/json", "{\"error\":{\"code\":" + status + "}}")) {
 
 				// act
 
@@ -180,7 +180,7 @@ public class publishTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(FakeCloudServer.NO_ANSWER, "", "")) {
+		try (var server = new RecordingHttpServer(RecordingHttpServer.NO_ANSWER, "", "")) {
 
 			// act
 

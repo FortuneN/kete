@@ -232,7 +232,7 @@ public class connectTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(404, "not found")) {
+		try (var server = new RecordingHttpServer(404, "text/plain", "not found")) {
 
 			var url = server.getUrl().replace("http://", "ws://") + "/events";
 

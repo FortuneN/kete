@@ -25,7 +25,7 @@ public class createSocketFactoryTests {
 
 	private static Throwable handshake(TlsMaterial clientTls, TlsMaterial serverTls) throws Exception {
 
-		try (var server = new RecordingHttpServer(200, "", serverTls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(serverTls, 200, "text/plain", "")) {
 
 			var port = Integer.parseInt(server.getUrl().substring("https://127.0.0.1:".length()));
 

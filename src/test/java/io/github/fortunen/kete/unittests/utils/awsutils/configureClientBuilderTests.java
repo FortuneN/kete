@@ -16,7 +16,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.testutils.SilentServer;
 import io.github.fortunen.kete.utils.AwsUtils;
 import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
@@ -118,7 +118,7 @@ public class configureClientBuilderTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "application/x-amz-json-1.0", "{}")) {
+		try (var server = new RecordingHttpServer(200, "application/x-amz-json-1.0", "{}")) {
 
 			// act
 

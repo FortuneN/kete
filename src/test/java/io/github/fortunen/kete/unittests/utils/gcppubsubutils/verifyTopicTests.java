@@ -17,7 +17,7 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.testing.http.MockHttpTransport;
 import com.google.api.services.pubsub.Pubsub;
 
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.testutils.PortUtils;
 import io.github.fortunen.kete.testutils.SilentServer;
 import io.github.fortunen.kete.utils.GcpPubSubUtils;
@@ -35,7 +35,7 @@ public class verifyTopicTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "application/json", "{}")) {
+		try (var server = new RecordingHttpServer(200, "application/json", "{}")) {
 
 			// act
 
@@ -45,7 +45,7 @@ public class verifyTopicTests {
 
 			assertThat(server.getRequests()).hasSize(1);
 			assertThat(server.getRequests().getFirst().method()).isEqualTo("GET");
-			assertThat(server.getRequests().getFirst().target()).isEqualTo("/v1/projects/my-project/topics/keycloak");
+			assertThat(server.getRequests().getFirst().uri()).isEqualTo("/v1/projects/my-project/topics/keycloak");
 		}
 	}
 
@@ -54,7 +54,7 @@ public class verifyTopicTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(403, "application/json", "{\"error\":{\"code\":403,\"status\":\"PERMISSION_DENIED\"}}")) {
+		try (var server = new RecordingHttpServer(403, "application/json", "{\"error\":{\"code\":403,\"status\":\"PERMISSION_DENIED\"}}")) {
 
 			// act & assert
 
@@ -70,7 +70,7 @@ public class verifyTopicTests {
 
 			// arrange
 
-			try (var server = new FakeCloudServer(status, "text/html", "<html>refused</html>")) {
+			try (var server = new RecordingHttpServer(status, "text/html", "<html>refused</html>")) {
 
 				// act
 
@@ -140,7 +140,7 @@ public class verifyTopicTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(FakeCloudServer.NO_ANSWER, "", "")) {
+		try (var server = new RecordingHttpServer(RecordingHttpServer.NO_ANSWER, "", "")) {
 
 			// act
 

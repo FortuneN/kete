@@ -11,7 +11,7 @@ import com.google.api.client.http.HttpRequest;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.testing.http.MockHttpTransport;
 
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.utils.GcpPubSubUtils;
 
 public class createClientTests {
@@ -39,7 +39,7 @@ public class createClientTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(200, "application/json", "{}")) {
+		try (var server = new RecordingHttpServer(200, "application/json", "{}")) {
 
 			var client = GcpPubSubUtils.createClient(new NetHttpTransport(), server.getUrl() + "/gateway/pubsub", null);
 
@@ -51,7 +51,7 @@ public class createClientTests {
 
 			assertThat(server.getRequests()).hasSize(1);
 			assertThat(server.getRequests().getFirst().method()).isEqualTo("GET");
-			assertThat(server.getRequests().getFirst().target()).isEqualTo("/gateway/pubsub/v1/projects/p/topics/t");
+			assertThat(server.getRequests().getFirst().uri()).isEqualTo("/gateway/pubsub/v1/projects/p/topics/t");
 			assertThat(server.getRequests().getFirst().header("User-Agent")).startsWith("kete ");
 		}
 	}

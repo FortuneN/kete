@@ -29,7 +29,7 @@ public class verifyConnection_TlsMaterialTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(404, "not found")) {
+		try (var server = new RecordingHttpServer(404, "text/plain", "not found")) {
 
 			// act
 
@@ -37,10 +37,10 @@ public class verifyConnection_TlsMaterialTests {
 
 			// assert
 
-			var received = server.takeRequest();
+			var received = server.getRequests().getFirst();
 			assertThat(received.method()).isEqualTo("GET");
 			assertThat(received.uri()).isEqualTo("/events");
-			assertThat(received.body()).isEmpty();
+			assertThat(received.text()).isEmpty();
 		}
 	}
 
@@ -51,7 +51,7 @@ public class verifyConnection_TlsMaterialTests {
 
 		var tls = createTls();
 
-		try (var server = new RecordingHttpServer(200, "", tls.getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(tls, 200, "text/plain", "")) {
 
 			// act
 
@@ -59,7 +59,7 @@ public class verifyConnection_TlsMaterialTests {
 
 			// assert
 
-			var received = server.takeRequest();
+			var received = server.getRequests().getFirst();
 			assertThat(received.method()).isEqualTo("GET");
 			assertThat(received.clientCertificate()).isEqualTo(tls.getKeyStore().getCertificate("client-key"));
 		}
@@ -70,7 +70,7 @@ public class verifyConnection_TlsMaterialTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(200, "", createTls().getServerKeyStoreSSLContext())) {
+		try (var server = new RecordingHttpServer(createTls(), 200, "text/plain", "")) {
 
 			for (var tls : new TlsMaterial[] { TlsMaterial.builder().build(), TlsMaterial.builder().withEnabled(true).build() }) {
 
@@ -81,7 +81,7 @@ public class verifyConnection_TlsMaterialTests {
 				// assert
 
 				assertThat(thrown).isInstanceOf(SSLHandshakeException.class);
-				assertThat(server.getRequestCount()).isZero();
+				assertThat(server.getRequests()).isEmpty();
 			}
 		}
 	}

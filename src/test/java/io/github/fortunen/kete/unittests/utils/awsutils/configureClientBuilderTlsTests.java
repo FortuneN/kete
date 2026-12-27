@@ -12,7 +12,7 @@ import javax.net.ssl.SSLException;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.utils.AwsUtils;
 import software.amazon.awssdk.auth.credentials.AnonymousCredentialsProvider;
 import software.amazon.awssdk.core.exception.SdkClientException;
@@ -24,11 +24,11 @@ public class configureClientBuilderTlsTests {
 		return TlsMaterial.builder().withEnabled(true).withKeyPassword("changeit").withServerHostNames(new String[] { serverHostName }).build();
 	}
 
-	private FakeCloudServer startServer(TlsMaterial tls) throws Exception {
-		return new FakeCloudServer(tls, 200, "application/x-amz-json-1.0", "{\"QueueUrls\":[\"https://sqs.example/1/events\"]}");
+	private RecordingHttpServer startServer(TlsMaterial tls) throws Exception {
+		return new RecordingHttpServer(tls, 200, "application/x-amz-json-1.0", "{\"QueueUrls\":[\"https://sqs.example/1/events\"]}");
 	}
 
-	private SqsClient createClient(FakeCloudServer server, TlsMaterial tls) {
+	private SqsClient createClient(RecordingHttpServer server, TlsMaterial tls) {
 		return AwsUtils.configureClientBuilder(SqsClient.builder(), "eu-west-1", AnonymousCredentialsProvider.create(), server.getUrl(), Duration.ofSeconds(10), tls).build();
 	}
 

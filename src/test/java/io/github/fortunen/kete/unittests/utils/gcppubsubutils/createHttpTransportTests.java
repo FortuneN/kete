@@ -13,7 +13,7 @@ import com.google.api.client.http.HttpTransport;
 import com.google.api.client.http.javanet.NetHttpTransport;
 
 import io.github.fortunen.kete.TlsMaterial;
-import io.github.fortunen.kete.testutils.FakeCloudServer;
+import io.github.fortunen.kete.testutils.RecordingHttpServer;
 import io.github.fortunen.kete.utils.GcpPubSubUtils;
 
 public class createHttpTransportTests {
@@ -22,7 +22,7 @@ public class createHttpTransportTests {
 		return TlsMaterial.builder().withEnabled(true).withKeyPassword("changeit").withServerHostNames(new String[] { serverHostName }).build();
 	}
 
-	private HttpResponse get(HttpTransport transport, FakeCloudServer server) throws Exception {
+	private HttpResponse get(HttpTransport transport, RecordingHttpServer server) throws Exception {
 		return transport.createRequestFactory().buildGetRequest(new GenericUrl(server.getUrl())).execute();
 	}
 
@@ -33,7 +33,7 @@ public class createHttpTransportTests {
 
 		var tls = createTls("127.0.0.1");
 
-		try (var server = new FakeCloudServer(tls, 200, "application/json", "{}")) {
+		try (var server = new RecordingHttpServer(tls, 200, "application/json", "{}")) {
 
 			// act
 
@@ -53,7 +53,7 @@ public class createHttpTransportTests {
 
 		// arrange
 
-		try (var server = new FakeCloudServer(createTls("127.0.0.1"), 200, "application/json", "{}")) {
+		try (var server = new RecordingHttpServer(createTls("127.0.0.1"), 200, "application/json", "{}")) {
 
 			var transport = GcpPubSubUtils.createHttpTransport(createTls("127.0.0.1"));
 
@@ -75,7 +75,7 @@ public class createHttpTransportTests {
 
 		var tls = createTls("pubsub.example");
 
-		try (var server = new FakeCloudServer(tls, 200, "application/json", "{}")) {
+		try (var server = new RecordingHttpServer(tls, 200, "application/json", "{}")) {
 
 			var transport = GcpPubSubUtils.createHttpTransport(tls);
 
@@ -97,7 +97,7 @@ public class createHttpTransportTests {
 
 		var transport = GcpPubSubUtils.createHttpTransport(TlsMaterial.builder().build());
 
-		try (var plainServer = new FakeCloudServer(200, "application/json", "{}"); var tlsServer = new FakeCloudServer(createTls("127.0.0.1"), 200, "application/json", "{}")) {
+		try (var plainServer = new RecordingHttpServer(200, "application/json", "{}"); var tlsServer = new RecordingHttpServer(createTls("127.0.0.1"), 200, "application/json", "{}")) {
 
 			// act
 

@@ -31,7 +31,7 @@ public class verifyConnection_HttpClientTests {
 
 		// arrange
 
-		try (var server = new RecordingHttpServer(200, "hello"); var httpClient = HttpClient.newHttpClient()) {
+		try (var server = new RecordingHttpServer(200, "text/plain", "hello"); var httpClient = HttpClient.newHttpClient()) {
 
 			// act
 
@@ -39,11 +39,11 @@ public class verifyConnection_HttpClientTests {
 
 			// assert
 
-			var received = server.takeRequest();
+			var received = server.getRequests().getFirst();
 			assertThat(received.method()).isEqualTo("GET");
 			assertThat(received.uri()).isEqualTo("/health?x=1");
-			assertThat(received.body()).isEmpty();
-			assertThat(server.getRequestCount()).isZero();
+			assertThat(received.text()).isEmpty();
+			assertThat(server.getRequests()).hasSize(1);
 		}
 	}
 
@@ -54,7 +54,7 @@ public class verifyConnection_HttpClientTests {
 
 			// arrange
 
-			try (var server = new RecordingHttpServer(status, ""); var httpClient = HttpClient.newHttpClient()) {
+			try (var server = new RecordingHttpServer(status, "text/plain", ""); var httpClient = HttpClient.newHttpClient()) {
 
 				// act
 
@@ -63,7 +63,7 @@ public class verifyConnection_HttpClientTests {
 				// assert
 
 				assertThat(thrown).as("HTTP " + status).isNull();
-				assertThat(server.getRequestCount()).isEqualTo(1);
+				assertThat(server.getRequests()).hasSize(1);
 			}
 		}
 	}

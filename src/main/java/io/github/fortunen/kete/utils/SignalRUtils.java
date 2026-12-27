@@ -54,8 +54,7 @@ public final class SignalRUtils {
 		ValidationUtils.requireTrue(connected, "failed to connect to SignalR hub within " + timeoutSeconds + " seconds");
 	}
 
-	// getConnectionState() is an unlocked plain field read (not volatile in signalr 10.0.2; a
-	// stale read is benign); the java client has no auto-reconnect, so DISCONNECTED is terminal
+	// getConnectionState() is a plain field read without a lock, and a stale read is harmless; the Java client never reconnects by itself, so DISCONNECTED is final
 
 	public static boolean isConnected(HubConnection hubConnection) {
 
