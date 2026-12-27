@@ -148,6 +148,7 @@ nav:
       - NATS JetStream: user-guide/destinations/nats-jetstream.md
       - PostgreSQL LISTEN/NOTIFY: user-guide/destinations/postgresql-notify.md
       - PostgreSQL PGMQ: user-guide/destinations/postgresql-pgmq.md
+      - SQL Server Service Broker: user-guide/destinations/sqlserver-service-broker.md
       - Pulsar: user-guide/destinations/pulsar.md
       - Redis Pub/Sub: user-guide/destinations/redis-pubsub.md
       - Redis Stream: user-guide/destinations/redis-stream.md

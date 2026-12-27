@@ -19,7 +19,7 @@ An event is serialized once per serializer, before the matchers of the routes de
 - **Routes** — Named pipelines connecting matchers → serializers → destinations
 - **Matchers** — Filter events by type (list, glob, regex, SQL)
 - **Serializers** — Convert events to bytes (JSON, XML, YAML, CBOR, CSV, TOML, Smile, Properties, Avro, Protobuf, Multipart Form, URL-Encoded Form, Template)
-- **Destinations** — Send bytes to external systems (Kafka, AMQP, MQTT, HTTP, NATS, Redis, PostgreSQL, Pulsar, WebSocket, gRPC, SOAP, AWS, Azure, GCP, and more)
+- **Destinations** — Send bytes to external systems (Kafka, AMQP, MQTT, HTTP, NATS, Redis, PostgreSQL, SQL Server, Pulsar, WebSocket, gRPC, SOAP, AWS, Azure, GCP, and more)
 
 ---
 
@@ -109,7 +109,7 @@ See [Component Scopes](component-scopes.md) for details.
 
 ## Current Capabilities
 
-### Destinations (31)
+### Destinations (32)
 
 | Kind | Protocol | Description |
 |------|----------|-------------|
@@ -126,6 +126,7 @@ See [Component Scopes](component-scopes.md) for details.
 | `redis-stream` | Redis Streams | Persistent streaming via Redis |
 | `postgresql-notify` | PostgreSQL LISTEN/NOTIFY | Pub/Sub messaging via PostgreSQL |
 | `postgresql-pgmq` | PostgreSQL PGMQ | Persistent queues inside PostgreSQL |
+| `sqlserver-service-broker` | SQL Server Service Broker | Persistent queues inside SQL Server |
 | `pulsar` | Apache Pulsar | Distributed messaging |
 | `stomp` | STOMP | Simple text-oriented messaging |
 | `zeromq` | ZeroMQ | High-performance distributed messaging |

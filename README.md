@@ -124,6 +124,7 @@ docker compose up -d --pull always
 | **MQTT 5.0** | Eclipse Mosquitto, EMQX, HiveMQ, VerneMQ, NanoMQ, RabbitMQ, ActiveMQ Artemis, Solace, Azure Event Grid |
 | **Redis** | Redis, Valkey, Dragonfly, KeyDB, Upstash, AWS ElastiCache, Azure Cache, Google Memorystore (Pub/Sub & Streams), Garnet (Pub/Sub only) |
 | **PostgreSQL** | PostgreSQL (`LISTEN`/`NOTIFY`), PostgreSQL with PGMQ, Supabase, AWS RDS, AWS Aurora, Azure Database for PostgreSQL, Google Cloud SQL |
+| **SQL Server** | SQL Server Service Broker, Azure SQL Managed Instance, AWS RDS, Google Cloud SQL |
 | **NATS** | NATS Server, Synadia Cloud (NATS Core & JetStream) |
 | **Pulsar** | Apache Pulsar, StreamNative Cloud, DataStax Astra Streaming, DataStax Luna Streaming |
 | **HTTP** | Webhooks, REST APIs, Custom HTTP Endpoints |
@@ -196,6 +197,7 @@ docker compose up -d --pull always
 | [OkHttp](https://lysine.dev/okhttp/) | HTTP client with TLS support |
 | [Lettuce](https://redis.github.io/lettuce/) | Redis client for Pub/Sub and Streams |
 | [PostgreSQL JDBC Driver](https://jdbc.postgresql.org/) | PostgreSQL client for LISTEN/NOTIFY and PGMQ |
+| [Microsoft JDBC Driver for SQL Server](https://github.com/microsoft/mssql-jdbc) | SQL Server client for Service Broker |
 | [NATS Java Client](https://github.com/nats-io/nats.java) | NATS and JetStream messaging |
 | [JeroMQ](https://github.com/zeromq/jeromq) | Pure Java ZeroMQ implementation |
 | [AWS SDK for Java v2](https://aws.amazon.com/sdk-for-java/) | SQS, SNS, Kinesis, EventBridge clients |

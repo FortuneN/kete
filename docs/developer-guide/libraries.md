@@ -68,6 +68,7 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 | `pulsar-client` | 4.0.15 | Apache Pulsar producer |
 | `lettuce-core` | 6.8.2.RELEASE | Redis Pub/Sub and Streams client |
 | `postgresql` | 42.7.15 | PostgreSQL JDBC driver (LISTEN/NOTIFY and PGMQ) |
+| `mssql-jdbc` | 13.6.3.jre11 | Microsoft JDBC driver for SQL Server (Service Broker) |
 | `jnats` | 2.27.0 | NATS and JetStream client (its `bcprov-lts8on` is excluded; Ed25519 signing uses `bcprov-jdk18on`) |
 | `activemq-stomp` | 6.4.1 | STOMP protocol client |
 | `activemq-client` | 6.4.1 | Needed by `activemq-stomp` |

@@ -97,7 +97,7 @@ kete/
 │   │   │   │   └── Pkcs7FilePathCertificateLoader.java
 │   │   │   ├── contentencodings/                 # gzip, deflate
 │   │   │   ├── contenttransferencodings/         # base64
-│   │   │   ├── destinations/                     # Destination implementations (31 destinations)
+│   │   │   ├── destinations/                     # Destination implementations (32 destinations)
 │   │   │   │   ├── amqp091/                      # AMQP 0-9-1 (RabbitMQ)
 │   │   │   │   ├── amqp1/                        # AMQP 1.0 (Qpid JMS)
 │   │   │   │   ├── awseventbridge/               # AWS EventBridge
@@ -126,6 +126,7 @@ kete/
 │   │   │   │   ├── signalr/                      # SignalR
 │   │   │   │   ├── soap/                         # SOAP
 │   │   │   │   ├── socketio/                     # Socket.IO
+│   │   │   │   ├── sqlserverservicebroker/       # SQL Server Service Broker
 │   │   │   │   ├── stomp/                        # STOMP
 │   │   │   │   ├── websocket/                    # WebSocket
 │   │   │   │   └── zeromq/                       # ZeroMQ
@@ -183,6 +184,7 @@ kete/
 │   │   │       ├── RouteUtils.java
 │   │   │       ├── ScopeUtils.java
 │   │   │       ├── SerializerUtils.java
+│   │   │       ├── SqlserverUtils.java
 │   │   │       ├── TemplateUtils.java
 │   │   │       ├── TextUtils.java
 │   │   │       ├── ValidationUtils.java
@@ -201,7 +203,7 @@ kete/
 │       │   │   ├── destinationconfig/
 │       │   │   ├── destinationconfigs/
 │       │   │   ├── destinationpooledobjectfactory/
-│       │   │   ├── destinations/                 # zero-I/O destination tests (31)
+│       │   │   ├── destinations/                 # zero-I/O destination tests (32)
 │       │   │   ├── eventmessage/
 │       │   │   ├── matchers/
 │       │   │   ├── natsauthmaterial/
@@ -213,7 +215,7 @@ kete/
 │       │   │   ├── serializers/
 │       │   │   ├── tlsmaterial/
 │       │   │   └── utils/
-│       │   ├── integrationtests/                 # Integration tests (31 destinations)
+│       │   ├── integrationtests/                 # Integration tests (32 destinations)
 │       │   │   ├── amqp091destination/
 │       │   │   ├── amqp1destination/
 │       │   │   ├── awseventbridgedestination/
@@ -242,6 +244,7 @@ kete/
 │       │   │   ├── signalrdestination/
 │       │   │   ├── soapdestination/
 │       │   │   ├── socketiodestination/
+│       │   │   ├── sqlserverservicebrokerdestination/
 │       │   │   ├── stompdestination/
 │       │   │   ├── websocketdestination/
 │       │   │   └── zeromqdestination/
@@ -249,7 +252,7 @@ kete/
 │       │   └── testutils/                        # Shared test helpers
 │       └── resources/                            # (empty)
 ├── docs/                                         # Documentation (MkDocs)
-├── quick-starts/                                 # 99 quick-starts (62 run locally, 37 need a cloud account) + $images/ (53 Dockerfiles)
+├── quick-starts/                                 # 103 quick-starts (63 run locally, 40 need a cloud account) + $images/ (54 Dockerfiles)
 ├── schemas/                                      # avro/, json/, protobuf/ message schemas
 ├── stress-test/                                  # Stress-test harness
 ├── logo/                                         # Logo assets
@@ -292,7 +295,7 @@ kete/
 **What is shaded:**
 Every dependency without `<scope>provided</scope>` or `<scope>test</scope>` is relocated under `kete.*`, except `com.github.luben.zstd` and `org.xerial.snappy`, whose native libraries need the original class names
 
-**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (108 relocations)
+**See:** `pom.xml` → `maven-shade-plugin` → `<relocations>` section (111 relocations)
 
 **NEVER:** Add runtime dependencies without corresponding `<relocation>` entries.
 
