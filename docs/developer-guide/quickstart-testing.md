@@ -43,7 +43,7 @@ curl -X POST 'http://localhost:8080/realms/master/protocol/openid-connect/token'
 
 #### For Message Brokers (Kafka, MQTT, AMQP, etc.)
 
-Almost every quickstart (89 of 91) ships a `check-event-reception.ps1`. For the local quickstarts it consumes from the destination and reports whether the event arrived; run it after triggering the login. For the cloud services it checks nothing, because it has no access to your account: follow the `GUIDE.md` there. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
+Almost every quickstart (97 of 99) ships a `check-event-reception.ps1`. For the local quickstarts it consumes from the destination and reports whether the event arrived; run it after triggering the login. For the cloud services it checks nothing, because it has no access to your account: follow the `GUIDE.md` there. Cloud-service quickstarts also carry a `GUIDE.md` and, in most cases, a `.env.example`. Manual equivalents:
 
 **Kafka:**
 ```bash
@@ -125,7 +125,7 @@ If you're running multiple quickstarts simultaneously, you may encounter port co
 
 ## Quickstart Inventory
 
-Total quickstarts: 91 (plus `$images/` with the 53 Dockerfiles they use)
+Total quickstarts: 99 (plus `$images/` with the 53 Dockerfiles they use)
 
 ### AMQP 0.9.1 (4)
 - amqp-0.9.1-amazon-mq
@@ -208,11 +208,19 @@ Total quickstarts: 91 (plus `$images/` with the 53 Dockerfiles they use)
 - nats-nats-server
 - nats-synadia-cloud
 
-### PostgreSQL LISTEN/NOTIFY (1)
+### PostgreSQL LISTEN/NOTIFY (5)
+- postgresql-notify-amazon-rds
+- postgresql-notify-azure-database-for-postgresql
+- postgresql-notify-google-cloud-sql
 - postgresql-notify-postgresql
+- postgresql-notify-supabase
 
-### PostgreSQL PGMQ (1)
+### PostgreSQL PGMQ (5)
+- postgresql-pgmq-amazon-rds
+- postgresql-pgmq-azure-database-for-postgresql
+- postgresql-pgmq-google-cloud-sql
 - postgresql-pgmq-postgresql
+- postgresql-pgmq-supabase
 
 ### Pulsar (2)
 - pulsar-apache
@@ -264,7 +272,7 @@ Total quickstarts: 91 (plus `$images/` with the 53 Dockerfiles they use)
 
 ## Automated Testing
 
-`run-quick-starts.ps1` (repository root) runs quickstarts end to end: it starts each compose stack, waits for Keycloak, triggers a login, checks the `kete_events_forwarded_total` metric on port 9000 and then runs the quickstart's `check-event-reception.ps1` to confirm the event reached the destination. Quickstarts containing a `dont-run-this-quickstart` marker (the 29 cloud-service ones that need real credentials) are skipped.
+`run-quick-starts.ps1` (repository root) runs quickstarts end to end: it starts each compose stack, waits for Keycloak, triggers a login, checks the `kete_events_forwarded_total` metric on port 9000 and then runs the quickstart's `check-event-reception.ps1` to confirm the event reached the destination. Quickstarts containing a `dont-run-this-quickstart` marker (the 37 cloud-service ones that need real credentials) are skipped.
 
 ```powershell
 # One quickstart

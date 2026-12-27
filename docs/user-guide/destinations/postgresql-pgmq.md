@@ -15,7 +15,11 @@ Stream Keycloak events to message queues in PostgreSQL, kept by the PGMQ extensi
 |--------|-------|
 | **PostgreSQL with [PGMQ](https://github.com/pgmq/pgmq)** | PGMQ 1.5 or later; earlier versions have no message headers |
 | **Supabase Queues** | Built on PGMQ. Check the version: older projects can still have PGMQ 1.4.4, which is too old |
-| **Managed PostgreSQL without the extension** | PGMQ can also be installed as plain SQL, see its [installation guide](https://github.com/pgmq/pgmq/blob/main/INSTALLATION.md) |
+| **Amazon RDS / Aurora for PostgreSQL** | AWS-managed PostgreSQL; install PGMQ as plain SQL |
+| **Azure Database for PostgreSQL** | Azure-managed PostgreSQL; install PGMQ as plain SQL |
+| **Google Cloud SQL for PostgreSQL** | GCP-managed PostgreSQL; install PGMQ as plain SQL |
+
+PGMQ does not need the extension: its [installation guide](https://github.com/pgmq/pgmq/blob/main/INSTALLATION.md) also describes an installation as plain SQL, which works without superuser rights.
 
 This query shows the installed version of the extension:
 
@@ -161,7 +165,7 @@ The standard `eventkind`, `eventtype` and `contenttype` headers are always added
 
 PGMQ stores messages as `jsonb`, so use the default `json` serializer (or a `template` that produces JSON). PostgreSQL rejects the events of other serializers. `content-encoding` and `content-transfer-encoding` are not applied.
 
-`jsonb` cannot hold a NUL character or one half of a character that needs two (a lone surrogate). Anybody can send a NUL in the username of a failed login, so KETE replaces both with `�` (U+FFFD) instead of losing the event.
+`jsonb` cannot hold a NUL character or one half of a character that needs two (a lone surrogate). Depending on Keycloak's own database, anybody can send a NUL in the username of a failed login, so KETE replaces both with `�` (U+FFFD) instead of losing the event.
 
 ### Authentication
 
@@ -174,7 +178,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `tls.enabled` | `false` | Enable TLS. The connection is never encrypted when this is `false`, also when the server offers it |
-| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. The certificate itself is always checked against the trust store |
+| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. The certificate itself is always checked. Without this setting, KETE accepts a certificate for any host from an authority it trusts, and that includes the public ones in Java |
 | `tls.key-store.*` | - | Client certificate for mTLS (`clientcert=verify-ca` or `verify-full` in `pg_hba.conf`) |
 | `tls.trust-store.*` | - | CA certificates |
 
@@ -233,6 +237,10 @@ This needs the queues `keycloak_event` and `keycloak_admin_event`.
 | Broker | Quickstart |
 |--------|------------|
 | PostgreSQL | [postgresql-pgmq-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-postgresql/) |
+| Amazon RDS | [postgresql-pgmq-amazon-rds](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-amazon-rds/) |
+| Azure Database for PostgreSQL | [postgresql-pgmq-azure-database-for-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-azure-database-for-postgresql/) |
+| Google Cloud SQL | [postgresql-pgmq-google-cloud-sql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-google-cloud-sql/) |
+| Supabase | [postgresql-pgmq-supabase](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-pgmq-supabase/) |
 
 
 

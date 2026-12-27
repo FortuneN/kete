@@ -357,7 +357,7 @@ For detailed information about each loader and their properties, see **[Certific
 | **[redis-pubsub](redis-pubsub.md)** | Redis RESP | Redis, Valkey, Dragonfly, KeyDB, Garnet, ElastiCache, Azure Cache for Redis, Google Memorystore, Upstash |
 | **[redis-stream](redis-stream.md)** | Redis RESP | Redis 5.0+, Valkey, Dragonfly, KeyDB, ElastiCache, Azure Cache for Redis, Google Memorystore, Upstash |
 | **[postgresql-notify](postgresql-notify.md)** | PostgreSQL wire protocol | PostgreSQL, Amazon RDS / Aurora, Azure Database for PostgreSQL, Google Cloud SQL, Supabase |
-| **[postgresql-pgmq](postgresql-pgmq.md)** | PostgreSQL wire protocol | PostgreSQL with PGMQ 1.5+, Supabase Queues |
+| **[postgresql-pgmq](postgresql-pgmq.md)** | PostgreSQL wire protocol | PostgreSQL with PGMQ 1.5+, Amazon RDS / Aurora, Azure Database for PostgreSQL, Google Cloud SQL, Supabase Queues |
 | **[nats](nats.md)** | NATS Protocol | NATS Server, Synadia Cloud |
 | **[nats-jetstream](nats-jetstream.md)** | NATS JetStream | NATS Server, Synadia Cloud |
 | **[pulsar](pulsar.md)** | Pulsar Protocol | Apache Pulsar, StreamNative Cloud, DataStax Astra Streaming, DataStax Luna Streaming |
@@ -391,10 +391,10 @@ KETE works with major cloud messaging services through protocol compatibility:
 | **Azure Service Bus** | `azure-servicebus` or `amqp-1` | [Azure Service Bus](azure-servicebus.md) / [AMQP 1](amqp-1.md) |
 | **Azure Event Grid** | `azure-eventgrid`, `http`, `mqtt-3`, or `mqtt-5` | [Azure Event Grid](azure-eventgrid.md) / [HTTP](http.md) / [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **Azure Cache for Redis** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
-| **Azure Database for PostgreSQL** | `postgresql-notify` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) |
+| **Azure Database for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
 | **Azure Storage Queue** | `azure-storage-queue` | [Azure Storage Queue](azure-storage-queue.md) |
 | **Amazon ElastiCache** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
-| **Amazon RDS / Aurora for PostgreSQL** | `postgresql-notify` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) |
+| **Amazon RDS / Aurora for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
 | **Amazon MSK** | `kafka` | [Kafka](kafka.md) |
 | **Amazon MQ (ActiveMQ)** | `amqp-1` or `stomp` | [AMQP 1](amqp-1.md) / [STOMP](stomp.md) |
 | **Amazon MQ (RabbitMQ)** | `amqp-0.9.1`, or `amqp-1` from RabbitMQ 4.2 on | [AMQP 0.9.1](amqp-0.9.1.md) / [AMQP 1](amqp-1.md) |
@@ -402,7 +402,7 @@ KETE works with major cloud messaging services through protocol compatibility:
 | **AWS IoT Core** | `mqtt-3` or `mqtt-5` | [MQTT 3](mqtt-3.md) / [MQTT 5](mqtt-5.md) |
 | **Azure IoT Hub** | `mqtt-3` | [MQTT 3](mqtt-3.md) |
 | **Google Cloud Memorystore** | `redis-pubsub` or `redis-stream` | [Redis Pub/Sub](redis-pubsub.md) / [Redis Stream](redis-stream.md) |
-| **Google Cloud SQL for PostgreSQL** | `postgresql-notify` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) |
+| **Google Cloud SQL for PostgreSQL** | `postgresql-notify` or `postgresql-pgmq` | [PostgreSQL LISTEN/NOTIFY](postgresql-notify.md) / [PostgreSQL PGMQ](postgresql-pgmq.md) |
 | **Google Cloud Pub/Sub** | `gcp-pubsub` | [GCP Pub/Sub](gcp-pubsub.md) |
 | **Google Cloud Tasks** | `gcp-cloud-tasks` | [GCP Cloud Tasks](gcp-cloud-tasks.md) |
 | **Amazon EventBridge** | `aws-eventbridge` | [AWS EventBridge](aws-eventbridge.md) |

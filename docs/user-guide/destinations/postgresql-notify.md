@@ -134,7 +134,7 @@ The payload is text. Binary serializers (`avro`, `cbor`, `protobuf`, `smile`) an
 
 PostgreSQL refuses a payload of 8,000 bytes or more with `payload string too long`. KETE then logs the event as failed and counts it in the metric `kete.events.failed.total`; the events after it are not affected.
 
-Such events do occur: admin events that include the representation of a realm or client are often larger, and anybody can cause one by trying to log in with a very long username. Use [PostgreSQL PGMQ](postgresql-pgmq.md) when every event must arrive. To make room, compress the payload with `content-encoding=gzip` and `content-transfer-encoding=base64`, or send only the fields you need with the [template serializer](../serializers/template.md).
+Such events do occur: admin events that include the representation of a realm or client are often larger, and up to Keycloak 26.4 anybody can cause one by trying to log in with a very long username. Use [PostgreSQL PGMQ](postgresql-pgmq.md) when every event must arrive. To make room, compress the payload with `content-encoding=gzip` and `content-transfer-encoding=base64`, or send only the fields you need with the [template serializer](../serializers/template.md).
 
 ### Authentication
 
@@ -147,7 +147,7 @@ See [TLS & mTLS](overview.md#tls-mtls) for full details on TLS options.
 | Property | Default | Description |
 |----------|---------|-------------|
 | `tls.enabled` | `false` | Enable TLS. The connection is never encrypted when this is `false`, also when the server offers it |
-| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. The certificate itself is always checked against the trust store |
+| `tls.verify-hostname` | `false` | Verify the server's hostname against its certificate. The certificate itself is always checked. Without this setting, KETE accepts a certificate for any host from an authority it trusts, and that includes the public ones in Java |
 | `tls.key-store.*` | - | Client certificate for mTLS (`clientcert=verify-ca` or `verify-full` in `pg_hba.conf`) |
 | `tls.trust-store.*` | - | CA certificates |
 
@@ -205,6 +205,10 @@ kete.routes.compressed-postgresql.destination.content-transfer-encoding=base64
 | Broker | Quickstart |
 |--------|------------|
 | PostgreSQL | [postgresql-notify-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-postgresql/) |
+| Amazon RDS | [postgresql-notify-amazon-rds](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-amazon-rds/) |
+| Azure Database for PostgreSQL | [postgresql-notify-azure-database-for-postgresql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-azure-database-for-postgresql/) |
+| Google Cloud SQL | [postgresql-notify-google-cloud-sql](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-google-cloud-sql/) |
+| Supabase | [postgresql-notify-supabase](https://github.com/FortuneN/kete/tree/release/quick-starts/postgresql-notify-supabase/) |
 
 
 

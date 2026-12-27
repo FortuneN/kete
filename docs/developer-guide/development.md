@@ -249,7 +249,7 @@ kete/
 │       │   └── testutils/                        # Shared test helpers
 │       └── resources/                            # (empty)
 ├── docs/                                         # Documentation (MkDocs)
-├── quick-starts/                                 # 91 quick-starts (62 run locally, 29 need a cloud account) + $images/ (53 Dockerfiles)
+├── quick-starts/                                 # 99 quick-starts (62 run locally, 37 need a cloud account) + $images/ (53 Dockerfiles)
 ├── schemas/                                      # avro/, json/, protobuf/ message schemas
 ├── stress-test/                                  # Stress-test harness
 ├── logo/                                         # Logo assets
