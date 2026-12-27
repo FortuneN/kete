@@ -81,6 +81,8 @@ All Docker images are built from Dockerfiles in `quick-starts/$images/`:
 | `quick-start-nanomq` | `quick-starts/$images/nanomq/Dockerfile` | NanoMQ MQTT broker |
 | `quick-start-nanomq-mqtt5` | `quick-starts/$images/nanomq-mqtt5/Dockerfile` | NanoMQ configured for MQTT 5 |
 | `quick-start-nats` | `quick-starts/$images/nats/Dockerfile` | NATS server |
+| `quick-start-postgresql` | `quick-starts/$images/postgresql/Dockerfile` | PostgreSQL |
+| `quick-start-postgresql-pgmq` | `quick-starts/$images/postgresql-pgmq/Dockerfile` | PostgreSQL with PGMQ and a queue |
 | `quick-start-pulsar` | `quick-starts/$images/pulsar/Dockerfile` | Apache Pulsar |
 | `quick-start-qpid` | `quick-starts/$images/qpid/Dockerfile` | Apache Qpid Broker-J (AMQP 1) |
 | `quick-start-solace` | `quick-starts/$images/solace/Dockerfile` | Solace PubSub+ Standard (AMQP, MQTT) |
@@ -100,6 +102,7 @@ All Docker images are built from Dockerfiles in `quick-starts/$images/`:
 | `quick-start-kafka-subscriber` | `quick-starts/$images/kafka-subscriber/Dockerfile` | Kafka consumer (Python) |
 | `quick-start-mqtt-subscriber` | `quick-starts/$images/mqtt-subscriber/Dockerfile` | MQTT subscriber (Mosquitto client) |
 | `quick-start-nats-subscriber` | `quick-starts/$images/nats-subscriber/Dockerfile` | NATS subscriber (nats-box) |
+| `quick-start-postgresql-subscriber` | `quick-starts/$images/postgresql-subscriber/Dockerfile` | PostgreSQL LISTEN subscriber (psql) |
 | `quick-start-redis-subscriber` | `quick-starts/$images/redis-subscriber/Dockerfile` | Redis Pub/Sub subscriber |
 | `quick-start-stomp-subscriber` | `quick-starts/$images/stomp-subscriber/Dockerfile` | STOMP subscriber (Python) |
 | `quick-start-zeromq-subscriber` | `quick-starts/$images/zeromq-subscriber/Dockerfile` | ZeroMQ subscriber (Python) |
@@ -244,7 +247,7 @@ services:
 
 ```bash
 cd quick-starts/kafka-apache
-docker compose up -d
+docker compose up -d --pull always
 ```
 
 ### Stop and Clean Up

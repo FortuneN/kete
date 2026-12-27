@@ -53,7 +53,7 @@ If a destination's requirements cannot be met within its own package (`Destinati
 
 **Why this matters:**
 
-- KETE has 29 destinations (and counting). If one gets a shared-code exception, every future destination will argue "just this one thing." The shared code becomes a graveyard of special cases.
+- KETE has 31 destinations (and counting). If one gets a shared-code exception, every future destination will argue "just this one thing." The shared code becomes a graveyard of special cases.
 - Every shared-code change is a regression risk across ALL destinations. A tweak for one could break any of the others.
 - The principle is already proven — destinations with complex auth, custom signing, and credential lifecycle all work today without touching shared code. No destination is different.
 - This is the same constraint every serious plugin system enforces: VS Code extensions can't modify VS Code core, browser extensions can't modify the engine, Keycloak providers can't modify Keycloak internals. KETE destinations can't modify the KETE pipeline.
@@ -176,7 +176,7 @@ kete.routes.myroute.destination.pool.max-total=20   # Default: 20
 
 #### Pooled Objects by Destination
 
-All 29 destinations use Apache Commons Pool2. The pool holds `Destination` instances; each pooled instance owns its own client/connection object:
+All 31 destinations use Apache Commons Pool2. The pool holds `Destination` instances; each pooled instance owns its own client/connection object:
 
 | Destination(s) | Pooled Object | Notes |
 |----------------|---------------|-------|
@@ -188,6 +188,7 @@ All 29 destinations use Apache Commons Pool2. The pool holds `Destination` insta
 | HTTP | `HttpClient` | HTTP client instances |
 | WebSocket, Socket.io, SignalR | Client session | Persistent connection instances |
 | Redis Pub/Sub, Redis Stream | `StatefulRedisConnection` or, in cluster mode, `StatefulRedisClusterConnection` (Lettuce) | Redis client instances |
+| PostgreSQL LISTEN/NOTIFY, PostgreSQL PGMQ | `Connection` (JDBC) | One database connection per pooled instance |
 | NATS, NATS JetStream | `Connection` | NATS connections |
 | Pulsar | `PulsarClient` + `Producer` | One client and producer per pooled instance |
 | STOMP | `StompConnection` (ActiveMQ) | STOMP connection over TCP or TLS |

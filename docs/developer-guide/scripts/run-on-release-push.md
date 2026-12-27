@@ -137,7 +137,7 @@ The website is deployed by the `Deploy Docs` job of `release.yml`, after the rel
   Docker Images Published:
     ghcr.io/fortunen/kete/quick-start-keycloak:2026.01.31.18.45
     ghcr.io/fortunen/kete/quick-start-activemq-artemis:2026.01.31.18.45
-    ...and 48 more images (50 in total)
+    ...and 51 more images (53 in total)
 
   GitHub Release:
     https://github.com/FortuneN/kete/releases/tag/2026.01.31.18.45

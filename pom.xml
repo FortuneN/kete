@@ -401,6 +401,11 @@
 			<version>6.8.2.RELEASE</version>
 		</dependency>
 		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>42.7.15</version>
+		</dependency>
+		<dependency>
 			<groupId>io.nats</groupId>
 			<artifactId>jnats</artifactId>
 			<version>2.27.0</version>
@@ -931,6 +936,13 @@
 										<exclude>META-INF/jandex.idx</exclude>
 									</excludes>
 								</filter>
+								<!-- without this file no code in Keycloak finds KETE's copy of the driver through java.sql.DriverManager -->
+								<filter>
+									<artifact>org.postgresql:postgresql</artifact>
+									<excludes>
+										<exclude>META-INF/services/java.sql.Driver</exclude>
+									</excludes>
+								</filter>
 							</filters>
 							<!--
 							=============================================================================
@@ -1189,6 +1201,11 @@
 								<relocation>
 									<pattern>redis.clients</pattern>
 									<shadedPattern>kete.redis.clients</shadedPattern>
+								</relocation>
+								<!-- PostgreSQL JDBC driver -->
+								<relocation>
+									<pattern>org.postgresql</pattern>
+									<shadedPattern>kete.org.postgresql</shadedPattern>
 								</relocation>
 								<!-- NATS client -->
 								<relocation>

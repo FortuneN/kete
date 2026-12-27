@@ -293,7 +293,7 @@ Systems that cannot be reached by any existing KETE destination because they use
 ### Protocol Categories Not Covered
 
 - **Server-Sent Events (SSE)** — one-way HTTP streaming
-- **Database-as-queue** — PostgreSQL LISTEN/NOTIFY, Oracle AQ
+- **Database-as-queue** — Oracle AQ, SQL Server Service Broker
 
 ---
 

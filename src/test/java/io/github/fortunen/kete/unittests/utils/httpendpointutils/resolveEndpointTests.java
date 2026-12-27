@@ -4,16 +4,50 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.utils.HttpEndpointUtils;
 
 public class resolveEndpointTests {
+
+	private final List<LogRecord> logRecords = new CopyOnWriteArrayList<>();
+	private final Logger logger = Logger.getLogger(HttpEndpointUtils.class.getName());
+	private final Handler logHandler = new Handler() {
+
+		@Override
+		public void publish(LogRecord logRecord) {
+			logRecords.add(logRecord);
+		}
+
+		@Override
+		public void flush() {}
+
+		@Override
+		public void close() {}
+	};
+
+	@BeforeEach
+	public void setUp() {
+		logger.addHandler(logHandler);
+	}
+
+	@AfterEach
+	public void tearDown() {
+		logger.removeHandler(logHandler);
+	}
 
 	private static MapConfiguration configuration(Map<String, Object> values) {
 		return new MapConfiguration(new HashMap<>(values));
@@ -131,5 +165,77 @@ public class resolveEndpointTests {
 
 		assertThat(withoutPort.port()).isEqualTo(80);
 		assertThat(withPortZero.port()).isEqualTo(80);
+	}
+
+	@Test
+	public void shouldNotWarnWhenOnlyTheUrlIsGiven() {
+
+		// act
+
+		HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events")), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(logRecords).isEmpty();
+	}
+
+	@Test
+	public void shouldWarnThatTheUrlOverridesTheHost() {
+
+		// act
+
+		HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events", "host", "other.example")), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(logRecords).singleElement().satisfies(logRecord -> {
+			assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING);
+			assertThat(logRecord.getMessage()).endsWith("The 'url' property takes precedence and overrides: host ");
+		});
+	}
+
+	@Test
+	public void shouldWarnThatTheUrlOverridesThePort() {
+
+		// act
+
+		HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events", "port", 8080)), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(logRecords).singleElement().satisfies(logRecord -> {
+			assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING);
+			assertThat(logRecord.getMessage()).endsWith("The 'url' property takes precedence and overrides: port ");
+		});
+	}
+
+	@Test
+	public void shouldWarnThatTheUrlOverridesThePath() {
+
+		// act
+
+		HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events", "path-and-query", "/other")), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(logRecords).singleElement().satisfies(logRecord -> {
+			assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING);
+			assertThat(logRecord.getMessage()).endsWith("The 'url' property takes precedence and overrides: path-and-query ");
+		});
+	}
+
+	@Test
+	public void shouldWarnThatTheUrlOverridesTheTlsSetting() {
+
+		// act
+
+		HttpEndpointUtils.resolveEndpoint(configuration(Map.of("url", "http://api.example/events", "tls.enabled", false)), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(logRecords).singleElement().satisfies(logRecord -> {
+			assertThat(logRecord.getLevel()).isEqualTo(Level.WARNING);
+			assertThat(logRecord.getMessage()).endsWith("The 'url' property takes precedence and overrides: tls.enabled");
+		});
 	}
 }
