@@ -8,6 +8,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Collection;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Queue;
@@ -231,15 +232,20 @@ public final class SqlserverUtils {
 
 			var connection = DRIVER.connect(URL, properties);
 
-			// a host with several addresses is tried at all of them at once; the driver has closed the sockets it does not use
-
-			var socket = pendingConnection.sockets().stream().filter(candidate -> candidate.isConnected() && !candidate.isClosed()).findFirst().orElseThrow();
-
-			return new OpenConnection(connection, socket);
+			return new OpenConnection(connection, findConnectedSocket(pendingConnection.sockets()));
 
 		} finally {
 			PENDING_CONNECTIONS.remove(pendingConnectionId);
 		}
+	}
+
+	// a host with several addresses is tried at all of them at once; the driver has closed the sockets it does not use
+
+	public static Socket findConnectedSocket(Collection<Socket> sockets) {
+
+		ValidationUtils.requireNonNull(sockets, "sockets is required");
+
+		return sockets.stream().filter(socket -> socket.isConnected() && !socket.isClosed()).findFirst().orElseThrow();
 	}
 
 	// the server sends nothing between two statements, so anything else than silence means that the connection is over
@@ -248,6 +254,7 @@ public final class SqlserverUtils {
 
 		ValidationUtils.requireNonNull(connection, "connection is required");
 
+		var isSilent = false;
 		var socket = connection.socket();
 
 		try {
@@ -258,16 +265,17 @@ public final class SqlserverUtils {
 
 			try {
 				socket.getInputStream().read();
-				return false;
 			} catch (SocketTimeoutException exception) {
-				return true;
-			} finally {
-				socket.setSoTimeout(timeout);
+				isSilent = true;
 			}
+
+			socket.setSoTimeout(timeout);
 
 		} catch (IOException exception) {
 			return false;
 		}
+
+		return isSilent;
 	}
 
 	@SneakyThrows

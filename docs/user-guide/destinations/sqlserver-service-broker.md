@@ -19,7 +19,7 @@ Stream Keycloak events to SQL Server queues, kept by Service Broker.
 | **Google Cloud SQL for SQL Server** | GCP-managed SQL Server. Google [does not support](https://docs.cloud.google.com/sql/docs/sqlserver/features) the endpoints that connect Service Broker to other servers, so the consumer has to use the same instance |
 
 !!! warning "Not Azure SQL Database"
-    **Azure SQL Database** [does not support Service Broker](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison). In Azure, use Azure SQL Managed Instance or SQL Server on a virtual machine, or send the events to [Azure Service Bus](amqp-1.md) instead.
+    **Azure SQL Database** [does not support Service Broker](https://learn.microsoft.com/en-us/azure/azure-sql/database/features-comparison). In Azure, use Azure SQL Managed Instance or SQL Server on a virtual machine, or send the events to [Azure Service Bus](azure-servicebus.md) instead.
 
 !!! note "Editions"
     Microsoft lists Service Broker for the Enterprise and Standard editions, and as ["client only"](https://learn.microsoft.com/en-us/sql/linux/sql-server-linux-editions-and-components-2022) for Web and Express. The Developer edition has every feature, but it is licensed for development and testing only.
@@ -157,7 +157,9 @@ COMMIT;
 | The queue of the service is off | SQL Server keeps the event and delivers it when the queue is on again. SQL Server itself turns a queue off when consumers have rolled back the same message five times |
 | The service is on another server that does not answer within a quarter of a second | SQL Server keeps the event and delivers it later. When the other server refuses it then, the event is lost and KETE does not notice |
 
-Nothing of a failed event stays in the database, so a [retry](../retry.md) does not deliver it twice. The texts are in the language of the login.
+Nothing of these failed events stays in the database, so a [retry](../retry.md) does not deliver them twice. The texts are in the language of the login.
+
+It is different when `command-timeout-seconds` ends or the connection breaks: KETE then cannot know whether SQL Server already has the event. It sends the event again, so a consumer can receive it twice.
 
 
 
@@ -208,7 +210,7 @@ Every service and message type that a template can produce must exist.
 
 ### Custom Headers
 
-Service Broker messages have no headers, so `headers.*` properties and the standard `eventkind`, `eventtype` and `contenttype` headers are not sent. The body of the default `json` serializer contains the kind and the type of the event.
+Service Broker messages have no headers, so `headers.*` properties and the standard `eventkind`, `eventtype` and `contenttype` headers are not sent. To tell user and admin events apart without reading the body, give them different message types, see [Example 3](#example-3-message-types-for-user-and-admin-events).
 
 ### Message Body
 
