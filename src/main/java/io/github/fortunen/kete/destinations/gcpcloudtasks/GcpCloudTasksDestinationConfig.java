@@ -7,7 +7,9 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.tasks.v2.HttpMethod;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GcpCloudTasksUtils;
 import io.github.fortunen.kete.utils.GcpUtils;
+import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.okhttp.OkHttpChannelBuilder;
@@ -111,16 +113,7 @@ public class GcpCloudTasksDestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
-		parentPathPrefix = "projects/" + project + "/locations/" + location + "/queues/";
-
-		// client builder
-
-		channelBuilder = OkHttpChannelBuilder.forTarget(endpoint);
-
-		if (usePlaintext) {
-			channelBuilder.usePlaintext();
-		} else if (tls.isEnabled()) {
-			channelBuilder.sslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-		}
+		parentPathPrefix = GcpCloudTasksUtils.getLocationPath(project, location) + "/queues/";
+		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forTarget(endpoint), usePlaintext, tls);
 	}
 }

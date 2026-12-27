@@ -35,6 +35,18 @@ public final class ConfigurationUtils {
 		return new MapConfiguration(trimmed);
 	}
 
+	// the reason follows the name of the setting, for example "cannot be set for aws-sqs destinations"
+
+	public static void requireNotSet(MapConfiguration configuration, String reason, String... keys) {
+
+		ValidationUtils.requireNonNull(configuration, "configuration is required");
+		ValidationUtils.requireNonNull(keys, "keys is required");
+
+		for (var key : keys) {
+			ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString(key, "").trim()), "'" + key + "' " + reason);
+		}
+	}
+
 	public static String[] getKeys(MapConfiguration configuration) {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");

@@ -8,6 +8,7 @@ import com.azure.messaging.eventgrid.EventGridPublisherClientBuilder;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.AzureUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -61,11 +62,7 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		// authentication-type (optional)
 
-		var hasAccessKey = ValidationUtils.isNotBlank(accessKey);
-
-		if (hasAuthenticationType) {
-			ValidationUtils.requireTrue(!hasAccessKey || authenticationType.equals("access-key"), "'" + ACCESS_KEY + "' cannot be set when '" + AUTHENTICATION_TYPE + "' is '" + authenticationType + "'");
-		}
+		AzureUtils.validateAuthentication(authenticationType, ACCESS_KEY, accessKey);
 
 		// subject (optional, templatable)
 
@@ -80,16 +77,9 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		dataVersion = ValidationUtils.requireNonBlank(configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim(), DATA_VERSION + " cannot be blank");
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("topic", "").trim()), "'topic' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("event-hub", "").trim()), "'event-hub' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("session-id", "").trim()), "'session-id' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-id", "").trim()), "'partition-id' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-key", "").trim()), "'partition-key' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("connection-string", "").trim()), "'connection-string' cannot be set for azure-eventgrid destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-eventgrid destinations", "queue", "topic", "stream", "event-hub", "session-id", "partition-id", "partition-key", "connection-string");
 
 		// timeout
 
@@ -111,17 +101,8 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 			.endpoint(endpoint)
 			.httpClient(httpClient);
 
-		if (hasAuthenticationType) {
-			AzureUtils.configureAuthentication(authenticationType, configuration, "access-key",
-				() -> {
-					ValidationUtils.requireNonBlank(accessKey, ACCESS_KEY + " is required when " + AUTHENTICATION_TYPE + " is 'access-key'");
-					eventGridClientBuilder.credential(new AzureKeyCredential(accessKey));
-				},
-				credential -> eventGridClientBuilder.credential(credential)
-			);
-		} else {
-			ValidationUtils.requireNonBlank(accessKey, "'" + ACCESS_KEY + "' or '" + AUTHENTICATION_TYPE + "' must be set");
-			eventGridClientBuilder.credential(new AzureKeyCredential(accessKey));
-		}
+		AzureUtils.authenticate(authenticationType, configuration, ACCESS_KEY, accessKey,
+			key -> eventGridClientBuilder.credential(new AzureKeyCredential(key)),
+			credential -> eventGridClientBuilder.credential(credential));
 	}
 }

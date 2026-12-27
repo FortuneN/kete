@@ -6,7 +6,9 @@ import com.azure.core.amqp.AmqpRetryOptions;
 import com.azure.messaging.eventhubs.EventHubClientBuilder;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.AzureEventHubsUtils;
 import io.github.fortunen.kete.utils.AzureUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -25,7 +27,7 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 	public static final String PARTITION_ID = "partition-id";
 	public static final String PARTITION_KEY = "partition-key";
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
-	public static final String CONNECTION_STRING = "connection-string";
+	public static final String CONNECTION_STRING = AzureUtils.CONNECTION_STRING;
 	public static final String CUSTOM_ENDPOINT_ADDRESS = "custom-endpoint-address";
 	public static final String FULLY_QUALIFIED_NAMESPACE = "fully-qualified-namespace";
 
@@ -55,12 +57,7 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 
 		// authentication-type (optional)
 
-		var hasConnectionString = ValidationUtils.isNotBlank(connectionString);
-
-		if (hasAuthenticationType) {
-			ValidationUtils.requireTrue(!hasConnectionString || authenticationType.equals("connection-string"),
-				"'" + CONNECTION_STRING + "' cannot be set when '" + AUTHENTICATION_TYPE + "' is '" + authenticationType + "'");
-		}
+		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
 		// fully-qualified-namespace (required for managed-identity / default-azure-credential)
 
@@ -94,14 +91,9 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 			ValidationUtils.requireValidUrl(customEndpointAddress, CUSTOM_ENDPOINT_ADDRESS + " must be a valid absolute URL");
 		}
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for azure-eventhubs destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("topic", "").trim()), "'topic' cannot be set for azure-eventhubs destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for azure-eventhubs destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("subject", "").trim()), "'subject' cannot be set for azure-eventhubs destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("endpoint", "").trim()), "'endpoint' cannot be set for azure-eventhubs destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("access-key", "").trim()), "'access-key' cannot be set for azure-eventhubs destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-eventhubs destinations", "queue", "topic", "stream", "subject", "endpoint", "access-key");
 
 		// timeout
 
@@ -121,30 +113,13 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 			eventHubClientBuilder.retryOptions(new AmqpRetryOptions().setTryTimeout(timeout));
 		}
 
-		if (hasAuthenticationType) {
-			AzureUtils.configureAuthentication(authenticationType, configuration, "connection-string",
-				() -> {
-					ValidationUtils.requireNonBlank(connectionString, CONNECTION_STRING + " is required when " + AUTHENTICATION_TYPE + " is 'connection-string'");
-					if (hasEventHub) {
-						eventHubClientBuilder.connectionString(connectionString, eventHub);
-					} else {
-						eventHubClientBuilder.connectionString(connectionString);
-					}
-				},
-				credential -> {
-					ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
-					ValidationUtils.requireTrue(hasEventHub, "'" + EVENT_HUB + "' is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
-					eventHubClientBuilder.credential(fullyQualifiedNamespace, eventHub, credential);
-				}
-			);
-		} else {
-			ValidationUtils.requireNonBlank(connectionString, "'" + CONNECTION_STRING + "' or '" + AUTHENTICATION_TYPE + "' must be set");
-			if (hasEventHub) {
-				eventHubClientBuilder.connectionString(connectionString, eventHub);
-			} else {
-				eventHubClientBuilder.connectionString(connectionString);
-			}
-		}
+		AzureUtils.authenticate(authenticationType, configuration, CONNECTION_STRING, connectionString,
+			value -> AzureEventHubsUtils.useConnectionString(eventHubClientBuilder, value, eventHub),
+			credential -> {
+				ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
+				ValidationUtils.requireTrue(hasEventHub, "'" + EVENT_HUB + "' is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
+				eventHubClientBuilder.credential(fullyQualifiedNamespace, eventHub, credential);
+			});
 
 		if (hasCustomEndpointAddress) {
 			eventHubClientBuilder.customEndpointAddress(customEndpointAddress);

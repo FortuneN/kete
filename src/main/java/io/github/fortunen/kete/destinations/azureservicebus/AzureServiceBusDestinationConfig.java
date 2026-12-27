@@ -1,14 +1,14 @@
 package io.github.fortunen.kete.destinations.azureservicebus;
 
-import java.net.URI;
 import java.time.Duration;
-import java.util.Arrays;
 
 import com.azure.core.amqp.AmqpRetryOptions;
 import com.azure.messaging.servicebus.ServiceBusClientBuilder;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.AzureServiceBusUtils;
 import io.github.fortunen.kete.utils.AzureUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -28,7 +28,7 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 	public static final String SESSION_ID = "session-id";
 	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
-	public static final String CONNECTION_STRING = "connection-string";
+	public static final String CONNECTION_STRING = AzureUtils.CONNECTION_STRING;
 	public static final String CUSTOM_ENDPOINT_ADDRESS = "custom-endpoint-address";
 	public static final String FULLY_QUALIFIED_NAMESPACE = "fully-qualified-namespace";
 
@@ -65,12 +65,7 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 
 		// authentication-type (optional)
 
-		var hasConnectionString = ValidationUtils.isNotBlank(connectionString);
-
-		if (hasAuthenticationType) {
-			ValidationUtils.requireTrue(!hasConnectionString || authenticationType.equals("connection-string"),
-				"'" + CONNECTION_STRING + "' cannot be set when '" + AUTHENTICATION_TYPE + "' is '" + authenticationType + "'");
-		}
+		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
 		// fully-qualified-namespace (required for managed-identity / default-azure-credential)
 
@@ -110,14 +105,9 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 			ValidationUtils.requireValidUrl(customEndpointAddress, CUSTOM_ENDPOINT_ADDRESS + " must be a valid absolute URL");
 		}
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for azure-servicebus destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("event-hub", "").trim()), "'event-hub' cannot be set for azure-servicebus destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-key", "").trim()), "'partition-key' cannot be set for azure-servicebus destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-id", "").trim()), "'partition-id' cannot be set for azure-servicebus destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("endpoint", "").trim()), "'endpoint' cannot be set for azure-servicebus destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("access-key", "").trim()), "'access-key' cannot be set for azure-servicebus destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-servicebus destinations", "stream", "event-hub", "partition-key", "partition-id", "endpoint", "access-key");
 
 		// timeout
 
@@ -140,21 +130,12 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 			serviceBusClientBuilder.retryOptions(new AmqpRetryOptions().setTryTimeout(timeout));
 		}
 
-		if (hasAuthenticationType) {
-			AzureUtils.configureAuthentication(authenticationType, configuration, "connection-string",
-				() -> {
-					ValidationUtils.requireNonBlank(connectionString, CONNECTION_STRING + " is required when " + AUTHENTICATION_TYPE + " is 'connection-string'");
-					serviceBusClientBuilder.connectionString(connectionString);
-				},
-				credential -> {
-					ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
-					serviceBusClientBuilder.credential(fullyQualifiedNamespace, credential);
-				}
-			);
-		} else {
-			ValidationUtils.requireNonBlank(connectionString, "'" + CONNECTION_STRING + "' or '" + AUTHENTICATION_TYPE + "' must be set");
-			serviceBusClientBuilder.connectionString(connectionString);
-		}
+		AzureUtils.authenticate(authenticationType, configuration, CONNECTION_STRING, connectionString,
+			value -> serviceBusClientBuilder.connectionString(value),
+			credential -> {
+				ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
+				serviceBusClientBuilder.credential(fullyQualifiedNamespace, credential);
+			});
 
 		if (hasCustomEndpointAddress) {
 			serviceBusClientBuilder.customEndpointAddress(customEndpointAddress);
@@ -162,18 +143,9 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 
 		// service endpoint (for connection verification via TCP — Service Bus uses AMQP protocol)
 
-		if (hasCustomEndpointAddress) {
-			var uri = URI.create(customEndpointAddress);
-			serviceEndpointHost = uri.getHost();
-			serviceEndpointPort = uri.getPort() != -1 ? uri.getPort() : 5672;
-		} else if (hasConnectionString) {
-			var endpoint = Arrays.stream(connectionString.split(";")).filter(p -> p.startsWith("Endpoint=")).map(p -> p.substring("Endpoint=".length())).findFirst().orElseThrow(() -> new IllegalStateException("connection-string must contain an Endpoint"));
-			var uri = URI.create(endpoint);
-			serviceEndpointHost = uri.getHost();
-			serviceEndpointPort = uri.getPort() != -1 ? uri.getPort() : 5671;
-		} else {
-			serviceEndpointHost = fullyQualifiedNamespace;
-			serviceEndpointPort = 5671;
-		}
+		var serviceEndpoint = AzureServiceBusUtils.getServiceEndpoint(customEndpointAddress, connectionString, fullyQualifiedNamespace);
+
+		serviceEndpointHost = serviceEndpoint.host();
+		serviceEndpointPort = serviceEndpoint.port();
 	}
 }

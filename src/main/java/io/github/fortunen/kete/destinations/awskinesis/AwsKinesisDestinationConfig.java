@@ -1,17 +1,15 @@
 package io.github.fortunen.kete.destinations.awskinesis;
 
-import java.net.URI;
 import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.AwsUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.kinesis.KinesisClient;
 import software.amazon.awssdk.services.kinesis.KinesisClientBuilder;
 
@@ -22,7 +20,7 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 	public static final String STREAM = "stream";
 	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
-	public static final String ENDPOINT_URL = "endpoint-url";
+	public static final String ENDPOINT_URL = AwsUtils.ENDPOINT_URL;
 	public static final String PARTITION_KEY = "partition-key";
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
 
@@ -43,17 +41,9 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 		// endpoint-url (optional)
 
-		endpointUrl = configuration.getString(ENDPOINT_URL, "").trim();
-
-		var hasEndpointUrl = ValidationUtils.isNotBlank(endpointUrl);
-
-		if (hasEndpointUrl) {
-			ValidationUtils.requireValidUrl(endpointUrl, ENDPOINT_URL + " must be a valid absolute URL");
-		}
+		endpointUrl = AwsUtils.getEndpointUrl(configuration);
 
 		// authentication-type (optional)
-
-		// cross-contamination validation
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
@@ -61,7 +51,7 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 		// region
 
-		region = ValidationUtils.requireNonBlank(AwsUtils.resolveRegion(configuration), "region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
+		region = AwsUtils.requireRegion(configuration);
 
 		// stream (required)
 
@@ -71,13 +61,9 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 		partitionKey = ValidationUtils.requireNonBlank(configuration.getString(PARTITION_KEY, "").trim(), "'" + PARTITION_KEY + "' is required for aws-kinesis destinations");
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for aws-kinesis destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("topic", "").trim()), "'topic' cannot be set for aws-kinesis destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("subject", "").trim()), "'subject' cannot be set for aws-kinesis destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("message-group-id", "").trim()), "'message-group-id' cannot be set for aws-kinesis destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("message-deduplication-id", "").trim()), "'message-deduplication-id' cannot be set for aws-kinesis destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-kinesis destinations", "queue", "topic", "subject", "message-group-id", "message-deduplication-id");
 
 		// timeout
 
@@ -88,30 +74,6 @@ public class AwsKinesisDestinationConfig extends DestinationConfig {
 
 		isStreamTemplated = TemplateUtils.containsTemplate(stream);
 		isPartitionKeyTemplated = TemplateUtils.containsTemplate(partitionKey);
-
-		// Kinesis client builder (destination calls .build())
-
-		var credentialsProvider = AwsUtils.createCredentialsProvider(authenticationType, configuration);
-
-		var httpClientBuilder = UrlConnectionHttpClient.builder()
-			.socketTimeout(timeout)
-			.connectionTimeout(timeout);
-
-		if (tls.isEnabled()) {
-			httpClientBuilder.tlsTrustManagersProvider(() -> tls.getTrustManagerFactory().getTrustManagers());
-			if (ValidationUtils.isNotNull(tls.getKeyManagerFactory())) {
-				httpClientBuilder.tlsKeyManagersProvider(() -> tls.getKeyManagerFactory().getKeyManagers());
-			}
-		}
-
-		kinesisClientBuilder = KinesisClient.builder()
-			.region(Region.of(region))
-			.credentialsProvider(credentialsProvider)
-			.httpClient(httpClientBuilder.build())
-			.overrideConfiguration(c -> c.apiCallTimeout(timeout).apiCallAttemptTimeout(timeout));
-
-		if (hasEndpointUrl) {
-			kinesisClientBuilder.endpointOverride(URI.create(endpointUrl));
-		}
+		kinesisClientBuilder = AwsUtils.configureClientBuilder(KinesisClient.builder(), region, AwsUtils.createCredentialsProvider(authenticationType, configuration), endpointUrl, timeout, tls);
 	}
 }

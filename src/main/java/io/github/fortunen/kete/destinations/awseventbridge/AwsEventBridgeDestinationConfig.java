@@ -1,17 +1,15 @@
 package io.github.fortunen.kete.destinations.awseventbridge;
 
-import java.net.URI;
 import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.AwsUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.eventbridge.EventBridgeClient;
 import software.amazon.awssdk.services.eventbridge.EventBridgeClientBuilder;
 
@@ -24,7 +22,7 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 	public static final String EVENT_BUS = "event-bus";
 	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
 	public static final String DETAIL_TYPE = "detail-type";
-	public static final String ENDPOINT_URL = "endpoint-url";
+	public static final String ENDPOINT_URL = AwsUtils.ENDPOINT_URL;
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
 
 	private String source;
@@ -46,17 +44,9 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 
 		// endpoint-url (optional)
 
-		endpointUrl = configuration.getString(ENDPOINT_URL, "").trim();
-
-		var hasEndpointUrl = ValidationUtils.isNotBlank(endpointUrl);
-
-		if (hasEndpointUrl) {
-			ValidationUtils.requireValidUrl(endpointUrl, ENDPOINT_URL + " must be a valid absolute URL");
-		}
+		endpointUrl = AwsUtils.getEndpointUrl(configuration);
 
 		// authentication-type (optional)
-
-		// cross-contamination validation
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
@@ -64,7 +54,7 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 
 		// region
 
-		region = ValidationUtils.requireNonBlank(AwsUtils.resolveRegion(configuration), "region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
+		region = AwsUtils.requireRegion(configuration);
 
 		// event-bus (required)
 
@@ -78,14 +68,9 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 
 		detailType = ValidationUtils.requireNonBlank(configuration.getString(DETAIL_TYPE, "").trim(), "'" + DETAIL_TYPE + "' is required for aws-eventbridge destinations");
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for aws-eventbridge destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("topic", "").trim()), "'topic' cannot be set for aws-eventbridge destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for aws-eventbridge destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("subject", "").trim()), "'subject' cannot be set for aws-eventbridge destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-key", "").trim()), "'partition-key' cannot be set for aws-eventbridge destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("connection-string", "").trim()), "'connection-string' cannot be set for aws-eventbridge destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-eventbridge destinations", "queue", "topic", "stream", "subject", "partition-key", "connection-string");
 
 		// timeout
 
@@ -97,27 +82,6 @@ public class AwsEventBridgeDestinationConfig extends DestinationConfig {
 		isSourceTemplated = TemplateUtils.containsTemplate(source);
 		isEventBusTemplated = TemplateUtils.containsTemplate(eventBus);
 		isDetailTypeTemplated = TemplateUtils.containsTemplate(detailType);
-
-		// EventBridge client builder (destination calls .build())
-
-		var credentialsProvider = AwsUtils.createCredentialsProvider(authenticationType, configuration);
-		var httpClientBuilder = UrlConnectionHttpClient.builder().socketTimeout(timeout).connectionTimeout(timeout);
-
-		if (tls.isEnabled()) {
-			httpClientBuilder.tlsTrustManagersProvider(() -> tls.getTrustManagerFactory().getTrustManagers());
-			if (ValidationUtils.isNotNull(tls.getKeyManagerFactory())) {
-				httpClientBuilder.tlsKeyManagersProvider(() -> tls.getKeyManagerFactory().getKeyManagers());
-			}
-		}
-
-		eventBridgeClientBuilder = EventBridgeClient.builder()
-			.region(Region.of(region))
-			.credentialsProvider(credentialsProvider)
-			.httpClient(httpClientBuilder.build())
-			.overrideConfiguration(c -> c.apiCallTimeout(timeout).apiCallAttemptTimeout(timeout));
-
-		if (hasEndpointUrl) {
-			eventBridgeClientBuilder.endpointOverride(URI.create(endpointUrl));
-		}
+		eventBridgeClientBuilder = AwsUtils.configureClientBuilder(EventBridgeClient.builder(), region, AwsUtils.createCredentialsProvider(authenticationType, configuration), endpointUrl, timeout, tls);
 	}
 }

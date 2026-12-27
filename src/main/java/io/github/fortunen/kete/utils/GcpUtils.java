@@ -4,12 +4,17 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
 
 import com.google.auth.oauth2.GoogleCredentials;
 import com.google.auth.oauth2.ServiceAccountCredentials;
 
 import org.apache.commons.configuration2.MapConfiguration;
 
+import io.github.fortunen.kete.Constants;
+import io.github.fortunen.kete.EventMessage;
 import lombok.SneakyThrows;
 
 public final class GcpUtils {
@@ -53,5 +58,23 @@ public final class GcpUtils {
 			}
 			default -> throw new IllegalStateException("unsupported authentication-type: '" + authenticationType + "' — valid options: application-default, service-account-file-path, service-account-file-text, service-account-file-base64");
 		};
+	}
+
+	public static Map<String, String> createHeaders(EventMessage message, Set<Map.Entry<String, String>> customHeaders) {
+
+		ValidationUtils.requireNonNull(message, "message is required");
+		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
+
+		var headers = new HashMap<String, String>();
+
+		for (var entry : customHeaders) {
+			headers.put(entry.getKey(), entry.getValue());
+		}
+
+		headers.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
+		headers.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
+		headers.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
+
+		return headers;
 	}
 }

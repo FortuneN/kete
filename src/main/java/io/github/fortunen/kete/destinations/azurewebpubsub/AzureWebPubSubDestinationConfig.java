@@ -1,12 +1,12 @@
 package io.github.fortunen.kete.destinations.azurewebpubsub;
 
 import java.time.Duration;
-import java.util.Arrays;
 
 import com.azure.core.http.HttpClient;
 import com.azure.messaging.webpubsub.WebPubSubServiceClientBuilder;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.AzureWebPubSubUtils;
 import io.github.fortunen.kete.utils.AzureUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -24,10 +24,10 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 
 	public static final String HUB = "hub";
 	public static final String GROUP = "group";
-	public static final String ENDPOINT = "endpoint";
+	public static final String ENDPOINT = AzureUtils.ENDPOINT;
 	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
-	public static final String CONNECTION_STRING = "connection-string";
+	public static final String CONNECTION_STRING = AzureUtils.CONNECTION_STRING;
 
 	private String hub;
 	private String group;
@@ -53,12 +53,7 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 
 		// authentication-type (optional)
 
-		var hasConnectionString = ValidationUtils.isNotBlank(connectionString);
-
-		if (hasAuthenticationType) {
-			ValidationUtils.requireTrue(!hasConnectionString || authenticationType.equals("connection-string"),
-				"'" + CONNECTION_STRING + "' cannot be set when '" + AUTHENTICATION_TYPE + "' is '" + authenticationType + "'");
-		}
+		AzureUtils.validateAuthentication(authenticationType, CONNECTION_STRING, connectionString);
 
 		// endpoint (required for managed-identity / default-azure-credential)
 
@@ -96,29 +91,12 @@ public class AzureWebPubSubDestinationConfig extends DestinationConfig {
 			.hub(hub)
 			.httpClient(httpClient);
 
-		if (hasAuthenticationType) {
-			AzureUtils.configureAuthentication(authenticationType, configuration, "connection-string",
-				() -> {
-					ValidationUtils.requireNonBlank(connectionString, CONNECTION_STRING + " is required when " + AUTHENTICATION_TYPE + " is 'connection-string'");
-					webPubSubClientBuilder.connectionString(connectionString);
-				},
-				credential -> {
-					ValidationUtils.requireNonBlank(endpoint, ENDPOINT + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
-					ValidationUtils.requireValidUrl(endpoint, ENDPOINT + " must be a valid absolute URL");
-					webPubSubClientBuilder.endpoint(endpoint).credential(credential);
-				}
-			);
-		} else {
-			ValidationUtils.requireNonBlank(connectionString, "'" + CONNECTION_STRING + "' or '" + AUTHENTICATION_TYPE + "' must be set");
-			webPubSubClientBuilder.connectionString(connectionString);
-		}
+		AzureUtils.authenticate(authenticationType, configuration, CONNECTION_STRING, connectionString,
+			value -> webPubSubClientBuilder.connectionString(value),
+			credential -> webPubSubClientBuilder.endpoint(AzureUtils.requireEndpoint(endpoint, authenticationType)).credential(credential));
 
 		// service endpoint (for connection verification)
 
-		if (hasConnectionString) {
-			serviceEndpoint = Arrays.stream(connectionString.split(";")).filter(part -> part.startsWith("Endpoint=")).map(part -> part.substring("Endpoint=".length())).findFirst().orElseThrow(() -> new IllegalStateException("connection-string does not contain an Endpoint"));
-		} else {
-			serviceEndpoint = endpoint;
-		}
+		serviceEndpoint = ValidationUtils.isNotBlank(connectionString) ? AzureWebPubSubUtils.getServiceEndpoint(connectionString) : endpoint;
 	}
 }

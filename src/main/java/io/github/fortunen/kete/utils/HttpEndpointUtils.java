@@ -207,6 +207,21 @@ public final class HttpEndpointUtils {
 		httpClient.send(createRequestBuilder(uri, timeout).GET().build(), HttpResponse.BodyHandlers.discarding());
 	}
 
+	// for the destinations whose own client cannot ask for a plain page
+
+	public static void verifyConnection(String uri, Duration timeout, TlsMaterial tls) {
+
+		ValidationUtils.requireNonNull(tls, "tls is required");
+
+		var clientBuilder = HttpClient.newBuilder();
+
+		if (tls.isEnabled()) {
+			clientBuilder.sslContext(tls.getKeyStoreAndTrustStoreSSLContext());
+		}
+
+		verifyConnection(clientBuilder.build(), uri, timeout);
+	}
+
 	public static HttpRequest.Builder createRequestBuilder(String uri, Duration timeout) {
 
 		ValidationUtils.requireNonNull(uri, "uri is required");

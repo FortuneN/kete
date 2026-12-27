@@ -49,11 +49,10 @@ public final class GrpcUtils {
 		}
 	};
 
-	public static OkHttpChannelBuilder createChannelBuilder(String host, int port, boolean usePlaintext, TlsMaterial tls) {
+	public static OkHttpChannelBuilder configureChannelBuilder(OkHttpChannelBuilder channelBuilder, boolean usePlaintext, TlsMaterial tls) {
 
+		ValidationUtils.requireNonNull(channelBuilder, "channelBuilder is required");
 		ValidationUtils.requireNonNull(tls, "tls is required");
-
-		var channelBuilder = OkHttpChannelBuilder.forAddress(host, port);
 
 		if (usePlaintext) {
 			channelBuilder.usePlaintext();

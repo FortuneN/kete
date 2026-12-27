@@ -1,13 +1,12 @@
 package io.github.fortunen.kete.destinations.awssns;
 
-import java.net.URI;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.AwsSnsUtils;
 import io.github.fortunen.kete.utils.AwsUtils;
 import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
@@ -15,8 +14,6 @@ import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
-import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
-import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.SnsClientBuilder;
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue;
@@ -28,13 +25,13 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 	public static final String TOPIC = "topic";
 	public static final String SUBJECT = "subject";
-	public static final String ACCOUNT_ID = "account-id";
+	public static final String ACCOUNT_ID = AwsUtils.ACCOUNT_ID;
 	public static final String ATTRIBUTES = "attributes";
 	public static final int DEFAULT_TIMEOUT_SECONDS = 10;
-	public static final String ENDPOINT_URL = "endpoint-url";
+	public static final String ENDPOINT_URL = AwsUtils.ENDPOINT_URL;
 	public static final String TIMEOUT_SECONDS = "timeout-seconds";
-	public static final String MESSAGE_GROUP_ID = "message-group-id";
-	public static final String DEFAULT_EMULATOR_ACCOUNT_ID = "000000000000";
+	public static final String MESSAGE_GROUP_ID = AwsUtils.MESSAGE_GROUP_ID;
+	public static final String DEFAULT_EMULATOR_ACCOUNT_ID = AwsUtils.DEFAULT_EMULATOR_ACCOUNT_ID;
 	public static final String MESSAGE_DEDUPLICATION_ID = "message-deduplication-id";
 
 	private String topic;
@@ -63,17 +60,9 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 		// endpoint-url (optional)
 
-		endpointUrl = configuration.getString(ENDPOINT_URL, "").trim();
-
-		var hasEndpointUrl = ValidationUtils.isNotBlank(endpointUrl);
-
-		if (hasEndpointUrl) {
-			ValidationUtils.requireValidUrl(endpointUrl, ENDPOINT_URL + " must be a valid absolute URL");
-		}
+		endpointUrl = AwsUtils.getEndpointUrl(configuration);
 
 		// authentication-type (optional)
-
-		// cross-contamination validation
 
 		if (hasAuthenticationType) {
 			AwsUtils.validateAuthenticationTypeCrossContamination(authenticationType, configuration);
@@ -81,7 +70,7 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 		// region
 
-		region = ValidationUtils.requireNonBlank(AwsUtils.resolveRegion(configuration), "region is required — set the 'region' config property or the AWS_REGION / AWS_DEFAULT_REGION environment variable");
+		region = AwsUtils.requireRegion(configuration);
 
 		// topic (required)
 
@@ -91,33 +80,20 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 
 		subject = configuration.getString(SUBJECT, "").trim();
 
-		// cross-destination property rejection
+		// settings of other destinations
 
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for aws-sns destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for aws-sns destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-key", "").trim()), "'partition-key' cannot be set for aws-sns destinations");
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for aws-sns destinations", "queue", "stream", "partition-key");
 
 		// account-id
 
-		accountId = configuration.getString(ACCOUNT_ID, "").trim();
-
-		if (ValidationUtils.isBlank(accountId)) {
-			if (hasEndpointUrl) {
-				accountId = DEFAULT_EMULATOR_ACCOUNT_ID;
-			} else {
-				ValidationUtils.requireNonBlank(accountId, ACCOUNT_ID + " is required when connecting to real AWS (" + ENDPOINT_URL + " not set)");
-			}
-		}
+		accountId = AwsUtils.getAccountId(configuration, endpointUrl);
 
 		// FIFO rules
 
 		messageGroupId = configuration.getString(MESSAGE_GROUP_ID, "").trim();
 		messageDeduplicationId = configuration.getString(MESSAGE_DEDUPLICATION_ID, "").trim();
 
-		var isFifo = topic.endsWith(".fifo");
-
-		ValidationUtils.requireTrue(!ValidationUtils.isNotBlank(messageGroupId) || isFifo, "'" + MESSAGE_GROUP_ID + "' is set but topic '" + topic + "' does not end in '.fifo' — FIFO properties require a FIFO topic");
-		ValidationUtils.requireTrue(!isFifo || ValidationUtils.isNotBlank(messageGroupId), "topic '" + topic + "' is a FIFO topic but '" + MESSAGE_GROUP_ID + "' is not set — FIFO topics require a message group ID");
+		AwsUtils.validateFifo("topic", topic, messageGroupId);
 
 		// timeout
 
@@ -139,47 +115,7 @@ public class AwsSnsDestinationConfig extends DestinationConfig {
 		hasSubject = ValidationUtils.isNotBlank(subject);
 		hasFifoGroupId = ValidationUtils.isNotBlank(messageGroupId);
 		hasFifoDeduplicationId = ValidationUtils.isNotBlank(messageDeduplicationId);
-
-		// static attributes (user attributes + custom headers — identical every send)
-
-		staticAttributes = new HashMap<>();
-
-		if (ValidationUtils.isNotNull(attributesConfig)) {
-			attributesConfig.getKeys().forEachRemaining(key -> {
-				var value = attributesConfig.getString(key, "").trim();
-				if (ValidationUtils.isNotBlank(value)) {
-					staticAttributes.put(key, MessageAttributeValue.builder().dataType("String").stringValue(value).build());
-				}
-			});
-		}
-
-		for (var entry : customHeadersEntrySet) {
-			staticAttributes.put(entry.getKey(), MessageAttributeValue.builder().dataType("String").stringValue(entry.getValue()).build());
-		}
-
-		// SNS client builder (destination calls .build())
-
-		var credentialsProvider = AwsUtils.createCredentialsProvider(authenticationType, configuration);
-
-		var httpClientBuilder = UrlConnectionHttpClient.builder()
-			.socketTimeout(timeout)
-			.connectionTimeout(timeout);
-
-		if (tls.isEnabled()) {
-			httpClientBuilder.tlsTrustManagersProvider(() -> tls.getTrustManagerFactory().getTrustManagers());
-			if (ValidationUtils.isNotNull(tls.getKeyManagerFactory())) {
-				httpClientBuilder.tlsKeyManagersProvider(() -> tls.getKeyManagerFactory().getKeyManagers());
-			}
-		}
-
-		snsClientBuilder = SnsClient.builder()
-			.region(Region.of(region))
-			.credentialsProvider(credentialsProvider)
-			.httpClient(httpClientBuilder.build())
-			.overrideConfiguration(c -> c.apiCallTimeout(timeout).apiCallAttemptTimeout(timeout));
-
-		if (hasEndpointUrl) {
-			snsClientBuilder.endpointOverride(URI.create(endpointUrl));
-		}
+		staticAttributes = AwsUtils.createStaticAttributes(attributesConfig, customHeadersEntrySet, AwsSnsUtils::createAttribute);
+		snsClientBuilder = AwsUtils.configureClientBuilder(SnsClient.builder(), region, AwsUtils.createCredentialsProvider(authenticationType, configuration), endpointUrl, timeout, tls);
 	}
 }

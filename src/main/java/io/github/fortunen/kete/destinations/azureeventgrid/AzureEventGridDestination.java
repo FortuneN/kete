@@ -1,10 +1,5 @@
 package io.github.fortunen.kete.destinations.azureeventgrid;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-
 import com.azure.core.util.BinaryData;
 import com.azure.messaging.eventgrid.EventGridEvent;
 import com.azure.messaging.eventgrid.EventGridPublisherClient;
@@ -12,6 +7,7 @@ import com.azure.messaging.eventgrid.EventGridPublisherClient;
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.HttpEndpointUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -49,15 +45,7 @@ public class AzureEventGridDestination extends Destination<AzureEventGridDestina
 
 		// verify connection
 
-		var testHttpClientBuilder = HttpClient.newBuilder();
-
-		if (config.getTls().isEnabled()) {
-			testHttpClientBuilder.sslContext(config.getTls().getKeyStoreAndTrustStoreSSLContext());
-		}
-
-		var testRequest = HttpRequest.newBuilder().uri(URI.create(config.getEndpoint())).timeout(config.getTimeout()).GET().build();
-
-		testHttpClientBuilder.build().send(testRequest, HttpResponse.BodyHandlers.discarding());
+		HttpEndpointUtils.verifyConnection(config.getEndpoint(), config.getTimeout(), config.getTls());
 	}
 
 	@Override
@@ -71,23 +59,11 @@ public class AzureEventGridDestination extends Destination<AzureEventGridDestina
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// resolve subject
-
 		var actualSubject = hasSubject ? (isSubjectTemplated ? TemplateUtils.substitute(subject, message) : subject) : message.eventType();
-
-		// resolve event type
-
 		var actualEventType = isEventTypeTemplated ? TemplateUtils.substitute(eventType, message) : eventType;
-
-		// build event grid event
-
 		var payload = encodePayload(message.eventBody());
 
-		var event = new EventGridEvent(actualSubject, actualEventType, BinaryData.fromBytes(payload), dataVersion);
-
-		// send
-
-		publisherClient.sendEvent(event);
+		publisherClient.sendEvent(new EventGridEvent(actualSubject, actualEventType, BinaryData.fromBytes(payload), dataVersion));
 	}
 
 	@Override

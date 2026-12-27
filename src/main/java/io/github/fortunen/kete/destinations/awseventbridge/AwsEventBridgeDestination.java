@@ -1,11 +1,11 @@
 package io.github.fortunen.kete.destinations.awseventbridge;
 
 import java.nio.charset.StandardCharsets;
-import java.io.IOException;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.AwsEventBridgeUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -69,25 +69,11 @@ public class AwsEventBridgeDestination extends Destination<AwsEventBridgeDestina
 		var entry = PutEventsRequestEntry.builder()
 			.eventBusName(actualEventBus)
 			.source(actualSource)
-			.detailType(actualDetailType);
+			.detailType(actualDetailType)
+			.detail(new String(encodePayload(message.eventBody()), StandardCharsets.UTF_8))
+			.build();
 
-		var payload = encodePayload(message.eventBody());
-
-		var builtEntry = entry.detail(new String(payload, StandardCharsets.UTF_8)).build();
-
-		var request = PutEventsRequest.builder().entries(builtEntry).build();
-
-		var response = eventBridgeClient.putEvents(request);
-
-		// EventBridge reports per-entry failures (throttling, internal errors) inside an HTTP 200 response
-
-		var failedEntryCount = response.failedEntryCount();
-
-		if (ValidationUtils.isNotNull(failedEntryCount) && failedEntryCount > 0) {
-			var failedEntry = response.entries().stream().filter(resultEntry -> ValidationUtils.isNotNull(resultEntry.errorCode())).findFirst().orElse(null);
-			var reason = ValidationUtils.isNotNull(failedEntry) ? failedEntry.errorCode() + " : " + failedEntry.errorMessage() : failedEntryCount + " failed entries";
-			throw new IOException("EventBridge rejected the event : " + reason);
-		}
+		AwsEventBridgeUtils.requireAccepted(eventBridgeClient.putEvents(PutEventsRequest.builder().entries(entry).build()));
 	}
 
 	@Override

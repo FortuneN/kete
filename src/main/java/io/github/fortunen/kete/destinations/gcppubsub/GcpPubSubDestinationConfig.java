@@ -3,10 +3,10 @@ package io.github.fortunen.kete.destinations.gcppubsub;
 import java.time.Duration;
 
 import com.google.api.client.http.HttpTransport;
-import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.auth.oauth2.GoogleCredentials;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GcpPubSubUtils;
 import io.github.fortunen.kete.utils.GcpUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -90,13 +90,6 @@ public class GcpPubSubDestinationConfig extends DestinationConfig {
 		hasOrderingKey = ValidationUtils.isNotBlank(orderingKey);
 		isOrderingKeyTemplated = TemplateUtils.containsTemplate(orderingKey);
 		publishTopicPrefix = "projects/" + project + "/topics/";
-
-		// HTTP transport (with optional TLS)
-
-		if (tls.isEnabled()) {
-			httpTransport = new NetHttpTransport.Builder().setSslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory()).build();
-		} else {
-			httpTransport = new NetHttpTransport();
-		}
+		httpTransport = GcpPubSubUtils.createHttpTransport(tls);
 	}
 }

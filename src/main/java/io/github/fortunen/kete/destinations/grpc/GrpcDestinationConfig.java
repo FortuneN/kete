@@ -73,6 +73,6 @@ public class GrpcDestinationConfig extends DestinationConfig {
 		// precomputed fields
 
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
-		channelBuilder = GrpcUtils.createChannelBuilder(host, port, usePlaintext, tls);
+		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forAddress(host, port), usePlaintext, tls);
 	}
 }
