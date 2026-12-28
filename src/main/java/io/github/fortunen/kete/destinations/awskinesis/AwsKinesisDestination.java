@@ -56,7 +56,7 @@ public class AwsKinesisDestination extends Destination<AwsKinesisDestinationConf
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(kinesisClient, "kinesisClient");
 	}
 }

@@ -79,7 +79,7 @@ public class AzureWebPubSubDestination extends Destination<AzureWebPubSubDestina
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		hubClientCache.clear();
 		// WebPubSubServiceClient is stateless — no cleanup needed
 	}

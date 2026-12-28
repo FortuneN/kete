@@ -77,7 +77,7 @@ public class AwsEventBridgeDestination extends Destination<AwsEventBridgeDestina
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(eventBridgeClient, "eventBridgeClient");
 	}
 }

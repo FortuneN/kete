@@ -67,7 +67,7 @@ public class AzureEventHubsDestination extends Destination<AzureEventHubsDestina
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(producerClient, "producerClient");
 	}
 }

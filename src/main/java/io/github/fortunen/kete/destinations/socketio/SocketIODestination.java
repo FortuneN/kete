@@ -69,7 +69,7 @@ public class SocketIODestination extends Destination<SocketIODestinationConfig> 
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(socket, "socket");
 	}
 }

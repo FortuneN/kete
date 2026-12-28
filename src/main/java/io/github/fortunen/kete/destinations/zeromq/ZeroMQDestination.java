@@ -67,7 +67,7 @@ public class ZeroMQDestination extends Destination<ZeroMQDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(socket, "socket");
 		ValidationUtils.tryClose(context, "context");
 	}

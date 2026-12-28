@@ -177,7 +177,7 @@ public class MySystemDestination extends Destination<MySystemDestinationConfig> 
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(client, "client");
 	}
 }
@@ -190,10 +190,10 @@ public class MySystemDestination extends Destination<MySystemDestinationConfig> 
 | `@Component(name = "xxx")` | The name becomes `destination.kind` value |
 | Scope | Destinations are TRANSIENT (a new instance for every pooled object, up to `pool.max-total` per route) |
 | `config` field | Automatically populated before `doInitialize()` is called |
-| `doInitialize()` | Called each time the pool creates an instance; set up connections here. Keep every client in its field before the next step that can fail: when `doInitialize()` throws, `close()` is called and closes what the fields hold |
+| `doInitialize()` | Called each time the pool creates an instance; set up connections here. Keep every client in its field before the next step that can fail: when `doInitialize()` throws, `doClose()` is called and closes what the fields hold |
 | `doSend(EventMessage)` | Called for each event, send the message here. Let exceptions pass: KETE then discards the instance, and sends the event again if the route has [retry](../user-guide/retry.md) enabled |
 | `isHealthy()` | Cheap connection-state check used by the pool on borrow/return; must not perform I/O |
-| `close()` | Called by the pool when the instance is destroyed (invalidated, evicted or pool closed); must not throw |
+| `doClose()` | Called by the pool when the instance is destroyed (invalidated, evicted or pool closed); must not throw |
 | Helper class | One [unit test](test-patterns-and-conventions.md) class per method. [`run-mutation-tests.ps1 -Classes MySystemUtils`](scripts/run-mutation-tests.md) shows what the tests do not notice |
 
 ### 5. Use the Destination

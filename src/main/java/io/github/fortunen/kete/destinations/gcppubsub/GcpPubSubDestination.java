@@ -79,7 +79,7 @@ public class GcpPubSubDestination extends Destination<GcpPubSubDestinationConfig
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		// Pubsub client is stateless — no cleanup needed
 	}
 }

@@ -58,7 +58,7 @@ public class GrpcDestination extends Destination<GrpcDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		GrpcUtils.close(channel);
 	}
 }

@@ -97,7 +97,7 @@ public class RedisStreamDestination extends Destination<RedisStreamDestinationCo
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(clusterConnection, "clusterConnection");
 		ValidationUtils.tryClose(clusterClient, "clusterClient");
 		ValidationUtils.tryClose(connection, "connection");

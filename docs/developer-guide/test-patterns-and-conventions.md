@@ -1303,7 +1303,7 @@ public void shouldSerializeAndDeserializeEventWithAllFields() {
 ```
 unittests/destinations/<destination>/
     sendTests.java       ← tests send() → doSend() (message building, headers, template substitution, payload encoding)
-    closeTests.java      ← tests close() (verifies client cleanup on mocks)
+    closeTests.java      ← tests close() → doClose() (verifies client cleanup on mocks)
     isHealthyTests.java  ← tests isHealthy()
     initializeTests.java ← tests doInitialize() with the client library mocked: how the client is built, the start-up check and its failures
 ```

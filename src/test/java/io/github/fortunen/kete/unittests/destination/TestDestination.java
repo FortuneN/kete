@@ -9,7 +9,12 @@ import io.github.fortunen.kete.EventMessage;
 
 class TestDestination extends Destination<DestinationConfig> {
 
+	private int closeCount;
 	private final List<EventMessage> sentMessages = new ArrayList<>();
+
+	int getCloseCount() {
+		return closeCount;
+	}
 
 	List<EventMessage> getSentMessages() {
 		return sentMessages;
@@ -39,5 +44,7 @@ class TestDestination extends Destination<DestinationConfig> {
 	}
 
 	@Override
-	public void close() {}
+	protected void doClose() {
+		closeCount++;
+	}
 }

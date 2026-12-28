@@ -60,7 +60,7 @@ public class Mqtt3Destination extends Destination<Mqtt3DestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		Mqtt3Utils.close(client, log);
 	}
 }

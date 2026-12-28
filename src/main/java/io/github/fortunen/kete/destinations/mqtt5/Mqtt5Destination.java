@@ -65,7 +65,7 @@ public class Mqtt5Destination extends Destination<Mqtt5DestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		Mqtt5Utils.close(client, log);
 	}
 }
