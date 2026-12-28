@@ -64,7 +64,7 @@ public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(producer, "producer");
 	}
 }

@@ -84,7 +84,7 @@ public class Amqp091Destination extends Destination<Amqp091DestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(channel, "channel");
 		ValidationUtils.tryClose(connection, "connection");
 	}

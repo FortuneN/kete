@@ -55,7 +55,7 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

@@ -591,7 +591,7 @@ See [Extending KETE](extending.md) for comprehensive details.
 2. Create a helper class `XxxUtils` in `utils/` for everything that needs knowledge of the client library or the protocol
 3. Create destination class extending `Destination<TConfig>`
 4. Add `@Component(name = "xxx")` annotation
-5. Implement `doInitialize()`, `doSend(EventMessage)`, `isHealthy()` and `close()` with calls of the helper class
+5. Implement `doInitialize()`, `doSend(EventMessage)`, `isHealthy()` and `doClose()` with calls of the helper class
 6. Add tests following the [test patterns](test-patterns-and-conventions.md)
 7. Add destination documentation page (see below)
 

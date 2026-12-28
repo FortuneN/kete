@@ -55,7 +55,7 @@ public class PostgresqlNotifyDestination extends Destination<PostgresqlNotifyDes
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

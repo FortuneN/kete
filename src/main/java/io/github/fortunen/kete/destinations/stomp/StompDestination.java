@@ -77,7 +77,7 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 
 	@Override
 	@SneakyThrows
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

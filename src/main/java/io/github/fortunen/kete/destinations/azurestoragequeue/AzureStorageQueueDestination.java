@@ -71,7 +71,7 @@ public class AzureStorageQueueDestination extends Destination<AzureStorageQueueD
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		queueClientCache.clear();
 		// QueueClient does not implement Closeable — no cleanup needed
 	}

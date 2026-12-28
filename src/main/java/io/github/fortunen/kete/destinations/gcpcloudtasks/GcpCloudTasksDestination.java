@@ -84,7 +84,7 @@ public class GcpCloudTasksDestination extends Destination<GcpCloudTasksDestinati
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		GrpcUtils.close(channel);
 	}
 }

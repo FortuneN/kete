@@ -68,7 +68,7 @@ public class PostgresqlPgmqDestination extends Destination<PostgresqlPgmqDestina
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

@@ -91,7 +91,7 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(snsClient, "snsClient");
 	}
 }

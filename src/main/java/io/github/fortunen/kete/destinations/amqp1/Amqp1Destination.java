@@ -75,7 +75,7 @@ public class Amqp1Destination extends Destination<Amqp1DestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		destinationCache.clear();
 		ValidationUtils.tryClose(producer, "producer");
 		ValidationUtils.tryClose(session, "session");

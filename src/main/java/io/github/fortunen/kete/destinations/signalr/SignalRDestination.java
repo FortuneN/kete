@@ -58,7 +58,7 @@ public class SignalRDestination extends Destination<SignalRDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		SignalRUtils.close(hubConnection, timeoutSeconds);
 	}
 }
