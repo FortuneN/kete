@@ -71,7 +71,7 @@ public final class AzureUtils {
 	// Java finds no host in a name with an underscore, which Docker Compose allows for services
 
 	public static void requireEndpointHost(String connectionString) {
-		getConnectionStringValue(connectionString, "Endpoint").ifPresent(endpoint ->
+		getConnectionStringValue(connectionString, "Endpoint").filter(ValidationUtils::isNotBlank).ifPresent(endpoint ->
 			ValidationUtils.requireNonBlank(parseEndpoint(endpoint.trim()).getHost(), "the Endpoint in " + CONNECTION_STRING + " must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)"));
 	}
 

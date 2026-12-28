@@ -148,7 +148,7 @@ Every request also carries the standard `x-eventkind`, `x-eventtype` and `Conten
 
 The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself. With a custom header of one of these names the route does not start.
 
-The header of the configured [authentication](#authentication) wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: the HTTP client sends any other character as `?`.
+The header of the configured [authentication](#authentication) wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: any other character is sent as `?` or keeps the route from starting.
 
 ### Responses
 

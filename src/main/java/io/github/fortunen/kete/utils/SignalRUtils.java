@@ -27,6 +27,8 @@ public final class SignalRUtils {
 		var hasToken = ValidationUtils.isNotNull(oauth) || ValidationUtils.isNotBlank(accessToken);
 		var headers = hasToken ? HeaderUtils.withoutHeader(customHeaders, HeaderUtils.AUTHORIZATION) : customHeaders;
 
+		OkHttpUtils.requireValidHeaders(headers);
+
 		for (var entry : headers.entrySet()) {
 			builder.withHeader(entry.getKey(), entry.getValue());
 		}

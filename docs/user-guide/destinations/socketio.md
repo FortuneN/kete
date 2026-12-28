@@ -110,7 +110,7 @@ kete.routes.socketio.destination.headers.Authorization=Bearer my-token
 kete.routes.socketio.destination.headers.X-Custom-Header=value
 ```
 
-With OAuth enabled, the OAuth token replaces a custom `Authorization` header.
+With OAuth enabled, the OAuth token replaces a custom `Authorization` header. Use only ASCII characters in the values; with any other character the route does not start.
 
 Every route has connections of its own, so several routes can send to different namespaces of one server with different headers, tokens and `tls.*` settings.
 

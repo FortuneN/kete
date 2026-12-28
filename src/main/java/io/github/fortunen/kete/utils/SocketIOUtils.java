@@ -15,7 +15,6 @@ import io.github.fortunen.kete.TlsMaterial;
 import io.socket.client.IO;
 import io.socket.client.Socket;
 import lombok.SneakyThrows;
-import okhttp3.Headers;
 import okhttp3.OkHttpClient;
 
 public final class SocketIOUtils {
@@ -62,9 +61,7 @@ public final class SocketIOUtils {
 
 			var extraHeaders = new HashMap<String, List<String>>();
 
-			// the client refuses a wrong header only while it connects, where the reason gets lost
-
-			Headers.of(customHeaders);
+			OkHttpUtils.requireValidHeaders(customHeaders);
 
 			for (var entry : customHeaders.entrySet()) {
 				extraHeaders.put(entry.getKey(), Collections.singletonList(entry.getValue()));

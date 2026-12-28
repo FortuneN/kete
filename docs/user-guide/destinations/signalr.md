@@ -171,7 +171,7 @@ kete.routes.signalr.destination.headers.Authorization=Bearer my-token
 kete.routes.signalr.destination.headers.X-Custom-Header=value
 ```
 
-An `access-token` or an OAuth token replaces a custom `Authorization` header.
+An `access-token` or an OAuth token replaces a custom `Authorization` header. Use only ASCII characters in the values; with any other character the route does not start.
 
 ### Message Body
 

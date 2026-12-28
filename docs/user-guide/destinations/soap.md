@@ -134,7 +134,7 @@ kete.routes.soap.destination.headers.X-Environment=production
 ```
 
 !!! note "Reserved Headers"
-    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers. The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself; with a custom header of one of these names the route does not start. The header of the configured authentication wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: the HTTP client sends any other character as `?`.
+    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers. The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself; with a custom header of one of these names the route does not start. The header of the configured authentication wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: any other character is sent as `?` or keeps the route from starting.
 
 ### Responses
 

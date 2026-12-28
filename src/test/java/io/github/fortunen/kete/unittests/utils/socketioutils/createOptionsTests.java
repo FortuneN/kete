@@ -261,7 +261,7 @@ public class createOptionsTests {
 
 			// assert
 
-			assertThat(thrown).as(header.toString()).isInstanceOf(IllegalArgumentException.class);
+			assertThat(thrown).as(header.toString()).isInstanceOf(IllegalStateException.class);
 		}
 	}
 }

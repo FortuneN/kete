@@ -331,4 +331,16 @@ public class createConnectionBuilderTests {
 			}
 		}
 	}
+
+	@Test
+	public void shouldThrowWhenHttpDoesNotAllowAHeader() {
+
+		// act
+
+		var thrown = catchThrowable(() -> SignalRUtils.createConnectionBuilder("http://localhost/hub", Map.of("X-API-Key", "s\u00fcess"), null, null, 5, NO_TLS));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("the header 'X-API-Key' cannot be sent: it has characters that HTTP does not allow");
+	}
 }

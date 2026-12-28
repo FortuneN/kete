@@ -9,10 +9,12 @@ import io.github.fortunen.kete.utils.AzureUtils;
 
 public class requireEndpointHostTests {
 
+	// a missing endpoint is left to the Azure clients, which have a clear message for it
+
 	@Test
 	public void shouldAcceptEveryEndpointWithAHost() {
 
-		for (var connectionString : new String[] { "Endpoint=sb://namespace.servicebus.windows.net/;SharedAccessKey=c2VjcmV0", "Endpoint= sb://127.0.0.1:5672 ;", "Endpoint=sb://[::1]", "Endpoint=emulator", "SharedAccessKey=c2VjcmV0" }) {
+		for (var connectionString : new String[] { "Endpoint=sb://namespace.servicebus.windows.net/;SharedAccessKey=c2VjcmV0", "Endpoint= sb://127.0.0.1:5672 ;", "Endpoint=sb://[::1]", "Endpoint=emulator", "SharedAccessKey=c2VjcmV0", "Endpoint=;SharedAccessKey=c2VjcmV0", "Endpoint= " }) {
 
 			// act
 
