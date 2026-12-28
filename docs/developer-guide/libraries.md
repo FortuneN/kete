@@ -81,12 +81,12 @@ See `pom.xml` → `maven-shade-plugin` → `<relocations>` section. Every runtim
 
 | Library | Version | Purpose |
 |---------|---------|---------|
-| `sqs` | 2.61.6 | Amazon SQS client |
-| `sns` | 2.61.6 | Amazon SNS client |
-| `kinesis` | 2.61.6 | Amazon Kinesis client |
-| `eventbridge` | 2.61.6 | Amazon EventBridge client |
-| `sts` | 2.61.6 | AWS STS (assume role) |
-| `url-connection-client` | 2.61.6 | HTTP transport for AWS SDK |
+| `sqs` | 2.61.7 | Amazon SQS client |
+| `sns` | 2.61.7 | Amazon SNS client |
+| `kinesis` | 2.61.7 | Amazon Kinesis client |
+| `eventbridge` | 2.61.7 | Amazon EventBridge client |
+| `sts` | 2.61.7 | AWS STS (assume role) |
+| `url-connection-client` | 2.61.7 | HTTP transport for AWS SDK |
 
 ### Azure SDK
 
