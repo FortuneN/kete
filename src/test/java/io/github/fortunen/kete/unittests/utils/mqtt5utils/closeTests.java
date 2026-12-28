@@ -154,7 +154,7 @@ public class closeTests {
 			// assert - a limit of zero would wait until the keep-alive runs out
 
 			var inOrder = inOrder(client);
-			inOrder.verify(client).disconnectForcibly(0, 1000, connected);
+			inOrder.verify(client).disconnectForcibly(0, 200, connected);
 			inOrder.verify(client).close(true);
 			verifyNoInteractions(log);
 		}
@@ -167,7 +167,7 @@ public class closeTests {
 
 		var log = mock(Logger.class);
 		var client = mock(MqttClient.class);
-		doThrow(new IllegalStateException("no network")).when(client).disconnectForcibly(0, 1000, false);
+		doThrow(new IllegalStateException("no network")).when(client).disconnectForcibly(0, 200, false);
 
 		// act
 

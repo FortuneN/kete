@@ -37,12 +37,19 @@ public final class MqttUtils {
 	public static final long NO_TIME_LIMIT = -1;
 	public static final int CONNECT_STEPS = 3;
 	public static final int DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS = 60;
+
+	// MQTT sends the keep-alive interval as a two-byte number, and Paho counts the connection timeout in int milliseconds: longer times mean these
+
+	public static final int MAX_KEEP_ALIVE_INTERVAL_SECONDS = 65535;
+	public static final int MAX_CONNECTION_TIMEOUT_SECONDS = Integer.MAX_VALUE / 1000;
+
 	public static final String CONNECTION_TIMEOUT_SECONDS = "connection-timeout-seconds";
 	public static final String KEEP_ALIVE_INTERVAL_SECONDS = "keep-alive-interval-seconds";
 
-	// Paho treats a zero disconnect timeout as "wait forever", which only ends when the keep-alive timer trips (two minutes)
+	// Paho always waits this long, also when the DISCONNECT packet is long gone, so a pool of connections closes one after another;
+	// it treats zero as "wait forever", which only ends when the keep-alive timer trips (two minutes)
 
-	public static final long DISCONNECT_TIMEOUT_MILLIS = 1000;
+	public static final long DISCONNECT_TIMEOUT_MILLIS = 200;
 
 	public record Settings(String host, String transportType, String scheme, int port, String url, String topic, int qos, boolean retained, String clientIdPrefix,
 		boolean cleanSession, boolean hasCleanSession, int connectionTimeoutSeconds, int keepAliveIntervalSeconds, boolean hasKeepAliveInterval, int maxInflight, String username, String password) {}
@@ -97,6 +104,10 @@ public final class MqttUtils {
 			clientIdPrefix = DestinationUtils.generateClientIdPrefix();
 		}
 
+		var connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
+		var keepAliveIntervalSeconds = ValidationUtils.requireNonNegative(configuration.getInt(KEEP_ALIVE_INTERVAL_SECONDS, DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS), KEEP_ALIVE_INTERVAL_SECONDS + " must be non-negative");
+		var maxInflight = ValidationUtils.requirePositive(configuration.getInt(MAX_INFLIGHT, DEFAULT_MAX_INFLIGHT), MAX_INFLIGHT + " must be positive");
+
 		return new Settings(
 			host,
 			transportType,
@@ -109,10 +120,10 @@ public final class MqttUtils {
 			clientIdPrefix,
 			configuration.getBoolean(CLEAN_SESSION, true),
 			configuration.containsKey(CLEAN_SESSION),
-			configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS),
-			configuration.getInt(KEEP_ALIVE_INTERVAL_SECONDS, DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS),
+			Math.min(connectionTimeoutSeconds, MAX_CONNECTION_TIMEOUT_SECONDS),
+			Math.min(keepAliveIntervalSeconds, MAX_KEEP_ALIVE_INTERVAL_SECONDS),
 			configuration.containsKey(KEEP_ALIVE_INTERVAL_SECONDS),
-			configuration.getInt(MAX_INFLIGHT, DEFAULT_MAX_INFLIGHT),
+			maxInflight,
 			configuration.getString(USERNAME, "").trim(),
 			configuration.getString(PASSWORD, "").trim());
 	}
