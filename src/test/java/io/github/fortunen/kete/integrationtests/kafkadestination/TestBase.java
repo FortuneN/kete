@@ -6,12 +6,18 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.kafka.clients.CommonClientConfigs;
+import org.apache.kafka.clients.admin.AdminClient;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.admin.OffsetSpec;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.config.SslConfigs;
 import org.apache.kafka.common.header.Header;
 import org.apache.kafka.common.header.Headers;
@@ -209,6 +215,23 @@ public class TestBase {
 				return false;
 			}
 		});
+	}
+
+	// Kafka announces a new topic a moment before its partition accepts events, and answers for its offsets only from then on
+
+	protected void createTopic(String topic) throws Exception {
+
+		var props = new Properties();
+		props.put(CommonClientConfigs.BOOTSTRAP_SERVERS_CONFIG, getBootstrapServers());
+
+		try (var adminClient = AdminClient.create(props)) {
+			adminClient.createTopics(List.of(new NewTopic(topic, 1, (short) 1))).all().get();
+
+			await().atMost(Duration.ofMinutes(1)).ignoreExceptions().until(() -> {
+				adminClient.listOffsets(Map.of(new TopicPartition(topic, 0), OffsetSpec.latest())).all().get();
+				return true;
+			});
+		}
 	}
 
 	protected void cleanUp() {
