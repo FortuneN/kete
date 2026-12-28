@@ -22,6 +22,7 @@ public class requireStreamTests {
 
 	private static final String FOUND = "{\"type\":\"io.nats.jetstream.api.v1.stream_info_response\",\"config\":{\"name\":\"EVENTS\",\"subjects\":[\"events.>\"]},\"created\":\"2026-01-01T00:00:00Z\",\"state\":{\"messages\":0}}";
 	private static final String NOT_FOUND = "{\"type\":\"io.nats.jetstream.api.v1.stream_info_response\",\"error\":{\"code\":404,\"err_code\":10059,\"description\":\"stream not found\"}}";
+	private static final String NOT_ALLOWED = "{\"type\":\"io.nats.jetstream.api.v1.stream_info_response\",\"error\":{\"code\":503,\"err_code\":10039,\"description\":\"JetStream not enabled for account\"}}";
 
 	@Test
 	public void shouldAcceptAStreamThatTheServerKnows() throws Exception {
@@ -42,7 +43,7 @@ public class requireStreamTests {
 	}
 
 	@Test
-	public void shouldFailWhenTheServerDoesNotKnowTheStream() throws Exception {
+	public void shouldNameTheStreamThatTheServerDoesNotKnow() throws Exception {
 
 		// arrange
 
@@ -54,7 +55,8 @@ public class requireStreamTests {
 
 			// assert
 
-			assertThat(thrown).asInstanceOf(InstanceOfAssertFactories.type(JetStreamApiException.class)).extracting(JetStreamApiException::getApiErrorCode).isEqualTo(10059);
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("stream 'EVENTS' does not exist on the NATS server");
+			assertThat(thrown.getCause()).asInstanceOf(InstanceOfAssertFactories.type(JetStreamApiException.class)).extracting(JetStreamApiException::getApiErrorCode).isEqualTo(10059);
 		}
 	}
 
@@ -103,5 +105,22 @@ public class requireStreamTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("connection is required");
+	}
+
+	@Test
+	public void shouldPassOnEveryOtherAnswerOfTheServer() throws Exception {
+
+		// arrange
+
+		try (var nats = new FakeNats(subject -> NOT_ALLOWED); var connection = Nats.connect(nats.getUrl())) {
+
+			// act
+
+			var thrown = catchThrowable(() -> NatsUtils.requireStream(connection, "EVENTS"));
+
+			// assert
+
+			assertThat(thrown).asInstanceOf(InstanceOfAssertFactories.type(JetStreamApiException.class)).extracting(JetStreamApiException::getApiErrorCode).isEqualTo(10039);
+		}
 	}
 }

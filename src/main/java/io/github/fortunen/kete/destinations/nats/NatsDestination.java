@@ -1,8 +1,5 @@
 package io.github.fortunen.kete.destinations.nats;
 
-import java.util.Map;
-import java.util.Set;
-
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
@@ -11,6 +8,7 @@ import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Connection;
 import io.nats.client.Nats;
+import io.nats.client.impl.Headers;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -23,9 +21,9 @@ import lombok.SneakyThrows;
 public class NatsDestination extends Destination<NatsDestinationConfig> {
 
 	private String subject;
+	private Headers staticHeaders;
 	private Connection connection;
 	private boolean isSubjectTemplated;
-	private Set<Map.Entry<String, String>> customHeadersEntrySet;
 
 	@Override
 	@SneakyThrows
@@ -35,7 +33,7 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 
 		subject = config.getSubject();
 		isSubjectTemplated = config.isSubjectTemplated();
-		customHeadersEntrySet = config.getCustomHeadersEntrySet();
+		staticHeaders = config.getStaticHeaders();
 		connection = Nats.connect(config.getNatsOptions());
 		ValidationUtils.requireTrue(NatsUtils.isConnected(connection), "failed to connect to NATS server");
 	}
@@ -53,7 +51,7 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 
 		var actualSubject = isSubjectTemplated ? TemplateUtils.substitute(subject, message) : subject;
 
-		connection.publish(actualSubject, NatsUtils.createHeaders(message, customHeadersEntrySet), message.eventBody());
+		connection.publish(actualSubject, NatsUtils.createHeaders(message, staticHeaders), message.eventBody());
 	}
 
 	@Override

@@ -7,6 +7,7 @@ import io.github.fortunen.kete.NatsAuthMaterial;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Options;
+import io.nats.client.impl.Headers;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,7 @@ public class NatsDestinationConfig extends DestinationConfig {
 	private String subject;
 	private String[] servers;
 	private Options natsOptions;
+	private Headers staticHeaders;
 	private String connectionName;
 	private int pingIntervalSeconds;
 	private boolean isSubjectTemplated;
@@ -49,6 +51,7 @@ public class NatsDestinationConfig extends DestinationConfig {
 		authMaterial.initialize(configuration);
 
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
+		staticHeaders = NatsUtils.createStaticHeaders(customHeadersEntrySet);
 		natsOptions = NatsUtils.createOptions(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, authMaterial, tls);
 	}
 }

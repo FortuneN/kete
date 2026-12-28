@@ -36,7 +36,7 @@ public class parseServersTests {
 	@Test
 	public void shouldThrowWhenServersBlank() {
 
-		for (var blank : new String[] { null, "", " \t\n" }) {
+		for (var blank : new String[] { null, "", " \t\n", ",", " , ,\t" }) {
 
 			// act
 

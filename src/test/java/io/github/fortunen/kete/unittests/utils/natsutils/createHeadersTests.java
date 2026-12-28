@@ -6,12 +6,12 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.utils.NatsUtils;
+import io.nats.client.impl.Headers;
 
 public class createHeadersTests {
 
@@ -31,7 +31,7 @@ public class createHeadersTests {
 
 		// act
 
-		var headers = NatsUtils.createHeaders(createMessage("EVENT", "LOGIN", "application/json"), customHeaders.entrySet());
+		var headers = NatsUtils.createHeaders(createMessage("EVENT", "LOGIN", "application/json"), NatsUtils.createStaticHeaders(customHeaders.entrySet()));
 
 		// assert
 
@@ -56,7 +56,7 @@ public class createHeadersTests {
 
 		// act
 
-		var headers = NatsUtils.createHeaders(createMessage("ADMIN_EVENT", "CREATE_USER", "text/csv"), customHeaders.entrySet());
+		var headers = NatsUtils.createHeaders(createMessage("ADMIN_EVENT", "CREATE_USER", "text/csv"), NatsUtils.createStaticHeaders(customHeaders.entrySet()));
 
 		// assert
 
@@ -72,28 +72,32 @@ public class createHeadersTests {
 
 		// act
 
-		var headers = NatsUtils.createHeaders(createMessage(null, "LOGIN", null), Set.of());
+		var headers = NatsUtils.createHeaders(createMessage(null, "LOGIN", null), new Headers());
 
 		// assert
 
 		assertThat(headers.toMap()).isEqualTo(Map.of("eventtype", List.of("LOGIN")));
 	}
 
-	// a line break would end the header and start another one, or the body
+	// all events of a destination share the custom headers
 
 	@Test
-	public void shouldRefuseALineBreakInAHeader() {
+	public void shouldNotChangeTheStaticHeaders() {
 
-		for (var customHeader : List.of(Map.of("X-Source", "a\r\nX-Forged: b"), Map.of("X-Source", "a\nb"), Map.of("X-Source\r\nX-Forged", "a"))) {
+		// arrange
 
-			// act
+		var staticHeaders = NatsUtils.createStaticHeaders(Map.of("X-Source", "keycloak", "eventkind", "custom").entrySet());
 
-			var thrown = catchThrowable(() -> NatsUtils.createHeaders(createMessage("EVENT", "LOGIN", "application/json"), customHeader.entrySet()));
+		// act
 
-			// assert
+		NatsUtils.createHeaders(createMessage("EVENT", "LOGIN", "application/json"), staticHeaders);
 
-			assertThat(thrown).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("invalid character");
-		}
+		var headers = NatsUtils.createHeaders(createMessage(null, null, "text/csv"), staticHeaders);
+
+		// assert
+
+		assertThat(staticHeaders.toMap()).isEqualTo(Map.of("X-Source", List.of("keycloak"), "eventkind", List.of("custom")));
+		assertThat(headers.toMap()).isEqualTo(Map.of("X-Source", List.of("keycloak"), "eventkind", List.of("custom"), "contenttype", List.of("text/csv")));
 	}
 
 	@Test
@@ -101,7 +105,7 @@ public class createHeadersTests {
 
 		// act
 
-		var thrown = catchThrowable(() -> NatsUtils.createHeaders(null, Set.of()));
+		var thrown = catchThrowable(() -> NatsUtils.createHeaders(null, new Headers()));
 
 		// assert
 
@@ -109,7 +113,7 @@ public class createHeadersTests {
 	}
 
 	@Test
-	public void shouldThrowWhenCustomHeadersNull() {
+	public void shouldThrowWhenStaticHeadersNull() {
 
 		// act
 
@@ -117,6 +121,6 @@ public class createHeadersTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("customHeaders is required");
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("staticHeaders is required");
 	}
 }
