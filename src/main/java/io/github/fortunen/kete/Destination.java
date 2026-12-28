@@ -26,8 +26,7 @@ public abstract class Destination<TConfig extends DestinationConfig> implements 
 
 	// no checked exceptions: closing a destination must never fail a pool eviction or a shutdown
 
-	@Override
-	public abstract void close();
+	protected abstract void doClose();
 
 	public final void initialize() {
 		ValidationUtils.requireNonNull(config, "config is required");
@@ -37,6 +36,11 @@ public abstract class Destination<TConfig extends DestinationConfig> implements 
 	public final void send(EventMessage message) {
 		ValidationUtils.requireNonNull(message, "message is required");
 		doSend(message);
+	}
+
+	@Override
+	public final void close() {
+		doClose();
 	}
 
 	protected byte[] encodePayload(byte[] payload) {

@@ -86,7 +86,7 @@ public class AwsSqsDestination extends Destination<AwsSqsDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(sqsClient, "sqsClient");
 	}
 }

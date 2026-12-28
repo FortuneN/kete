@@ -82,7 +82,7 @@ public class PulsarDestination extends Destination<PulsarDestinationConfig> {
 
 	@Override
 	@SneakyThrows
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(defaultProducer, "producer");
 		producerCache.forEach((topic, producer) -> ValidationUtils.tryClose(producer, "producer for " + topic));
 		producerCache.clear();

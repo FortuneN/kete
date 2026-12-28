@@ -65,7 +65,7 @@ public class AzureEventGridDestination extends Destination<AzureEventGridDestina
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		// EventGridPublisherClient is stateless HTTP — no cleanup needed
 	}
 }

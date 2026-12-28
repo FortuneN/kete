@@ -99,7 +99,7 @@ public class AzureServiceBusDestination extends Destination<AzureServiceBusDesti
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(senderClient, "ServiceBusSenderClient");
 		senderClientCache.values().forEach(c -> ValidationUtils.tryClose(c, "ServiceBusSenderClient"));
 		senderClientCache.clear();

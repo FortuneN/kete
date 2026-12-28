@@ -90,7 +90,7 @@ public class WebSocketDestination extends Destination<WebSocketDestinationConfig
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(webSocketClient, "webSocketClient");
 		clientCache.forEach((url, client) -> ValidationUtils.tryClose(client, "client for " + url));
 		clientCache.clear();

@@ -59,7 +59,7 @@ public class NatsJetStreamDestination extends Destination<NatsJetStreamDestinati
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

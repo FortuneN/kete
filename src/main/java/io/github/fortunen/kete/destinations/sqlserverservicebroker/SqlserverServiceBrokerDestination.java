@@ -103,7 +103,7 @@ public class SqlserverServiceBrokerDestination extends Destination<SqlserverServ
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(connection, "connection");
 	}
 }

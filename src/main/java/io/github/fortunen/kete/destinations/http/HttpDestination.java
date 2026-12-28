@@ -84,7 +84,7 @@ public class HttpDestination extends Destination<HttpDestinationConfig> {
 	}
 
 	@Override
-	public void close() {
+	public void doClose() {
 		ValidationUtils.tryClose(httpClient, "httpClient");
 	}
 }

@@ -333,7 +333,7 @@ public class createDestinationConfigTests {
 		protected void doSend(EventMessage message) {}
 
 		@Override
-		public void close() {
+		protected void doClose() {
 			closed = true;
 		}
 	}
@@ -353,6 +353,6 @@ public class createDestinationConfigTests {
 		protected void doSend(EventMessage message) {}
 
 		@Override
-		public void close() {}
+		protected void doClose() {}
 	}
 }
