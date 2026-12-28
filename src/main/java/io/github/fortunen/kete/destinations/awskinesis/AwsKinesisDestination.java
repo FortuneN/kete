@@ -29,13 +29,11 @@ public class AwsKinesisDestination extends Destination<AwsKinesisDestinationConf
 
 		ValidationUtils.requireNonNull(config, "config is required");
 
-        stream = config.getStream();
+		stream = config.getStream();
 		partitionKey = config.getPartitionKey();
 		isStreamTemplated = config.isStreamTemplated();
 		kinesisClient = config.getKinesisClientBuilder().build();
 		isPartitionKeyTemplated = config.isPartitionKeyTemplated();
-
-		// verify connection
 
 		kinesisClient.listStreams(r -> r.limit(1));
 	}

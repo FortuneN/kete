@@ -7,7 +7,9 @@ import com.google.auth.oauth2.GoogleCredentials;
 import com.google.cloud.tasks.v2.HttpMethod;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GcpCloudTasksUtils;
 import io.github.fortunen.kete.utils.GcpUtils;
+import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.okhttp.OkHttpChannelBuilder;
@@ -58,24 +60,10 @@ public class GcpCloudTasksDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// project
-
 		project = ValidationUtils.requireNonBlank(configuration.getString(PROJECT, "").trim(), PROJECT + " is required");
-
-		// location
-
 		location = ValidationUtils.requireNonBlank(configuration.getString(LOCATION, "").trim(), LOCATION + " is required");
-
-		// queue
-
 		queue = ValidationUtils.requireNonBlank(configuration.getString(QUEUE, "").trim(), QUEUE + " is required");
-
-		// target-url
-
 		targetUrl = ValidationUtils.requireValidUrl(configuration.getString(TARGET_URL, "").trim(), TARGET_URL + " is required and must be a valid absolute URL");
-
-		// http-method
-
 		httpMethod = configuration.getString(HTTP_METHOD, DEFAULT_HTTP_METHOD).trim().toUpperCase(Locale.ROOT);
 
 		try {
@@ -84,43 +72,25 @@ public class GcpCloudTasksDestinationConfig extends DestinationConfig {
 			throw new IllegalStateException(HTTP_METHOD + " must be a valid HTTP method (POST, GET, PUT, DELETE, PATCH, HEAD, OPTIONS)");
 		}
 
-		// endpoint (gRPC endpoint, e.g. "cloudtasks.googleapis.com:443" or "localhost:8123")
+		// a gRPC target, for example "cloudtasks.googleapis.com:443" or "localhost:8123"
 
 		endpoint = configuration.getString(ENDPOINT, DEFAULT_ENDPOINT).trim();
 
-		// use-plaintext (for emulator — no TLS on gRPC channel)
+		// only for emulators
 
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
-
-		// credentials
 
 		credentials = GcpUtils.configureAuthentication(authenticationType, configuration, CLOUD_TASKS_SCOPE);
 		authenticated = ValidationUtils.isNotNull(credentials);
 
 		ValidationUtils.requireFalse(!authenticated && DEFAULT_ENDPOINT.equals(endpoint), "credentials are required for " + DEFAULT_ENDPOINT);
 
-		// timeoutSeconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
 		hasTimeoutSeconds = configuration.containsKey(TIMEOUT_SECONDS);
 
-		// precomputed fields
-
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
-		parentPathPrefix = "projects/" + project + "/locations/" + location + "/queues/";
-
-		// client builder
-
-		channelBuilder = OkHttpChannelBuilder.forTarget(endpoint);
-
-		if (usePlaintext) {
-			channelBuilder.usePlaintext();
-		} else if (tls.isEnabled()) {
-			channelBuilder.sslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-		}
+		parentPathPrefix = GcpCloudTasksUtils.getLocationPath(project, location) + "/queues/";
+		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forTarget(endpoint), usePlaintext, tls);
 	}
 }

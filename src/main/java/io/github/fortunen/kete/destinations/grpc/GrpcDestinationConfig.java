@@ -3,6 +3,7 @@ package io.github.fortunen.kete.destinations.grpc;
 import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.MethodDescriptor;
 import io.grpc.okhttp.OkHttpChannelBuilder;
@@ -41,48 +42,15 @@ public class GrpcDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
-
-		// service
-
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 		service = ValidationUtils.requireNonBlank(configuration.getString(SERVICE, "").trim(), SERVICE + " is required");
-
-		// method
-
 		method = ValidationUtils.requireNonBlank(configuration.getString(METHOD, "").trim(), METHOD + " is required");
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// use-plaintext
-
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
 
-		// precomputed
-
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
-
-		// channel builder
-
-		channelBuilder = OkHttpChannelBuilder.forAddress(host, port);
-
-		if (usePlaintext) {
-			channelBuilder.usePlaintext();
-		} else if (tls.isEnabled()) {
-			channelBuilder.sslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-		}
+		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forAddress(host, port), usePlaintext, tls);
 	}
 }

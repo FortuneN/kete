@@ -153,9 +153,18 @@ kete/
 │   │   │   │   ├── XmlSerializer.java
 │   │   │   │   └── YamlSerializer.java
 │   │   │   └── utils/                            # Utility classes
+│   │   │       ├── Amqp091Utils.java
+│   │   │       ├── Amqp1Utils.java
 │   │   │       ├── AvroUtils.java
+│   │   │       ├── AwsEventBridgeUtils.java
+│   │   │       ├── AwsSnsUtils.java
+│   │   │       ├── AwsSqsUtils.java
 │   │   │       ├── AwsUtils.java
+│   │   │       ├── AzureEventHubsUtils.java
+│   │   │       ├── AzureServiceBusUtils.java
+│   │   │       ├── AzureStorageQueueUtils.java
 │   │   │       ├── AzureUtils.java
+│   │   │       ├── AzureWebPubSubUtils.java
 │   │   │       ├── Base64Utils.java
 │   │   │       ├── CertificateUtils.java
 │   │   │       ├── ConfigurationUtils.java
@@ -164,18 +173,25 @@ kete/
 │   │   │       ├── DestinationUtils.java
 │   │   │       ├── ExecutorUtils.java
 │   │   │       ├── FileUtils.java
+│   │   │       ├── GcpCloudTasksUtils.java
+│   │   │       ├── GcpPubSubUtils.java
 │   │   │       ├── GcpUtils.java
+│   │   │       ├── GrpcUtils.java
 │   │   │       ├── HttpEndpointUtils.java
 │   │   │       ├── IocUtils.java
 │   │   │       ├── JacksonUtils.java
 │   │   │       ├── JsonUtils.java
 │   │   │       ├── JwtUtils.java
+│   │   │       ├── KafkaUtils.java
 │   │   │       ├── KeycloakUtils.java
 │   │   │       ├── LogThrottle.java
 │   │   │       ├── MatcherUtils.java
 │   │   │       ├── MetricsUtils.java
+│   │   │       ├── Mqtt3Utils.java
+│   │   │       ├── Mqtt5Utils.java
 │   │   │       ├── MqttUtils.java
 │   │   │       ├── NatsUtils.java
+│   │   │       ├── OkHttpUtils.java
 │   │   │       ├── PostgresqlUtils.java
 │   │   │       ├── ProtobufUtils.java
 │   │   │       ├── PulsarUtils.java
@@ -184,11 +200,17 @@ kete/
 │   │   │       ├── RouteUtils.java
 │   │   │       ├── ScopeUtils.java
 │   │   │       ├── SerializerUtils.java
+│   │   │       ├── SignalRUtils.java
+│   │   │       ├── SoapUtils.java
+│   │   │       ├── SocketIOUtils.java
 │   │   │       ├── SqlserverUtils.java
+│   │   │       ├── StompUtils.java
 │   │   │       ├── TemplateUtils.java
 │   │   │       ├── TextUtils.java
 │   │   │       ├── ValidationUtils.java
-│   │   │       └── XmlUtils.java
+│   │   │       ├── WebSocketUtils.java
+│   │   │       ├── XmlUtils.java
+│   │   │       └── ZeroMQUtils.java
 │   │   └── resources/
 │   │       └── META-INF/services/
 │   │           ├── org.keycloak.events.EventListenerProviderFactory
@@ -314,12 +336,12 @@ The Kafka client uses JAAS (`javax.security.auth.login`) for SASL authentication
 **Problem 1 — JAAS class name resolution:**
 Users configure `sasl.jaas.config` with standard class names like `org.apache.kafka.common.security.plain.PlainLoginModule`. After shading, that class lives at `kete.org.apache.kafka.common.security.plain.PlainLoginModule`. JAAS `LoginContext` does `Class.forName()` on the class name from the config — if it still says `org.apache.kafka...`, the class is not found.
 
-**Solution:** `KafkaDestinationConfig.doInitialize()` automatically rewrites `org.apache.kafka.` → `kete.org.apache.kafka.` in the `sasl.jaas.config` value. Users always write standard class names; the rewrite is invisible.
+**Solution:** `KafkaUtils.useShadedLoginModules()` automatically rewrites `org.apache.kafka.` → `kete.org.apache.kafka.` in the `sasl.jaas.config` value. Users always write standard class names; the rewrite is invisible.
 
 **Problem 2 — Thread Context ClassLoader (TCCL):**
 JAAS `LoginContext` uses `Thread.currentThread().getContextClassLoader()` to load the LoginModule class. In Keycloak, the TCCL is Keycloak's classloader, which cannot see classes inside the provider JAR. Even after rewriting the class name, `Class.forName("kete.org.apache.kafka...PlainLoginModule")` fails because the TCCL doesn't have visibility.
 
-**Solution:** `KafkaDestination.doInitialize()` temporarily sets the TCCL to the provider JAR's classloader before creating `KafkaProducer` and `AdminClient`, then restores it in a `finally` block.
+**Solution:** `KafkaUtils` temporarily sets the TCCL to the provider JAR's classloader before creating `KafkaProducer` and `AdminClient`, then restores it in a `finally` block.
 
 **Problem 3 — Shade plugin rewrites string constants:**
 The Maven Shade Plugin rewrites ALL string literals matching relocation patterns — including the `"org.apache.kafka."` constant used for the rewrite comparison itself. At runtime, both the "before" and "after" constants would become `"kete.org.apache.kafka."`, making the rewrite a no-op.
@@ -549,7 +571,7 @@ public class MyComponent {
 ### Documentation
 
 - **No JavaDoc**: Code should be self-documenting through clear naming
-- **Inline Comments**: Minimal - only for truly complex logic
+- **Inline Comments**: Minimal - for reasons and facts that the code does not show, never to repeat a name
 - **README**: Keep README.md up to date
 - **Developer Docs**: Update docs/ when adding features
 
@@ -563,12 +585,13 @@ See [Extending KETE](extending.md) for comprehensive details.
 
 **Quick Steps**:
 
-1. Create config class extending `DestinationConfig`
-2. Create destination class extending `Destination<TConfig>`
-3. Add `@Component(name = "xxx")` annotation
-4. Implement `doInitialize()`, `doSend(EventMessage)`, `isHealthy()` and `close()`
-5. Add tests following the [test patterns](test-patterns-and-conventions.md)
-6. Add destination documentation page (see below)
+1. Create config class extending `DestinationConfig`, with one line per setting
+2. Create a helper class `XxxUtils` in `utils/` for everything that needs knowledge of the client library or the protocol
+3. Create destination class extending `Destination<TConfig>`
+4. Add `@Component(name = "xxx")` annotation
+5. Implement `doInitialize()`, `doSend(EventMessage)`, `isHealthy()` and `close()` with calls of the helper class
+6. Add tests following the [test patterns](test-patterns-and-conventions.md)
+7. Add destination documentation page (see below)
 
 #### Destination Documentation Checklist
 

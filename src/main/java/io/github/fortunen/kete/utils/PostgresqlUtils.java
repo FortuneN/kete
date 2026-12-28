@@ -90,8 +90,6 @@ public final class PostgresqlUtils {
 
 		PGProperty.SOCKET_TIMEOUT.set(properties, settings.commandTimeoutSeconds() > 0 ? settings.commandTimeoutSeconds() + CANCEL_GRACE_SECONDS : 0);
 
-		// tls
-
 		PGProperty.SSL_MODE.set(properties, tls.isEnabled() ? "require" : "disable");
 
 		if (tls.isEnabled()) {

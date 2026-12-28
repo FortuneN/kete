@@ -3,11 +3,8 @@ package io.github.fortunen.kete.destinations.pulsar;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
-import org.apache.pulsar.client.api.AuthenticationFactory;
 import org.apache.pulsar.client.api.ClientBuilder;
 import org.apache.pulsar.client.api.CompressionType;
-import org.apache.pulsar.client.api.PulsarClient;
-import org.apache.pulsar.client.impl.auth.AuthenticationBasic;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.OAuthMaterial;
@@ -86,15 +83,8 @@ public class PulsarDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// serviceUrl
-
 		serviceUrl = ValidationUtils.requireNonBlank(configuration.getString(SERVICE_URL, "").trim(), SERVICE_URL + " is required");
-
-		// topic
-
 		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), TOPIC + " is required");
-
-		// compressionType
 
 		var compressionTypeStr = configuration.getString(COMPRESSION_TYPE, DEFAULT_COMPRESSION_TYPE).trim().toUpperCase(Locale.ROOT);
 
@@ -104,14 +94,10 @@ public class PulsarDestinationConfig extends DestinationConfig {
 			throw new IllegalStateException(COMPRESSION_TYPE + " must be one of: NONE, LZ4, ZLIB, ZSTD, SNAPPY");
 		}
 
-		// batchingMaxPublishDelay
-
 		var batchingMaxPublishDelaySeconds = ValidationUtils.requireGreaterThan(configuration.getLong(BATCHING_MAX_PUBLISH_DELAY_SECONDS, DEFAULT_BATCHING_MAX_PUBLISH_DELAY_SECONDS), 0, BATCHING_MAX_PUBLISH_DELAY_SECONDS + " must be greater than 0");
 		batchingMaxPublishDelay = batchingMaxPublishDelaySeconds * 1000;
 		batchingMaxPublishDelayUnit = TimeUnit.MILLISECONDS;
 		hasBatchingMaxPublishDelay = configuration.containsKey(BATCHING_MAX_PUBLISH_DELAY_SECONDS);
-
-		// batchingMaxMessages
 
 		if (configuration.containsKey(BATCHING_MAX_MESSAGES)) {
 			batchingMaxMessages = ValidationUtils.requireGreaterThan(configuration.getInt(BATCHING_MAX_MESSAGES, DEFAULT_BATCHING_MAX_MESSAGES), 0, BATCHING_MAX_MESSAGES + " must be greater than 0");
@@ -122,15 +108,8 @@ public class PulsarDestinationConfig extends DestinationConfig {
 
 		batchingEnabled = hasBatchingMaxPublishDelay || hasBatchingMaxMessages;
 
-		// blockIfQueueFull
-
 		blockIfQueueFull = configuration.getBoolean(BLOCK_IF_QUEUE_FULL, DEFAULT_BLOCK_IF_QUEUE_FULL);
-
-		// maxPendingMessages
-
 		maxPendingMessages = ValidationUtils.requireGreaterThan(configuration.getInt(MAX_PENDING_MESSAGES, DEFAULT_MAX_PENDING_MESSAGES), 0, MAX_PENDING_MESSAGES + " must be greater than 0");
-
-		// authentication
 
 		if (hasAuthenticationType) {
 			switch (authenticationType) {
@@ -149,8 +128,6 @@ public class PulsarDestinationConfig extends DestinationConfig {
 			}
 		}
 
-		// timeouts
-
 		if (configuration.containsKey(SEND_TIMEOUT_SECONDS)) {
 			sendTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(SEND_TIMEOUT_SECONDS, DEFAULT_SEND_TIMEOUT_SECONDS), SEND_TIMEOUT_SECONDS + " must be non-negative");
 			hasSendTimeout = true;
@@ -159,77 +136,18 @@ public class PulsarDestinationConfig extends DestinationConfig {
 		operationTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(OPERATION_TIMEOUT_SECONDS, DEFAULT_OPERATION_TIMEOUT_SECONDS), OPERATION_TIMEOUT_SECONDS + " must be non-negative");
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
 		keepAliveIntervalSeconds = ValidationUtils.requireNonNegative(configuration.getInt(KEEP_ALIVE_INTERVAL_SECONDS, DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS), KEEP_ALIVE_INTERVAL_SECONDS + " must be non-negative");
-
-		// optional settings
-
 		producerName = configuration.getString(PRODUCER_NAME, "").trim();
 		listenerName = configuration.getString(LISTENER_NAME, "").trim();
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		hasProducerName = ValidationUtils.isNotBlank(producerName);
 
-		// clientBuilder
+		// what is not configured stays with the Pulsar client
 
-		clientBuilder = PulsarClient.builder()
-			.serviceUrl(serviceUrl);
-
-		if (configuration.containsKey(OPERATION_TIMEOUT_SECONDS)) {
-			clientBuilder.operationTimeout(operationTimeoutSeconds, TimeUnit.SECONDS);
-		}
-
-		if (configuration.containsKey(CONNECTION_TIMEOUT_SECONDS)) {
-			clientBuilder.connectionTimeout(connectionTimeoutSeconds, TimeUnit.SECONDS);
-		}
-
-		if (configuration.containsKey(KEEP_ALIVE_INTERVAL_SECONDS)) {
-			clientBuilder.keepAliveInterval(keepAliveIntervalSeconds, TimeUnit.SECONDS);
-		}
-
-		// listenerName (for multi-listener clusters)
-
-		if (ValidationUtils.isNotBlank(listenerName)) {
-			clientBuilder.listenerName(listenerName);
-		}
-
-		// authentication
-
-		if (ValidationUtils.isNotNull(oauth)) {
-			clientBuilder.authentication(AuthenticationFactory.token(() -> oauth.getAccessToken().getValue()));
-		} else if (ValidationUtils.isNotBlank(token)) {
-			clientBuilder.authentication(AuthenticationFactory.token(token));
-		} else if (ValidationUtils.isNotBlank(username)) {
-			var basicAuth = new AuthenticationBasic();
-			basicAuth.configure(PulsarUtils.createBasicAuthenticationParameters(username, password));
-			clientBuilder.authentication(basicAuth);
-		}
-
-		// tls
-
-		if (tls.isEnabled()) {
-
-			// hostname verification
-
-			clientBuilder.enableTlsHostnameVerification(tls.isVerifyHostname());
-
-			// use JKS-based TLS (is required even for just truststore-only TLS)
-
-			clientBuilder.useKeyStoreTls(true);
-
-			// truststore
-
-			clientBuilder.tlsTrustStoreType(tls.getTrustStoreType());
-			clientBuilder.tlsTrustStorePath(tls.getTrustStoreFilePath());
-			clientBuilder.tlsTrustStorePassword(tls.getTrustStorePassword());
-
-			// keystore (only for mTLS - when key-store was explicitly configured)
-
-			if (tls.isKeyStoreConfigured()) {
-				clientBuilder.tlsKeyStoreType(tls.getKeyStoreType());
-				clientBuilder.tlsKeyStorePath(tls.getKeyStoreFilePath());
-				clientBuilder.tlsKeyStorePassword(tls.getKeyStorePassword());
-			}
-		}
+		clientBuilder = PulsarUtils.createClientBuilder(new PulsarUtils.ClientSettings(serviceUrl, listenerName,
+			configuration.containsKey(OPERATION_TIMEOUT_SECONDS) ? operationTimeoutSeconds : null,
+			configuration.containsKey(CONNECTION_TIMEOUT_SECONDS) ? connectionTimeoutSeconds : null,
+			configuration.containsKey(KEEP_ALIVE_INTERVAL_SECONDS) ? keepAliveIntervalSeconds : null,
+			PulsarUtils.createAuthentication(oauth, token, username, password)), tls);
 	}
 }

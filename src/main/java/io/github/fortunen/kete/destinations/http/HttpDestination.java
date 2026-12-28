@@ -1,19 +1,16 @@
 package io.github.fortunen.kete.destinations.http;
 
-import java.io.IOException;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.OAuthMaterial;
+import io.github.fortunen.kete.utils.HttpEndpointUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -28,11 +25,6 @@ import lombok.SneakyThrows;
 @EqualsAndHashCode(callSuper = true)
 @ToString(callSuper = true, exclude = {"authHeaderValue"})
 public class HttpDestination extends Destination<HttpDestinationConfig> {
-
-	public static final String AUTHORIZATION = "Authorization";
-	public static final String MESSAGE_HEADER_CONTENT_TYPE = "Content-Type";
-	public static final String MESSAGE_HEADER_EVENT_TYPE = "x-" + Constants.MESSAGE_HEADER_EVENT_TYPE;
-	public static final String MESSAGE_HEADER_EVENT_KIND = "x-" + Constants.MESSAGE_HEADER_EVENT_KIND;
 
 	private String url;
 	private String method;
@@ -51,8 +43,6 @@ public class HttpDestination extends Destination<HttpDestinationConfig> {
 
 		ValidationUtils.requireNonNull(config, "config is required");
 
-		// customHeaders
-
 		url = config.getUrl();
 		oauth = config.getOauth();
 		method = config.getMethod();
@@ -64,19 +54,11 @@ public class HttpDestination extends Destination<HttpDestinationConfig> {
 		httpClient = config.getClientBuilder().build();
 		customHeaders = config.getFilteredCustomHeaders();
 
-		// verify connection (templated URLs are only known per event)
+		// a templated URL is only known per event
 
-		if (isUrlTemplated) {
-			return;
+		if (!isUrlTemplated) {
+			HttpEndpointUtils.verifyConnection(httpClient, config.getScheme() + "://" + config.getHost() + ":" + config.getPort(), timeout);
 		}
-
-		var testRequest = HttpRequest.newBuilder()
-			.uri(URI.create(config.getScheme() + "://" + config.getHost() + ":" + config.getPort()))
-			.timeout(timeout)
-			.GET()
-			.build();
-
-		httpClient.send(testRequest, HttpResponse.BodyHandlers.discarding());
 	}
 
 	@Override
@@ -90,51 +72,15 @@ public class HttpDestination extends Destination<HttpDestinationConfig> {
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// actualUrl
-
 		var actualUrl = isUrlTemplated ? TemplateUtils.substitute(url, message) : url;
-
-		// body
-
 		var payload = encodePayload(message.eventBody());
+		var requestBuilder = HttpEndpointUtils.createRequestBuilder(actualUrl, timeout);
 
-		// request
+		HttpEndpointUtils.addAuthentication(requestBuilder, isOauthEnabled ? oauth : null, authHeaderName, authHeaderValue);
+		HttpEndpointUtils.addHeaders(requestBuilder, customHeaders, message, message.contentType());
+		HttpEndpointUtils.addEncodingHeaders(requestBuilder, config.getContentEncodingName(), config.getContentTransferEncodingName());
 
-		var requestBuilder = HttpRequest
-			.newBuilder()
-			.uri(URI.create(actualUrl))
-			.timeout(timeout);
-
-		if (isOauthEnabled) {
-			requestBuilder.header(AUTHORIZATION, oauth.getAccessToken().toAuthorizationHeader());
-		} else if (ValidationUtils.isNotNull(authHeaderName)) {
-			requestBuilder.header(authHeaderName, authHeaderValue);
-		}
-
-		// headers
-
-		for (var entry : customHeaders) {
-			requestBuilder.header(entry.getKey(), entry.getValue());
-		}
-
-		requestBuilder
-			.header(MESSAGE_HEADER_EVENT_KIND, message.kind())
-			.header(MESSAGE_HEADER_EVENT_TYPE, message.eventType())
-			.header(MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-
-		if (config.getContentEncodingName() != null) {
-			requestBuilder.header("Content-Encoding", config.getContentEncodingName());
-		}
-
-		if (config.getContentTransferEncodingName() != null) {
-			requestBuilder.header("Content-Transfer-Encoding", config.getContentTransferEncodingName());
-		}
-
-		requestBuilder.method(method, HttpRequest.BodyPublishers.ofByteArray(payload));
-
-		var response = httpClient.send(requestBuilder.build(), HttpResponse.BodyHandlers.ofString());
-
-		ValidationUtils.requireTrue(response.statusCode() >= 200 && response.statusCode() < 300, () -> new IOException("HTTP " + response.statusCode() + " : " + response.body()));
+		HttpEndpointUtils.send(httpClient, requestBuilder.method(method, HttpRequest.BodyPublishers.ofByteArray(payload)).build());
 	}
 
 	@Override

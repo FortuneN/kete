@@ -1,15 +1,28 @@
 package io.github.fortunen.kete.utils;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+import org.apache.commons.configuration2.MapConfiguration;
+
+import io.github.fortunen.kete.Constants;
+import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.TlsMaterial;
 import io.lettuce.core.ClientOptions;
+import io.lettuce.core.RedisClient;
 import io.lettuce.core.RedisURI;
 import io.lettuce.core.SocketOptions;
 import io.lettuce.core.SslOptions;
+import io.lettuce.core.XAddArgs;
+import io.lettuce.core.api.sync.RedisCommands;
 import io.lettuce.core.cluster.ClusterClientOptions;
+import io.lettuce.core.cluster.RedisClusterClient;
+import io.lettuce.core.cluster.api.sync.RedisAdvancedClusterCommands;
 
 public final class RedisUtils {
 
@@ -19,6 +32,10 @@ public final class RedisUtils {
 	public static final String MODE_SENTINEL = "sentinel";
 	public static final String MODE_STANDALONE = "standalone";
 	public static final int DEFAULT_SENTINEL_PORT = 26379;
+	public static final String STREAM_FIELD_BODY = "body";
+	public static final String SENTINEL_NODES = "sentinel-nodes";
+	public static final String CLUSTER_NODES = "cluster-nodes";
+	public static final String SENTINEL_MASTER_ID = "sentinel-master-id";
 
 	// what every Redis destination needs to build its Lettuce URI and client options
 
@@ -32,6 +49,26 @@ public final class RedisUtils {
 	}
 
 	public record ClientMaterial(RedisURI redisUri, ClientOptions clientOptions, List<RedisURI> clusterNodeUris, ClusterClientOptions clusterClientOptions) {}
+
+	// each mode has settings of its own, which are only read and required in that mode
+
+	public static ClientMaterial createClientMaterial(String mode, Settings settings, MapConfiguration configuration, TlsMaterial tls) {
+
+		ValidationUtils.requireNonNull(mode, "mode is required");
+		ValidationUtils.requireNonNull(configuration, "configuration is required");
+
+		return switch (mode) {
+			case MODE_STANDALONE -> createStandalone(settings, tls);
+			case MODE_SENTINEL -> createSentinel(settings,
+				ValidationUtils.requireNonBlank(configuration.getString(SENTINEL_MASTER_ID, "").trim(), SENTINEL_MASTER_ID + " is required for sentinel mode"),
+				ValidationUtils.requireNonBlank(configuration.getString(SENTINEL_NODES, "").trim(), SENTINEL_NODES + " is required for sentinel mode"),
+				tls);
+			case MODE_CLUSTER -> createCluster(settings,
+				ValidationUtils.requireNonBlank(configuration.getString(CLUSTER_NODES, "").trim(), CLUSTER_NODES + " is required for cluster mode"),
+				tls);
+			default -> throw new IllegalStateException("unsupported mode: '" + mode + "' — valid options: standalone, sentinel, cluster");
+		};
+	}
 
 	public static SslOptions createSslOptions(TlsMaterial tls) {
 
@@ -132,6 +169,79 @@ public final class RedisUtils {
 		}
 
 		return new ClientMaterial(null, null, nodeUris, optionsBuilder.build());
+	}
+
+	public static RedisClient createClient(ClientOptions clientOptions) {
+
+		var client = RedisClient.create();
+
+		client.setOptions(clientOptions);
+
+		return client;
+	}
+
+	public static RedisClusterClient createClusterClient(List<RedisURI> clusterNodeUris, ClusterClientOptions clusterClientOptions) {
+
+		var clusterClient = RedisClusterClient.create(clusterNodeUris);
+
+		clusterClient.setOptions(clusterClientOptions);
+
+		return clusterClient;
+	}
+
+	public static void verifyConnection(RedisCommands<String, String> commands) {
+
+		ValidationUtils.requireNonNull(commands, "commands is required");
+
+		var pong = commands.ping();
+
+		ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis connection test failed - expected PONG, got: " + pong);
+	}
+
+	public static void verifyClusterConnection(RedisAdvancedClusterCommands<String, String> clusterCommands) {
+
+		ValidationUtils.requireNonNull(clusterCommands, "clusterCommands is required");
+
+		var pong = clusterCommands.ping();
+
+		ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis cluster connection test failed - expected PONG, got: " + pong);
+	}
+
+	// a stream keeps every entry when maxLen is 0
+
+	public static XAddArgs createXAddArgs(long maxLen, boolean approximateTrimming) {
+
+		var xAddArgs = new XAddArgs();
+
+		if (maxLen > 0) {
+
+			xAddArgs.maxlen(maxLen);
+
+			if (approximateTrimming) {
+				xAddArgs.approximateTrimming();
+			}
+		}
+
+		return xAddArgs;
+	}
+
+	public static Map<String, String> createStreamFields(EventMessage message, Set<Map.Entry<String, String>> customHeaders) {
+
+		ValidationUtils.requireNonNull(message, "message is required");
+		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
+
+		var fields = new LinkedHashMap<String, String>();
+
+		for (var entry : customHeaders) {
+			fields.put(entry.getKey(), entry.getValue());
+		}
+
+		fields.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
+		fields.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
+		fields.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
+		fields.put(STREAM_FIELD_BODY, new String(message.eventBody(), StandardCharsets.UTF_8));
+
+		return fields;
 	}
 
 	// command timeout, authentication and TLS are the same for every mode; the Lettuce default

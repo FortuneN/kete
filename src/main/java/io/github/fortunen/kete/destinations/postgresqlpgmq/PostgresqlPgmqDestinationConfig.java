@@ -46,45 +46,15 @@ public class PostgresqlPgmqDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
-
-		// database
-
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 		database = ValidationUtils.requireNonBlank(configuration.getString(DATABASE, "").trim(), DATABASE + " is required");
-
-		// queue
-
 		queue = ValidationUtils.requireNonBlank(configuration.getString(QUEUE, "").trim(), QUEUE + " is required");
-
-		// username
-
 		username = ValidationUtils.requireNonBlank(configuration.getString(USERNAME, "").trim(), USERNAME + " is required");
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// clientName
-
 		clientName = configuration.getString(CLIENT_NAME, Constants.ID).trim();
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
-
-		// commandTimeoutSeconds
-
 		commandTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(COMMAND_TIMEOUT_SECONDS, DEFAULT_COMMAND_TIMEOUT_SECONDS), COMMAND_TIMEOUT_SECONDS + " must be non-negative");
-
-		// precomputed fields
 
 		isQueueTemplated = TemplateUtils.containsTemplate(queue);
 		connectionMaterial = PostgresqlUtils.createConnectionMaterial(new PostgresqlUtils.Settings(host, port, database, username, password, clientName, commandTimeoutSeconds, connectionTimeoutSeconds), tls);

@@ -224,25 +224,19 @@ public class OAuthMaterial {
 
 			ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-			// enabled
-
 			material.enabled = configuration.getBoolean(ENABLED, false);
 
 			if (!material.enabled) {
 				return this;
 			}
 
-			// mode
-
 			var modeStr = configuration.getString(MODE, OAuthMode.EXTERNAL.name()).trim().toUpperCase(Locale.ROOT);
 
 			material.mode = ValidationUtils.tryParseEnum(OAuthMode.class, modeStr, true).orElse(OAuthMode.EXTERNAL);
 
-			// timeout (0 means no limit)
+			// 0 means no limit
 
 			material.timeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be non-negative");
-
-			// scope
 
 			var scopeStr = configuration.getString(SCOPE, "").trim();
 
@@ -250,22 +244,16 @@ public class OAuthMaterial {
 				material.scope = Scope.parse(scopeStr);
 			}
 
-			// configure
-
 			if (material.mode == OAuthMode.INTERNAL) {
 				configureInternalMode(configuration);
 			} else {
 				configureExternalMode(configuration);
 			}
 
-			// return
-
 			return this;
 		}
 
 		private void configureInternalMode(MapConfiguration configuration) {
-
-			// realm
 
 			var realm = configuration.getString(REALM, "").trim();
 
@@ -277,8 +265,6 @@ public class OAuthMaterial {
 
 			material.realm = realm;
 
-			// token url
-
 			var tokenUrl = configuration.getString(TOKEN_URL, "").trim();
 
 			if (ValidationUtils.isBlank(tokenUrl)) {
@@ -286,8 +272,6 @@ public class OAuthMaterial {
 			}
 
 			material.tokenUri = URI.create(tokenUrl);
-
-			// client id
 
 			var clientId = configuration.getString(CLIENT_ID, "").trim();
 
@@ -297,8 +281,6 @@ public class OAuthMaterial {
 
 			material.clientId = new ClientID(clientId);
 			material.autoRegisteredClientId = clientId;
-
-			// client secret
 
 			var clientSecret = configuration.getString(CLIENT_SECRET, "").trim();
 
@@ -324,19 +306,13 @@ public class OAuthMaterial {
 
 		public OAuthMaterial build() {
 
-			// mode
-
 			if (material.enabled && ValidationUtils.isNull(material.mode)) {
 				material.mode = OAuthMode.INTERNAL;
 			}
 
-			// register
-
 			if (material.requiresClientRegistration() && ValidationUtils.isNotNull(keycloakSession)) {
 				material.registerInternalClient(keycloakSession);
 			}
-
-			// return
 
 			return material;
 		}

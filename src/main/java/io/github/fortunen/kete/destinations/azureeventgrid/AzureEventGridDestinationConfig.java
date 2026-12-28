@@ -8,6 +8,7 @@ import com.azure.messaging.eventgrid.EventGridPublisherClientBuilder;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.AzureUtils;
+import io.github.fortunen.kete.utils.ConfigurationUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -51,80 +52,31 @@ public class AzureEventGridDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// endpoint (required)
-
-		endpoint = ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required");
-		ValidationUtils.requireValidUrl(endpoint, ENDPOINT + " must be a valid absolute URL");
-
-		// access-key (conditional)
-
+		endpoint = ValidationUtils.requireValidUrl(ValidationUtils.requireNonBlank(configuration.getString(ENDPOINT, "").trim(), ENDPOINT + " is required"), ENDPOINT + " must be a valid absolute URL");
 		accessKey = configuration.getString(ACCESS_KEY, "").trim();
 
-		// authentication-type (optional)
-
-		var hasAccessKey = ValidationUtils.isNotBlank(accessKey);
-
-		if (hasAuthenticationType) {
-			ValidationUtils.requireTrue(!hasAccessKey || authenticationType.equals("access-key"), "'" + ACCESS_KEY + "' cannot be set when '" + AUTHENTICATION_TYPE + "' is '" + authenticationType + "'");
-		}
-
-		// subject (optional, templatable)
+		AzureUtils.validateAuthentication(authenticationType, ACCESS_KEY, accessKey);
 
 		subject = configuration.getString(SUBJECT, "").trim();
 		hasSubject = ValidationUtils.isNotBlank(subject);
+		eventType = ValidationUtils.requireNonBlank(configuration.getString(EVENT_TYPE, DEFAULT_EVENT_TYPE).trim(), EVENT_TYPE + " cannot be blank");
+		dataVersion = ValidationUtils.requireNonBlank(configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim(), DATA_VERSION + " cannot be blank");
 
-		// event-type (optional, defaults to "KeycloakEvent", templatable)
-
-		eventType = configuration.getString(EVENT_TYPE, DEFAULT_EVENT_TYPE).trim();
-		ValidationUtils.requireNonBlank(eventType, EVENT_TYPE + " cannot be blank");
-
-		// data-version (optional, defaults to "1.0")
-
-		dataVersion = configuration.getString(DATA_VERSION, DEFAULT_DATA_VERSION).trim();
-		ValidationUtils.requireNonBlank(dataVersion, DATA_VERSION + " cannot be blank");
-
-		// cross-destination property rejection
-
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("queue", "").trim()), "'queue' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("topic", "").trim()), "'topic' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("stream", "").trim()), "'stream' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("event-hub", "").trim()), "'event-hub' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("session-id", "").trim()), "'session-id' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-id", "").trim()), "'partition-id' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("partition-key", "").trim()), "'partition-key' cannot be set for azure-eventgrid destinations");
-		ValidationUtils.requireTrue(ValidationUtils.isBlank(configuration.getString("connection-string", "").trim()), "'connection-string' cannot be set for azure-eventgrid destinations");
-
-		// timeout
+		ConfigurationUtils.requireNotSet(configuration, "cannot be set for azure-eventgrid destinations", "queue", "topic", "stream", "event-hub", "session-id", "partition-id", "partition-key", "connection-string");
 
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
 		timeout = Duration.ofSeconds(timeoutSeconds);
 
-		// precomputed fields
-
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
 		isEventTypeTemplated = TemplateUtils.containsTemplate(eventType);
-
-		// Azure HTTP client (with optional TLS)
-
 		httpClient = AzureUtils.createHttpClient(tls, timeout, AzureUtils.getResponseTimeout(configuration));
-
-		// Event Grid client builder (destination calls .buildEventGridEventPublisherClient())
 
 		eventGridClientBuilder = new EventGridPublisherClientBuilder()
 			.endpoint(endpoint)
 			.httpClient(httpClient);
 
-		if (hasAuthenticationType) {
-			AzureUtils.configureAuthentication(authenticationType, configuration, "access-key",
-				() -> {
-					ValidationUtils.requireNonBlank(accessKey, ACCESS_KEY + " is required when " + AUTHENTICATION_TYPE + " is 'access-key'");
-					eventGridClientBuilder.credential(new AzureKeyCredential(accessKey));
-				},
-				credential -> eventGridClientBuilder.credential(credential)
-			);
-		} else {
-			ValidationUtils.requireNonBlank(accessKey, "'" + ACCESS_KEY + "' or '" + AUTHENTICATION_TYPE + "' must be set");
-			eventGridClientBuilder.credential(new AzureKeyCredential(accessKey));
-		}
+		AzureUtils.authenticate(authenticationType, configuration, ACCESS_KEY, accessKey,
+			key -> eventGridClientBuilder.credential(new AzureKeyCredential(key)),
+			credential -> eventGridClientBuilder.credential(credential));
 	}
 }

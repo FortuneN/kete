@@ -5,16 +5,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.Amqp1Utils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
-import org.apache.qpid.jms.JmsConnection;
-import org.apache.qpid.jms.JmsSession;
 
 import jakarta.jms.Connection;
-import jakarta.jms.JMSException;
 import jakarta.jms.MessageProducer;
 import jakarta.jms.Session;
 import lombok.Data;
@@ -48,43 +45,21 @@ public class Amqp1Destination extends Destination<Amqp1DestinationConfig> {
 		isDestinationIsQueue = config.isDestinationIsQueue();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 		isQueueOrTopicNameTemplated = config.isQueueOrTopicNameTemplated();
-
-		// verify connection
-
 		connection = config.getConnectionFactory().createConnection();
 		connection.start();
 
 		session = connection.createSession(false, Session.AUTO_ACKNOWLEDGE);
 		producer = session.createProducer(null);
-
-		if (config.isHasPriority()) {
-			producer.setPriority(config.getPriority());
-		}
-
-		producer.setDeliveryMode(config.getDeliveryMode());
-		producer.setTimeToLive(config.getTimeToLiveSeconds() * 1000);
+		Amqp1Utils.configureProducer(producer, config.getDeliveryMode(), config.isHasPriority() ? config.getPriority() : null, config.getTimeToLiveSeconds());
 
 		if (!isQueueOrTopicNameTemplated) {
-			jmsDestination = isDestinationIsQueue ? session.createQueue(queueOrTopicName) : session.createTopic(queueOrTopicName);
+			jmsDestination = Amqp1Utils.createDestination(session, queueOrTopicName, isDestinationIsQueue);
 		}
 	}
 
 	@Override
 	public boolean isHealthy() {
-
-		if (ValidationUtils.isNull(connection) || ValidationUtils.isNull(session) || ValidationUtils.isNull(producer)) {
-			return false;
-		}
-
-		// the jakarta.jms API exposes no state, but the Qpid JMS implementation does (atomic
-		// flag reads); with no failover configured a dropped connection is terminal, so probe
-		// the implementation when available and stay portable otherwise
-
-		if (connection instanceof JmsConnection jmsConnection && (jmsConnection.isClosed() || jmsConnection.isFailed() || !jmsConnection.isConnected())) {
-			return false;
-		}
-
-		return !(session instanceof JmsSession jmsSession) || !jmsSession.isClosed();
+		return ValidationUtils.isNotNull(connection) && ValidationUtils.isNotNull(session) && ValidationUtils.isNotNull(producer) && Amqp1Utils.isOpen(connection, session);
 	}
 
 	@Override
@@ -93,35 +68,10 @@ public class Amqp1Destination extends Destination<Amqp1DestinationConfig> {
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// destination
-
 		var actualQueueOrTopicName = isQueueOrTopicNameTemplated ? TemplateUtils.substitute(queueOrTopicName, message) : queueOrTopicName;
+		var destination = isQueueOrTopicNameTemplated ? Amqp1Utils.getDestination(destinationCache, session, actualQueueOrTopicName, isDestinationIsQueue) : jmsDestination;
 
-		var destination = isQueueOrTopicNameTemplated ? destinationCache.computeIfAbsent(actualQueueOrTopicName, name -> {
-			try {
-				return isDestinationIsQueue ? session.createQueue(name) : session.createTopic(name);
-			} catch (JMSException exception) {
-				throw new RuntimeException(exception);
-			}
-		}) : jmsDestination;
-
-		// message
-
-		var jmsMessage = session.createBytesMessage();
-
-		jmsMessage.writeBytes(message.eventBody());
-
-		for (var entry : customHeadersEntrySet) {
-			jmsMessage.setStringProperty(entry.getKey(), entry.getValue());
-		}
-
-		jmsMessage.setStringProperty(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		jmsMessage.setStringProperty(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-		jmsMessage.setStringProperty(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-
-		// send
-
-		producer.send(destination, jmsMessage);
+		producer.send(destination, Amqp1Utils.createMessage(session, message, customHeadersEntrySet));
 	}
 
 	@Override

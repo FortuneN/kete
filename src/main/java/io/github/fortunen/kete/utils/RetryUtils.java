@@ -29,9 +29,6 @@ public final class RetryUtils {
 		}
 
 		var builder = RetryConfig.custom().failAfterMaxAttempts(true);
-
-		// maxAttempts
-
 		var maxAttemptsString = configuration.getString(MAX_ATTEMPTS, "");
 
 		if (ValidationUtils.isNotBlank(maxAttemptsString)) {
@@ -47,8 +44,6 @@ public final class RetryUtils {
 			});
 		}
 
-		// waitDuration
-
 		var waitDurationString = configuration.getString(WAIT_DURATION, "");
 
 		if (ValidationUtils.isNotBlank(waitDurationString)) {
@@ -63,8 +58,6 @@ public final class RetryUtils {
 
 			});
 		}
-
-		// return
 
 		return Retry.of(Constants.ID + "-" + retryNumber.getAndIncrement(), builder.build());
 	}

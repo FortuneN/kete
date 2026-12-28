@@ -4,14 +4,13 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.NatsUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Connection;
 import io.nats.client.Nats;
-import io.nats.client.impl.Headers;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -37,17 +36,13 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 		subject = config.getSubject();
 		isSubjectTemplated = config.isSubjectTemplated();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
-		
-		// verify connection
-		
 		connection = Nats.connect(config.getNatsOptions());
-		
-		ValidationUtils.requireTrue(connection.getStatus() == Connection.Status.CONNECTED, "failed to connect to NATS server");
+		ValidationUtils.requireTrue(NatsUtils.isConnected(connection), "failed to connect to NATS server");
 	}
 
 	@Override
 	public boolean isHealthy() {
-		return ValidationUtils.isNotNull(connection) && connection.getStatus() == Connection.Status.CONNECTED;
+		return ValidationUtils.isNotNull(connection) && NatsUtils.isConnected(connection);
 	}
 
 	@Override
@@ -56,25 +51,9 @@ public class NatsDestination extends Destination<NatsDestinationConfig> {
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// subject
-
 		var actualSubject = isSubjectTemplated ? TemplateUtils.substitute(subject, message) : subject;
 
-		// headers (message headers take priority over custom headers)
-
-		var headers = new Headers();
-
-		for (var entry : customHeadersEntrySet) {
-			headers.add(entry.getKey(), entry.getValue());
-		}
-
-		headers.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		headers.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-		headers.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-
-		// publish
-
-		connection.publish(actualSubject, headers, message.eventBody());
+		connection.publish(actualSubject, NatsUtils.createHeaders(message, customHeadersEntrySet), message.eventBody());
 	}
 
 	@Override

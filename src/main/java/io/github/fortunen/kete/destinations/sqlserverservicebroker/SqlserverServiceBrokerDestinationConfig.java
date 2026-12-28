@@ -55,57 +55,18 @@ public class SqlserverServiceBrokerDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
-
-		// database
-
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 		database = ValidationUtils.requireNonBlank(configuration.getString(DATABASE, "").trim(), DATABASE + " is required");
-
-		// fromService
-
 		fromService = ValidationUtils.requireNonBlank(configuration.getString(FROM_SERVICE, "").trim(), FROM_SERVICE + " is required");
-
-		// toService
-
 		toService = ValidationUtils.requireNonBlank(configuration.getString(TO_SERVICE, "").trim(), TO_SERVICE + " is required");
-
-		// contract
-
 		contract = ValidationUtils.requireNonBlank(configuration.getString(CONTRACT, DEFAULT_CONTRACT).trim(), CONTRACT + " is required");
-
-		// messageType
-
 		messageType = ValidationUtils.requireNonBlank(configuration.getString(MESSAGE_TYPE, DEFAULT_MESSAGE_TYPE).trim(), MESSAGE_TYPE + " is required");
-
-		// username
-
 		username = ValidationUtils.requireNonBlank(configuration.getString(USERNAME, "").trim(), USERNAME + " is required");
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// clientName
-
 		clientName = configuration.getString(CLIENT_NAME, Constants.ID).trim();
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
-
-		// commandTimeoutSeconds
-
 		commandTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(COMMAND_TIMEOUT_SECONDS, DEFAULT_COMMAND_TIMEOUT_SECONDS), COMMAND_TIMEOUT_SECONDS + " must be non-negative");
-
-		// precomputed fields
 
 		isToServiceTemplated = TemplateUtils.containsTemplate(toService);
 		isMessageTypeTemplated = TemplateUtils.containsTemplate(messageType);

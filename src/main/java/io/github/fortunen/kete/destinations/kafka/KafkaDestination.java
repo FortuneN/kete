@@ -1,18 +1,14 @@
 package io.github.fortunen.kete.destinations.kafka;
 
-import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 
-import org.apache.kafka.clients.admin.AdminClient;
 import org.apache.kafka.clients.producer.KafkaProducer;
-import org.apache.kafka.clients.producer.ProducerRecord;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.KafkaUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -26,7 +22,6 @@ import lombok.SneakyThrows;
 @EqualsAndHashCode(callSuper = true)
 public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 
-	public static final int ADMIN_CLOSE_TIMEOUT_SECONDS = 1;
 	public static final int CLUSTER_DESCRIBE_TIMEOUT_SECONDS = 10;
 
 	private String topic;
@@ -40,39 +35,16 @@ public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 
 		ValidationUtils.requireNonNull(config, "config is required");
 
-		// JAAS LoginContext uses Thread Context ClassLoader to find LoginModule classes.
-		// After shading, classes like PlainLoginModule live under kete.org.apache.kafka.*
-		// but are only visible to the classloader that loaded this JAR (Keycloak's provider classloader).
-		// We temporarily set the TCCL so JAAS can discover shaded LoginModule classes.
+		topic = config.getTopic();
+		isTopicTemplated = config.isTopicTemplated();
+		customHeadersBytesEntrySet = config.getCustomHeadersBytesEntrySet();
 
-		var originalClassLoader = Thread.currentThread().getContextClassLoader();
+		// verify connection, before there is a producer to close: closing either client without a limit
+		// waits for the answer that already timed out
 
-		try {
+		KafkaUtils.verifyConnection(config.getProducerConfiguration(), CLUSTER_DESCRIBE_TIMEOUT_SECONDS);
 
-			Thread.currentThread().setContextClassLoader(KafkaDestination.class.getClassLoader());
-
-			topic = config.getTopic();
-			isTopicTemplated = config.isTopicTemplated();
-			customHeadersBytesEntrySet = config.getCustomHeadersBytesEntrySet();
-
-			// verify connection, before there is a producer to close: closing either client without a limit
-			// waits for the answer that already timed out
-
-			var admin = AdminClient.create(config.getProducerConfiguration());
-
-			try {
-				admin.describeCluster().clusterId().get(Duration.ofSeconds(CLUSTER_DESCRIBE_TIMEOUT_SECONDS).toMillis(), TimeUnit.MILLISECONDS);
-			} finally {
-				admin.close(Duration.ofSeconds(ADMIN_CLOSE_TIMEOUT_SECONDS));
-			}
-
-			// producer
-
-			producer = new KafkaProducer<>(config.getProducerConfiguration());
-
-		} finally {
-			Thread.currentThread().setContextClassLoader(originalClassLoader);
-		}
+		producer = KafkaUtils.createProducer(config.getProducerConfiguration());
 	}
 
 	@Override
@@ -86,29 +58,9 @@ public class KafkaDestination extends Destination<KafkaDestinationConfig> {
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// topic
-
 		var actualTopic = isTopicTemplated ? TemplateUtils.substitute(topic, message) : topic;
 
-		// record
-
-		var producerRecord = new ProducerRecord<String, byte[]>(actualTopic, message.eventType(), message.eventBody());
-
-		// headers
-
-		var headers = producerRecord.headers();
-
-		for (var entry : customHeadersBytesEntrySet) {
-			headers.add(entry.getKey(), entry.getValue());
-		}
-
-		headers.add(Constants.MESSAGE_HEADER_EVENT_KIND, message.kindBytes());
-		headers.add(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventTypeBytes());
-		headers.add(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentTypeBytes());
-
-		// send
-
-		producer.send(producerRecord).get();
+		KafkaUtils.send(producer, KafkaUtils.createRecord(actualTopic, message, customHeadersBytesEntrySet));
 	}
 
 	@Override

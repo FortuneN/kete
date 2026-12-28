@@ -5,6 +5,7 @@ import java.util.HashMap;
 import javax.net.SocketFactory;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.StompUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -55,80 +56,19 @@ public class StompDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
-		port = configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_TCP_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
-
-		// destination
-
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, tls.isEnabled() ? DEFAULT_TLS_PORT : DEFAULT_TCP_PORT), PORT);
 		destination = ValidationUtils.requireNonBlank(configuration.getString(DESTINATION, "").trim(), DESTINATION + " is required");
-
-		// virtualHost
-
 		virtualHost = configuration.getString(VIRTUAL_HOST, host).trim();
-
-		// username
-
 		username = configuration.getString(USERNAME, "").trim();
-
-		// password
-
 		password = configuration.getString(PASSWORD, "").trim();
-
-		// receiptEnabled
-
 		receiptEnabled = configuration.getBoolean(RECEIPT_ENABLED, DEFAULT_RECEIPT_ENABLED);
-
-		// heartBeatOutgoingSeconds
-
-		heartBeatOutgoingSeconds = configuration.getInt(HEART_BEAT_OUTGOING_SECONDS, DEFAULT_HEART_BEAT_SECONDS);
-
-		ValidationUtils.requireNonNegative(heartBeatOutgoingSeconds, HEART_BEAT_OUTGOING_SECONDS + " must be non-negative");
-
-		// heartBeatIncomingSeconds
-
-		heartBeatIncomingSeconds = configuration.getInt(HEART_BEAT_INCOMING_SECONDS, DEFAULT_HEART_BEAT_SECONDS);
-
-		ValidationUtils.requireNonNegative(heartBeatIncomingSeconds, HEART_BEAT_INCOMING_SECONDS + " must be non-negative");
-
-		// readTimeoutSeconds
-
-		readTimeoutSeconds = configuration.getInt(READ_TIMEOUT_SECONDS, DEFAULT_READ_TIMEOUT_SECONDS);
-
-		ValidationUtils.requireGreaterThan(readTimeoutSeconds, 0, READ_TIMEOUT_SECONDS + " must be greater than 0");
-
-		// socketFactory
-
-		socketFactory = tls.isEnabled() ? tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory() : SocketFactory.getDefault();
-
-		// precomputed fields
+		heartBeatOutgoingSeconds = ValidationUtils.requireNonNegative(configuration.getInt(HEART_BEAT_OUTGOING_SECONDS, DEFAULT_HEART_BEAT_SECONDS), HEART_BEAT_OUTGOING_SECONDS + " must be non-negative");
+		heartBeatIncomingSeconds = ValidationUtils.requireNonNegative(configuration.getInt(HEART_BEAT_INCOMING_SECONDS, DEFAULT_HEART_BEAT_SECONDS), HEART_BEAT_INCOMING_SECONDS + " must be non-negative");
+		readTimeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(READ_TIMEOUT_SECONDS, DEFAULT_READ_TIMEOUT_SECONDS), 0, READ_TIMEOUT_SECONDS + " must be greater than 0");
 
 		isDestinationTemplated = TemplateUtils.containsTemplate(destination);
-
-		// connectHeaders
-
-		connectHeaders = new HashMap<String, String>();
-
-		if (ValidationUtils.isNotBlank(username)) {
-			connectHeaders.put("login", username);
-		}
-
-		if (ValidationUtils.isNotBlank(password)) {
-			connectHeaders.put("passcode", password);
-		}
-
-		connectHeaders.put("accept-version", "1.1,1.2");
-
-		if (ValidationUtils.isNotBlank(virtualHost)) {
-			connectHeaders.put("host", virtualHost);
-		}
-
-		connectHeaders.put("heart-beat", (heartBeatOutgoingSeconds * 1000) + "," + (heartBeatIncomingSeconds * 1000));
+		socketFactory = StompUtils.createSocketFactory(tls);
+		connectHeaders = StompUtils.createConnectHeaders(username, password, virtualHost, heartBeatOutgoingSeconds, heartBeatIncomingSeconds);
 	}
 }

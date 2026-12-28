@@ -3,10 +3,10 @@ package io.github.fortunen.kete.destinations.gcppubsub;
 import java.time.Duration;
 
 import com.google.api.client.http.HttpTransport;
-import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.auth.oauth2.GoogleCredentials;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GcpPubSubUtils;
 import io.github.fortunen.kete.utils.GcpUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
@@ -52,51 +52,23 @@ public class GcpPubSubDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// project
-
 		project = ValidationUtils.requireNonBlank(configuration.getString(PROJECT, "").trim(), PROJECT + " is required");
-
-		// topic
-
 		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), TOPIC + " is required");
-
-		// url
-
 		url = ValidationUtils.requireValidUrl(configuration.getString(URL, DEFAULT_URL).trim(), URL + " must be a valid absolute URL");
-
-		// credentials
-
 		credentials = GcpUtils.configureAuthentication(authenticationType, configuration, PUBSUB_SCOPE);
 		authenticated = ValidationUtils.isNotNull(credentials);
 
 		ValidationUtils.requireFalse(!authenticated && DEFAULT_URL.equalsIgnoreCase(url), "credentials are required for " + DEFAULT_URL);
 
-		// ordering key (optional)
-
 		orderingKey = configuration.getString(ORDERING_KEY, "").trim();
-
-		// timeoutSeconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
 		hasTimeoutSeconds = configuration.containsKey(TIMEOUT_SECONDS);
-
-		// precomputed fields
 
 		isTopicTemplated = TemplateUtils.containsTemplate(topic);
 		hasOrderingKey = ValidationUtils.isNotBlank(orderingKey);
 		isOrderingKeyTemplated = TemplateUtils.containsTemplate(orderingKey);
 		publishTopicPrefix = "projects/" + project + "/topics/";
-
-		// HTTP transport (with optional TLS)
-
-		if (tls.isEnabled()) {
-			httpTransport = new NetHttpTransport.Builder().setSslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory()).build();
-		} else {
-			httpTransport = new NetHttpTransport();
-		}
+		httpTransport = GcpPubSubUtils.createHttpTransport(tls);
 	}
 }

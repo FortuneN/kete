@@ -12,7 +12,6 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 
-
 @Data
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
@@ -41,41 +40,15 @@ public class NatsDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// servers
-
 		servers = NatsUtils.parseServers(ValidationUtils.requireNonBlank(configuration.getString(SERVERS, "").trim(), SERVERS + " is required"));
-
-		// subject
-
 		subject = ValidationUtils.requireNonBlank(configuration.getString(SUBJECT, "").trim(), SUBJECT + " is required");
-
-		// connectionTimeoutSeconds
-
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
-
-		// pingIntervalSeconds
-
 		pingIntervalSeconds = ValidationUtils.requireNonNegative(configuration.getInt(PING_INTERVAL_SECONDS, DEFAULT_PING_INTERVAL_SECONDS), PING_INTERVAL_SECONDS + " must be non-negative");
-
-		// connectionName
-
 		connectionName = configuration.getString(CONNECTION_NAME, Constants.ID).trim();
-
-		// authMaterial
-
 		authMaterial = new NatsAuthMaterial();
 		authMaterial.initialize(configuration);
 
-		// precomputed fields
-
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
-
-		// natsOptions
-
-		var builder = NatsUtils.createOptionsBuilder(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, tls);
-
-		authMaterial.applyTo(builder);
-
-		natsOptions = builder.build();
+		natsOptions = NatsUtils.createOptions(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, authMaterial, tls);
 	}
 }
