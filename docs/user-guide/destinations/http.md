@@ -146,7 +146,9 @@ kete.routes.my-api.destination.headers.X-Source=keycloak
 
 Every request also carries the standard `x-eventkind`, `x-eventtype` and `Content-Type` headers. Custom headers with those names (case-insensitive), or named `eventkind`/`eventtype`/`contenttype`, are ignored.
 
-The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself. A custom header with one of these names makes every send fail.
+The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself. With a custom header of one of these names the route does not start.
+
+The header of the configured [authentication](#authentication) wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: any other character is sent as `?` or keeps the route from starting.
 
 ### Responses
 

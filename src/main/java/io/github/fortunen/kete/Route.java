@@ -60,8 +60,6 @@ public class Route implements AutoCloseable {
 		destinationConfig.setKeycloakSession(session);
 		destinationConfig.initialize();
 
-		// destinationKind
-
 		destinationKind = destinationConfig.getDestinationKind();
 
 		// retries are counted per route

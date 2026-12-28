@@ -121,9 +121,9 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `username` | `""` | Redis username (Redis 6+) | `default` |
 | `password` | `""` | Redis password. In `sentinel` mode it goes to the Redis servers only; Sentinels that need a password themselves are not supported | `secret123` |
 | `mode` | `standalone` | Connection mode: `standalone`, `sentinel`, or `cluster` | `sentinel` |
-| `sentinel-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `sentinel` mode) | `sentinel1:26379,sentinel2:26379` |
+| `sentinel-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `sentinel` mode). An IPv6 address goes in brackets: `[2001:db8::1]:26379` | `sentinel1:26379,sentinel2:26379` |
 | `sentinel-master-id` | _(empty)_ | Sentinel master name (required for `sentinel` mode) | `mymaster` |
-| `cluster-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `cluster` mode) | `node1:6379,node2:6379,node3:6379` |
+| `cluster-nodes` | _(empty)_ | Comma-separated `host:port` pairs (required for `cluster` mode). An IPv6 address goes in brackets: `[2001:db8::1]:6379` | `node1:6379,node2:6379,node3:6379` |
 | `client-name` | `kete` | Client name for connection | `keycloak-events` |
 | `connection-timeout-seconds` | `10` | TCP connect timeout in seconds (`0` keeps the Lettuce default of 10 seconds) | `30` |
 | `command-timeout-seconds` | `10` | Command timeout in seconds (always applied; bounds each send when a connection dies mid-command; `0` means no limit) | `30` |

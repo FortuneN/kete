@@ -1352,6 +1352,22 @@ public void shouldSendMessageToSubject() throws Exception {
 }
 ```
 
+#### Unit Tests of the Destination Helper Classes
+
+What a destination knows about its client library or protocol lives in `utils/XxxUtils`, and that is where it is tested: one test class per method under `unittests/utils/xxxutils/`, as for every other helper class. Mock the client library where a mock can show the mistake. Where it cannot (which bytes go out, which certificate is shown, what happens when the other side never answers), a test may talk to a small server in the same JVM on `127.0.0.1`. Containers and real services stay in the integration tests.
+
+Look in `testutils/` before writing such a server:
+
+| Helper | Stands in for |
+|---|---|
+| `RecordingHttpServer` | Any HTTP service, also with TLS and client certificates |
+| `RecordingGrpcServer` | Any gRPC service |
+| `RecordingWebSocketServer`, `FakeSocketioServer` | A WebSocket or Socket.IO server |
+| `FakeKafka`, `FakeMqttServer`, `FakeNats`, `FakePostgresql`, `FakeSqlserver` | The broker or server, as far as logging in and a few answers |
+| `FakeCloudTasks`, `RecordingAzureHttpClient` | Google Cloud Tasks and the Azure services |
+| `SilentServer` | A server that accepts the connection and never answers |
+| `TlsServer` | A server that accepts one TLS connection |
+
 ### 21.2 Integration & E2E Test Policy
 
 **RULE:** Tests requiring containers or external services are **expensive**, so each destination has a small fixed set. Add one only for behaviour that a unit test cannot prove, such as a real login, a silent server or a broker outage, and list it here.

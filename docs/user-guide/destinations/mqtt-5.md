@@ -160,7 +160,7 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `client-id-prefix` | `kete-<UUID>` | Client ID prefix; each pooled connection uses `<prefix>-<n>` as its client ID. When you set it, use a different prefix for every route and every Keycloak node: a broker closes the older of two connections with the same client ID | `keycloak` |
 | `clean-session` | `true` | Clean start (MQTT 5 term). `false` brings no benefit: every new connection has a new client ID, so no session is ever continued | `false` |
 | `connection-timeout-seconds` | `10` | Timeout in seconds for each step of connecting: opening the connection, the TLS handshake and the broker's answer. A broker that never answers is given up after three times this value; `0` waits without a limit | `60` |
-| `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds | `120` |
+| `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds, at most 65535 | `120` |
 | `max-inflight` | `2048` | Receive Maximum announced to the broker, 1–65535. It limits messages from the broker to KETE only; how many events KETE may have in flight is decided by the broker | `4096` |
 | `username` | `""` | MQTT username | `admin` |
 | `password` | `""` | MQTT password | `secret123` |

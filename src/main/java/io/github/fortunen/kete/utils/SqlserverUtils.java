@@ -15,7 +15,6 @@ import java.util.Queue;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.TimeUnit;
 
 import javax.net.SocketFactory;
 import javax.net.ssl.SSLEngine;
@@ -33,6 +32,10 @@ public final class SqlserverUtils {
 
 	public static final int CANCEL_GRACE_SECONDS = 5;
 	public static final int HEALTH_PROBE_MILLISECONDS = 1;
+
+	// the driver accepts no more: a longer time means this one
+
+	public static final int MAX_CONNECTION_TIMEOUT_SECONDS = 65535;
 
 	private static final String URL = "jdbc:sqlserver://";
 	private static final SQLServerDriver DRIVER = createDriver();
@@ -182,7 +185,7 @@ public final class SqlserverUtils {
 		properties.setProperty("databaseName", settings.database());
 		properties.setProperty("applicationName", settings.clientName());
 		properties.setProperty("portNumber", String.valueOf(settings.port()));
-		properties.setProperty("loginTimeout", String.valueOf(settings.connectionTimeoutSeconds()));
+		properties.setProperty("loginTimeout", String.valueOf(Math.min(settings.connectionTimeoutSeconds(), MAX_CONNECTION_TIMEOUT_SECONDS)));
 
 		if (ValidationUtils.isNotBlank(settings.password())) {
 			properties.setProperty("password", settings.password());
@@ -194,13 +197,11 @@ public final class SqlserverUtils {
 
 		// the server gets the chance to cancel a statement first: it would still run after a dropped connection, and the retry would send the event twice
 
-		properties.setProperty("socketTimeout", String.valueOf(settings.commandTimeoutSeconds() > 0 ? TimeUnit.SECONDS.toMillis(settings.commandTimeoutSeconds() + CANCEL_GRACE_SECONDS) : 0));
+		properties.setProperty("socketTimeout", String.valueOf(settings.commandTimeoutSeconds() > 0 ? TimeUtils.toMillis((long) settings.commandTimeoutSeconds() + CANCEL_GRACE_SECONDS) : 0));
 
 		// the driver keeps the socket of a connection to itself, and the health probe needs it
 
 		properties.setProperty("socketFactoryClass", TrackingSocketFactory.class.getName());
-
-		// tls
 
 		properties.setProperty("encrypt", String.valueOf(tls.isEnabled()));
 

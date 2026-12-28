@@ -1,13 +1,13 @@
 package io.github.fortunen.kete.destinations.awssns;
 
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.AwsSnsUtils;
+import io.github.fortunen.kete.utils.AwsUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -43,7 +43,7 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 
 		topic = config.getTopic();
 		subject = config.getSubject();
-        topicArn = config.getTopicArn();
+		topicArn = config.getTopicArn();
 		hasSubject = config.isHasSubject();
 		hasFifoGroupId = config.isHasFifoGroupId();
 		topicArnPrefix = config.getTopicArnPrefix();
@@ -53,8 +53,6 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 		snsClient = config.getSnsClientBuilder().build();
 		hasFifoDeduplicationId = config.isHasFifoDeduplicationId();
 		messageDeduplicationId = config.getMessageDeduplicationId();
-
-		// verify connection
 
 		snsClient.listTopics();
 	}
@@ -80,44 +78,16 @@ public class AwsSnsDestination extends Destination<AwsSnsDestinationConfig> {
 			}
 		}
 
-		// message attributes (start from precomputed static attributes)
-
-		var attributes = new HashMap<>(staticAttributes);
-
-		// built-in KETE attributes (always win on key conflict)
-
-		attributes.put(Constants.MESSAGE_HEADER_EVENT_KIND, MessageAttributeValue.builder().dataType("String").stringValue(message.kind()).build());
-		attributes.put(Constants.MESSAGE_HEADER_EVENT_TYPE, MessageAttributeValue.builder().dataType("String").stringValue(message.eventType()).build());
-		attributes.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, MessageAttributeValue.builder().dataType("String").stringValue(message.contentType()).build());
-
-		// build request
-
-		var payload = encodePayload(message.eventBody());
-
-		var requestBuilder = PublishRequest.builder()
+		var request = PublishRequest.builder()
 			.topicArn(actualTopicArn)
-			.message(new String(payload, StandardCharsets.UTF_8))
-			.messageAttributes(attributes);
+			.message(new String(encodePayload(message.eventBody()), StandardCharsets.UTF_8))
+			.messageAttributes(AwsUtils.createAttributes(message, staticAttributes, AwsSnsUtils::createAttribute))
+			.subject(hasSubject ? TemplateUtils.substitute(subject, message) : null)
+			.messageGroupId(hasFifoGroupId ? TemplateUtils.substitute(messageGroupId, message) : null)
+			.messageDeduplicationId(hasFifoDeduplicationId ? TemplateUtils.substitute(messageDeduplicationId, message) : null)
+			.build();
 
-		// subject (optional)
-
-		if (hasSubject) {
-			requestBuilder.subject(TemplateUtils.substitute(subject, message));
-		}
-
-		// FIFO properties
-
-		if (hasFifoGroupId) {
-			requestBuilder.messageGroupId(TemplateUtils.substitute(messageGroupId, message));
-		}
-
-		if (hasFifoDeduplicationId) {
-			requestBuilder.messageDeduplicationId(TemplateUtils.substitute(messageDeduplicationId, message));
-		}
-
-        // publish
-
-		snsClient.publish(requestBuilder.build());
+		snsClient.publish(request);
 	}
 
 	@Override

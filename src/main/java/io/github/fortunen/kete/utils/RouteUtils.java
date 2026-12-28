@@ -35,8 +35,6 @@ public final class RouteUtils {
 
 		var route = new Route();
 
-		// name
-
 		route.setName(name.trim());
 
 		// realm-matchers (optional - omission means all realms)
@@ -67,8 +65,6 @@ public final class RouteUtils {
 			route.setEventMatchers(eventMatchers);
 		}
 
-		// realm-match-mode
-
 		var realmMatchModeValue = configuration.getString(REALM_MATCH_MODE, "").trim();
 
 		if (ValidationUtils.isNotBlank(realmMatchModeValue)) {
@@ -79,8 +75,6 @@ public final class RouteUtils {
 
 			route.setRealmMatchMode(matchMode.get());
 		}
-
-		// event-match-mode
 
 		var eventMatchModeValue = configuration.getString(EVENT_MATCH_MODE, "").trim();
 
@@ -93,7 +87,7 @@ public final class RouteUtils {
 			route.setEventMatchMode(matchMode.get());
 		}
 
-		// serializer (defaults to json if not specified)
+		// json when no serializer is configured
 
 		var serializerConfig = ConfigurationUtils.getSubSet(configuration, SERIALIZER);
 		var serializerKind = serializerConfig.getString(Constants.KIND, "").trim();
@@ -108,23 +102,15 @@ public final class RouteUtils {
 		route.setSerializer(serializer);
 		route.setSerializerKind(serializerKind);
 
-		// destinationConfig
-
-		var destinationConfig = DestinationUtils.createDestinationConfig(ConfigurationUtils.getSubSet(configuration, DESTINATION));
-
-		ValidationUtils.requireNonNull(destinationConfig, DESTINATION + " is required");
+		var destinationConfig = ValidationUtils.requireNonNull(DestinationUtils.createDestinationConfig(ConfigurationUtils.getSubSet(configuration, DESTINATION)), DESTINATION + " is required");
 
 		route.setDestinationConfig(destinationConfig);
-
-		// retry
 
 		var retry = RetryUtils.createRetry(ConfigurationUtils.getSubSet(configuration, RETRY));
 
 		if (ValidationUtils.isNotNull(retry)) {
 			route.setRetry(retry);
 		}
-
-		// return
 
 		return route;
 	}

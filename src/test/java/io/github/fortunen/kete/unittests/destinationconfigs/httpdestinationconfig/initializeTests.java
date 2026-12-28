@@ -1234,4 +1234,71 @@ public class initializeTests {
 
 		assertThat(config.getContentEncodingName()).isEqualTo("gzip");
 	}
+
+	@Test
+	public void shouldPreferTheConfiguredAuthenticationToAnAuthorizationHeader() {
+
+		// arrange
+
+		var config = new HttpDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "http",
+			"url", "https://api.example/events",
+			"authentication-type", "basic",
+			"basic-username", "alice",
+			"basic-password", "secret",
+			"headers.authorization", "mine",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getFilteredCustomHeaders()).containsExactly(Map.entry("X-Source", "keycloak"));
+	}
+
+	@Test
+	public void shouldPrepareTheCustomHeaders() {
+
+		// arrange
+
+		var config = new HttpDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "http",
+			"url", "https://api.example/events",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getFilteredCustomHeaders()).containsExactly(Map.entry("X-Source", "keycloak"));
+	}
+
+	@Test
+	public void shouldThrowWhenAHeaderCannotBeSent() {
+
+		// arrange
+
+		var config = new HttpDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "http",
+			"url", "https://api.example/events",
+			"headers.X Source", "secret"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
+	}
 }

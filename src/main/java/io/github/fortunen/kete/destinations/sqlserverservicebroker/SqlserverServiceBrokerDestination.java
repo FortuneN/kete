@@ -80,8 +80,8 @@ public class SqlserverServiceBrokerDestination extends Destination<SqlserverServ
 		fromService = config.getFromService();
 		messageType = config.getMessageType();
 		isToServiceTemplated = config.isToServiceTemplated();
-		commandTimeoutSeconds = config.getCommandTimeoutSeconds();
 		isMessageTypeTemplated = config.isMessageTypeTemplated();
+		commandTimeoutSeconds = config.getCommandTimeoutSeconds();
 		connection = SqlserverUtils.connect(config.getConnectionMaterial());
 	}
 

@@ -4,9 +4,9 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.RedisUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.lettuce.core.RedisClient;
@@ -22,16 +22,11 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
 
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-
 @Data
 @NoArgsConstructor(force = true)
 @Component(name = "redis-stream")
 @EqualsAndHashCode(callSuper = true)
 public class RedisStreamDestination extends Destination<RedisStreamDestinationConfig> {
-
-	public static final String FIELD_BODY = "body";
 
 	private String stream;
 	private boolean isClusterMode;
@@ -60,21 +55,15 @@ public class RedisStreamDestination extends Destination<RedisStreamDestinationCo
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 
 		if (isClusterMode) {
-			clusterClient = RedisClusterClient.create(config.getClusterNodeUris());
-			clusterClient.setOptions(config.getClusterClientOptions());
+			clusterClient = RedisUtils.createClusterClient(config.getClusterNodeUris(), config.getClusterClientOptions());
 			clusterConnection = clusterClient.connect(StringCodec.UTF8);
 			clusterCommands = clusterConnection.sync();
-
-			var pong = clusterCommands.ping();
-			ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis cluster connection test failed - expected PONG, got: " + pong);
+			RedisUtils.verifyClusterConnection(clusterCommands);
 		} else {
-			client = RedisClient.create();
-			client.setOptions(config.getClientOptions());
+			client = RedisUtils.createClient(config.getClientOptions());
 			connection = client.connect(StringCodec.UTF8, config.getRedisUri());
 			commands = connection.sync();
-
-			var pong = commands.ping();
-			ValidationUtils.requireTrue("PONG".equalsIgnoreCase(pong), "Redis connection test failed - expected PONG, got: " + pong);
+			RedisUtils.verifyConnection(commands);
 		}
 	}
 
@@ -98,17 +87,7 @@ public class RedisStreamDestination extends Destination<RedisStreamDestinationCo
 		ValidationUtils.requireNonNull(message, "message is required");
 
 		var actualStream = isStreamTemplated ? TemplateUtils.substitute(stream, message) : stream;
-
-		var fields = new LinkedHashMap<String, String>();
-
-		for (var entry : customHeadersEntrySet) {
-			fields.put(entry.getKey(), entry.getValue());
-		}
-
-		fields.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		fields.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-		fields.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-		fields.put(FIELD_BODY, new String(message.eventBody(), StandardCharsets.UTF_8));
+		var fields = RedisUtils.createStreamFields(message, customHeadersEntrySet);
 
 		if (isClusterMode) {
 			clusterCommands.xadd(actualStream, staticXAddArgs, fields);

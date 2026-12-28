@@ -1,20 +1,15 @@
 package io.github.fortunen.kete.destinations.natsjetstream;
 
-import java.util.Map;
-import java.util.Set;
-
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.NatsUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Connection;
 import io.nats.client.JetStream;
-import io.nats.client.JetStreamOptions;
 import io.nats.client.Nats;
 import io.nats.client.impl.Headers;
-import io.nats.client.impl.NatsMessage;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -28,9 +23,9 @@ public class NatsJetStreamDestination extends Destination<NatsJetStreamDestinati
 
 	private String subject;
 	private JetStream jetStream;
+	private Headers staticHeaders;
 	private Connection connection;
 	private boolean isSubjectTemplated;
-	private Set<Map.Entry<String, String>> customHeadersEntrySet;
 
 	@Override
 	@SneakyThrows
@@ -40,35 +35,16 @@ public class NatsJetStreamDestination extends Destination<NatsJetStreamDestinati
 
 		subject = config.getSubject();
 		isSubjectTemplated = config.isSubjectTemplated();
-		customHeadersEntrySet = config.getCustomHeadersEntrySet();
-
+		staticHeaders = config.getStaticHeaders();
 		connection = Nats.connect(config.getNatsOptions());
-
-		// verify connection
-
-		ValidationUtils.requireTrue(connection.getStatus() == Connection.Status.CONNECTED, "failed to connect to NATS server");
-
-		// verify stream exists
-
-		var jsm = connection.jetStreamManagement();
-
-		if (jsm.getStreamInfo(config.getStream()) == null) {
-			throw new IllegalStateException("stream '" + config.getStream() + "' does not exist on the NATS server");
-		}
-
-		// jetStream
-
-		var jsOptions = JetStreamOptions.builder()
-			.publishNoAck(false)
-			.requestTimeout(config.getPublishTimeout())
-			.build();
-
-		jetStream = connection.jetStream(jsOptions);
+		ValidationUtils.requireTrue(NatsUtils.isConnected(connection), "failed to connect to NATS server");
+		NatsUtils.requireStream(connection, config.getStream());
+		jetStream = NatsUtils.createJetStream(connection, config.getPublishTimeout());
 	}
 
 	@Override
 	public boolean isHealthy() {
-		return ValidationUtils.isNotNull(connection) && ValidationUtils.isNotNull(jetStream) && connection.getStatus() == Connection.Status.CONNECTED;
+		return ValidationUtils.isNotNull(connection) && ValidationUtils.isNotNull(jetStream) && NatsUtils.isConnected(connection);
 	}
 
 	@Override
@@ -77,33 +53,9 @@ public class NatsJetStreamDestination extends Destination<NatsJetStreamDestinati
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// subject
-
 		var actualSubject = isSubjectTemplated ? TemplateUtils.substitute(subject, message) : subject;
 
-		// message
-
-		var messageBuilder = NatsMessage.builder()
-			.subject(actualSubject)
-			.data(message.eventBody());
-
-		// headers (message headers take priority over custom headers)
-
-		var headers = new Headers();
-
-		for (var entry : customHeadersEntrySet) {
-			headers.add(entry.getKey(), entry.getValue());
-		}
-
-		headers.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		headers.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-		headers.put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-
-		messageBuilder.headers(headers);
-
-		// publish with ack (blocks until server acknowledges or timeout)
-
-		jetStream.publish(messageBuilder.build());
+		NatsUtils.publish(jetStream, actualSubject, NatsUtils.createHeaders(message, staticHeaders), message.eventBody());
 	}
 
 	@Override

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +14,8 @@ import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.pulsar.client.impl.ClientBuilderImpl;
 import org.apache.pulsar.client.impl.auth.AuthenticationToken;
 import org.junit.jupiter.api.Test;
+
+import com.nimbusds.oauth2.sdk.token.BearerAccessToken;
 
 import io.github.fortunen.kete.OAuthMaterial.OAuthMaterialBuilder;
 import io.github.fortunen.kete.OAuthMaterial;
@@ -919,5 +920,32 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getCompressionType().name()).isEqualTo("ZLIB");
+	}
+
+	// the client waits no longer than this for a topic, so with zero it finds none
+
+	@Test
+	public void shouldThrowWhenOperationTimeoutIsNotPositive() {
+
+		for (var operationTimeoutSeconds : new int[] { 0, -1 }) {
+
+			// arrange
+
+			var config = new PulsarDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "pulsar",
+				"service-url", "pulsar://localhost:6650",
+				"topic", "events",
+				"operation-timeout-seconds", operationTimeoutSeconds
+			)));
+
+			// act
+
+			var thrown = catchThrowable(() -> config.initialize());
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("operation-timeout-seconds must be greater than 0");
+		}
 	}
 }

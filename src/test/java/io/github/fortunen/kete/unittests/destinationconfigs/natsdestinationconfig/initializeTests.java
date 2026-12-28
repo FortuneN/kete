@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -513,5 +514,51 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getNatsOptions().getTokenChars()).containsExactly("s3cret".toCharArray());
+	}
+
+	@Test
+	public void shouldPrepareTheCustomHeaders() {
+
+		// arrange
+
+		var config = new NatsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats",
+			"servers", "nats://localhost:4222",
+			"authentication-method", "none",
+			"subject", "events",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticHeaders().toMap()).isEqualTo(Map.of("X-Source", List.of("keycloak")));
+	}
+
+	@Test
+	public void shouldThrowWhenAHeaderCannotBeSent() {
+
+		// arrange
+
+		var config = new NatsDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats",
+			"servers", "nats://localhost:4222",
+			"authentication-method", "none",
+			"subject", "events",
+			"headers.X Source", "secret"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
 	}
 }

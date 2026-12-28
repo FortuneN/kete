@@ -8,13 +8,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+
+import org.junit.jupiter.api.Test;
+
 import com.nimbusds.common.contenttype.ContentType;
 import com.nimbusds.oauth2.sdk.TokenRequest;
 import com.nimbusds.oauth2.sdk.http.HTTPRequest;
 import com.nimbusds.oauth2.sdk.http.HTTPResponse;
+
 import io.github.fortunen.kete.utils.JwtUtils;
-import java.io.IOException;
-import org.junit.jupiter.api.Test;
 
 public class exchangeTests {
 
@@ -129,5 +132,22 @@ public class exchangeTests {
 		when(httpRequest.send()).thenReturn(httpResponse);
 
 		return httpRequest;
+	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestTimeout() throws Exception {
+
+		// arrange
+
+		var httpRequest = createHttpRequest(200, "{\"access_token\":\"token-1\",\"token_type\":\"Bearer\"}");
+
+		// act
+
+		JwtUtils.exchange(createTokenRequest(httpRequest), Integer.MAX_VALUE);
+
+		// assert
+
+		verify(httpRequest).setConnectTimeout(Integer.MAX_VALUE);
+		verify(httpRequest).setReadTimeout(Integer.MAX_VALUE);
 	}
 }

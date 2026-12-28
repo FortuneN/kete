@@ -3,15 +3,20 @@ package io.github.fortunen.kete.destinations.grpc;
 import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
+import io.github.fortunen.kete.utils.GrpcUtils;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
+import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import io.grpc.okhttp.OkHttpChannelBuilder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 
 @Data
+@Slf4j
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
 public class GrpcDestinationConfig extends DestinationConfig {
@@ -33,6 +38,7 @@ public class GrpcDestinationConfig extends DestinationConfig {
 	private int timeoutSeconds;
 	private boolean usePlaintext;
 	private String fullMethodName;
+	private Metadata staticMetadata;
 	private OkHttpChannelBuilder channelBuilder;
 
 	@Override
@@ -41,48 +47,19 @@ public class GrpcDestinationConfig extends DestinationConfig {
 
 		ValidationUtils.requireNonNull(configuration, "configuration is required");
 
-		// host
-
 		host = ValidationUtils.requireNonBlank(configuration.getString(HOST, "").trim(), HOST + " is required");
-
-		// port
-
-		port = configuration.getInt(PORT, DEFAULT_PORT);
-
-		ValidationUtils.requireValidPort(port, PORT);
-
-		// service
-
+		port = ValidationUtils.requireValidPort(configuration.getInt(PORT, DEFAULT_PORT), PORT);
 		service = ValidationUtils.requireNonBlank(configuration.getString(SERVICE, "").trim(), SERVICE + " is required");
-
-		// method
-
 		method = ValidationUtils.requireNonBlank(configuration.getString(METHOD, "").trim(), METHOD + " is required");
-
-		// timeout-seconds
-
 		timeoutSeconds = ValidationUtils.requirePositive(configuration.getInt(TIMEOUT_SECONDS, DEFAULT_TIMEOUT_SECONDS), TIMEOUT_SECONDS + " must be positive");
-
-		// timeout
-
 		timeout = Duration.ofSeconds(timeoutSeconds);
-
-		// use-plaintext
-
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
-
-		// precomputed
 
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
 
-		// channel builder
+		HeaderUtils.warnAboutLostCharacters(customHeadersEntrySet, log);
 
-		channelBuilder = OkHttpChannelBuilder.forAddress(host, port);
-
-		if (usePlaintext) {
-			channelBuilder.usePlaintext();
-		} else if (tls.isEnabled()) {
-			channelBuilder.sslSocketFactory(tls.getKeyStoreAndTrustStoreSSLContext().getSocketFactory());
-		}
+		staticMetadata = GrpcUtils.createStaticMetadata(customHeadersEntrySet);
+		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forAddress(host, port), usePlaintext, tls);
 	}
 }

@@ -83,4 +83,60 @@ public class createClientBuilderTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("timeoutSeconds must be positive");
 	}
+
+	@Test
+	public void shouldThrowWhenTimeoutIsNegative() {
+
+		// act
+
+		var thrown = catchThrowable(() -> HttpEndpointUtils.createClientBuilder(-1, TlsMaterial.builder().build()));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("timeoutSeconds must be positive");
+	}
+
+	@Test
+	public void shouldThrowWhenTlsNull() {
+
+		// act
+
+		var thrown = catchThrowable(() -> HttpEndpointUtils.createClientBuilder(5, null));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
+	}
+
+	@Test
+	public void shouldBuildAClientThatOtherwiseBehavesLikeThatOfJava() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder().withEnabled(true).build();
+
+		try (var javaClient = HttpClient.newHttpClient()) {
+
+			// act
+
+			try (var plainClient = HttpEndpointUtils.createClientBuilder(1, TlsMaterial.builder().build()).build(); var tlsClient = HttpEndpointUtils.createClientBuilder(Integer.MAX_VALUE, tls).build()) {
+
+				// assert
+
+				assertThat(plainClient.connectTimeout()).hasValue(Duration.ofSeconds(1));
+				assertThat(plainClient.sslContext()).isSameAs(javaClient.sslContext());
+				assertThat(tlsClient.connectTimeout()).hasValue(Duration.ofSeconds(Integer.MAX_VALUE));
+				assertThat(tlsClient.sslContext()).isSameAs(tls.getKeyStoreAndTrustStoreSSLContext());
+
+				for (var client : new HttpClient[] { plainClient, tlsClient }) {
+					assertThat(client.version()).isEqualTo(javaClient.version());
+					assertThat(client.proxy()).isEqualTo(javaClient.proxy());
+					assertThat(client.executor()).isEqualTo(javaClient.executor());
+					assertThat(client.cookieHandler()).isEqualTo(javaClient.cookieHandler());
+					assertThat(client.authenticator()).isEqualTo(javaClient.authenticator());
+					assertThat(client.followRedirects()).isEqualTo(javaClient.followRedirects());
+				}
+			}
+		}
+	}
 }

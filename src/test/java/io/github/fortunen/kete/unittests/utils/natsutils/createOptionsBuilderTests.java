@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.time.Duration;
+
 import javax.net.ssl.SSLContext;
 
 import org.junit.jupiter.api.Test;
@@ -134,5 +135,19 @@ public class createOptionsBuilderTests {
 
 		assertThat(withoutVerification.getSslContext()).isSameAs(trustingContext);
 		assertThat(withVerification.getSslContext()).isSameAs(hostnameVerifyingContext);
+	}
+
+	// the client counts in int milliseconds
+
+	@Test
+	public void shouldNotOverflowWithTheLongestConnectionTimeout() {
+
+		// act
+
+		var options = NatsUtils.createOptionsBuilder(new String[] { "nats://a:4222" }, Integer.MAX_VALUE, 30, "kete", TlsMaterial.builder().build()).build();
+
+		// assert
+
+		assertThat(options.getConnectionTimeout()).isEqualTo(Duration.ofMillis(Integer.MAX_VALUE));
 	}
 }

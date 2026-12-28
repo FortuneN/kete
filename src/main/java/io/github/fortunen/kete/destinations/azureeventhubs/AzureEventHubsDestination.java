@@ -4,14 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import com.azure.messaging.eventhubs.EventData;
 import com.azure.messaging.eventhubs.EventHubProducerClient;
-import com.azure.messaging.eventhubs.models.SendOptions;
 
 import io.github.fortunen.kete.Component;
-import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
+import io.github.fortunen.kete.utils.AzureEventHubsUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
@@ -47,8 +45,6 @@ public class AzureEventHubsDestination extends Destination<AzureEventHubsDestina
 		isPartitionKeyTemplated = config.isPartitionKeyTemplated();
 		producerClient = config.getEventHubClientBuilder().buildProducerClient();
 
-		// verify connection
-
 		producerClient.getEventHubProperties();
 	}
 
@@ -63,36 +59,9 @@ public class AzureEventHubsDestination extends Destination<AzureEventHubsDestina
 
 		ValidationUtils.requireNonNull(message, "message is required");
 
-		// build event data
-
-		var eventData = new EventData(message.eventBody());
-
-		// set message properties (standard headers)
-
-		eventData.getProperties().put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
-		eventData.getProperties().put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
-		eventData.getProperties().put(Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());
-
-		// set custom headers
-
-		for (var entry : customHeadersEntrySet) {
-			eventData.getProperties().put(entry.getKey(), entry.getValue());
-		}
-
-		// build send options
-
-		var sendOptions = new SendOptions();
-
-		if (hasPartitionKey) {
-			var actualPartitionKey = isPartitionKeyTemplated ? TemplateUtils.substitute(partitionKey, message) : partitionKey;
-			sendOptions.setPartitionKey(actualPartitionKey);
-		}
-
-		if (hasPartitionId) {
-			sendOptions.setPartitionId(partitionId);
-		}
-
-		// send
+		var actualPartitionKey = isPartitionKeyTemplated ? TemplateUtils.substitute(partitionKey, message) : partitionKey;
+		var eventData = AzureEventHubsUtils.createEventData(message, customHeadersEntrySet);
+		var sendOptions = AzureEventHubsUtils.createSendOptions(hasPartitionKey ? actualPartitionKey : null, hasPartitionId ? partitionId : null);
 
 		producerClient.send(List.of(eventData), sendOptions);
 	}

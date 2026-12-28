@@ -19,7 +19,7 @@ import okhttp3.mockwebserver.SocketPolicy;
 
 public class TestBase {
 
-	private static final String ACCESS_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+	protected static final String ACCESS_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
 	protected static final String HUB_NAME = "test_hub";
 

@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.apache.kafka.clients.producer.ProducerConfig;
@@ -164,6 +166,39 @@ public class sendTests extends TestBase {
 			assertThat(record.topic()).isEqualTo("test-topic");
 			assertThat(new String(record.value(), StandardCharsets.UTF_8)).isEqualTo("{\"type\":\"LOGIN\"}");
 			assertThat(record.key()).isEqualTo("LOGIN");
+		}
+	}
+
+	// Kafka refuses an idempotent producer with either of them
+
+	@Test
+	public void shouldSend_SettingsThatDoNotAllowIdempotence() throws Exception {
+
+		// arrange
+
+		startKafka();
+
+		for (var setting : List.of(Map.entry(ProducerConfig.RETRIES_CONFIG, "0"), Map.entry(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, "10"))) {
+
+			setUp();
+			var map = new HashMap<String, Object>();
+			map.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, getBootstrapServers());
+			map.put("topic", setting.getKey());
+			map.put(setting.getKey(), setting.getValue());
+			configureDestination(new MapConfiguration(map));
+			destination.initialize();
+
+			// act
+
+			destination.send(createMessage("test-event-id", "test-realm", false, "LOGIN", "application/json", "{}".getBytes(StandardCharsets.UTF_8), null, null));
+
+			// assert
+
+			try (var consumer = createConsumer(setting.getKey())) {
+				assertThat(consumer.poll(Duration.ofSeconds(20)).count()).as(setting.toString()).isEqualTo(1);
+			} finally {
+				destination.close();
+			}
 		}
 	}
 }

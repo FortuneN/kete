@@ -30,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.postgresql.Driver;
 
 import io.github.fortunen.kete.TlsMaterial;
+import io.github.fortunen.kete.testutils.FakePostgresql;
 import io.github.fortunen.kete.testutils.SilentServer;
 import io.github.fortunen.kete.utils.PostgresqlUtils;
 
@@ -89,6 +90,55 @@ public class connectTests {
 			assertThat(message.getInt()).isEqualTo(PROTOCOL_VERSION_3);
 			assertThat(StandardCharsets.UTF_8.decode(message).toString()).contains("user\0user\0", "database\0events\0");
 			assertThat(sqlStateOf(thrown)).isEqualTo(UNABLE_TO_CONNECT);
+		}
+	}
+
+	@Test
+	public void shouldReturnTheOpenConnectionWithoutTls() throws Exception {
+
+		// arrange
+
+		try (var server = new FakePostgresql(null)) {
+
+			// act
+
+			try (var connection = PostgresqlUtils.connect(createMaterial("127.0.0.1", server.getPort(), 5))) {
+
+				// assert
+
+				assertThat(connection.isClosed()).isFalse();
+				assertThat(server.getLogin().encrypted()).isFalse();
+				assertThat(server.getLogin().settings()).contains("user\0user\0", "database\0events\0");
+			}
+		}
+	}
+
+	@Test
+	public void shouldReturnTheOpenConnectionWithTls() throws Exception {
+
+		for (var verifyHostname : new boolean[] { false, true }) {
+
+			// arrange
+
+			var tls = TlsMaterial.builder().withEnabled(true).withServerHostNames(new String[] { "127.0.0.1" }).build();
+			tls.setVerifyHostname(verifyHostname);
+
+			try (var server = new FakePostgresql(tls)) {
+
+				var material = PostgresqlUtils.createConnectionMaterial(new PostgresqlUtils.Settings("127.0.0.1", server.getPort(), "events", "user", "secret", "kete", 5, 5), tls);
+
+				// act
+
+				try (var connection = PostgresqlUtils.connect(material)) {
+
+					// assert
+
+					assertThat(connection.isClosed()).isFalse();
+					assertThat(server.getLogin().encrypted()).isTrue();
+					assertThat(server.getLogin().hasClientCertificate()).isTrue();
+					assertThat(server.getLogin().settings()).contains("user\0user\0", "database\0events\0");
+				}
+			}
 		}
 	}
 

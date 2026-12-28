@@ -3,6 +3,7 @@ package io.github.fortunen.kete.integrationtests.gcppubsubdestination;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -100,5 +101,29 @@ public class sendTests extends TestBase {
 		var messages = pullMessages();
 		assertThat(messages).hasSize(1);
 		assertThat(messages.getFirst()).isEqualTo("{\"type\":\"LOGIN\"}");
+	}
+
+	@Test
+	public void shouldSend_UrlWithASlashAtTheEnd() throws Exception {
+
+		// arrange
+
+		startEmulator();
+		createTopicAndSubscription();
+		configureDestination(Map.of("url", getEmulatorBaseUrl() + "/"));
+		destination.initialize();
+
+		var message = createMessage(
+			"test-event-id", "LOGIN", "application/json",
+			"{\"type\":\"LOGIN\"}".getBytes(StandardCharsets.UTF_8)
+		);
+
+		// act
+
+		destination.send(message);
+
+		// assert
+
+		assertThat(pullMessages()).containsExactly("{\"type\":\"LOGIN\"}");
 	}
 }
