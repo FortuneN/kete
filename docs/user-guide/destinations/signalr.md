@@ -171,6 +171,8 @@ kete.routes.signalr.destination.headers.Authorization=Bearer my-token
 kete.routes.signalr.destination.headers.X-Custom-Header=value
 ```
 
+An `access-token` or an OAuth token replaces a custom `Authorization` header.
+
 ### Message Body
 
 The event is sent as UTF-8 text. Use a text serializer: the output of a binary one (`avro`, `cbor`, `protobuf`, `smile`) is corrupted.

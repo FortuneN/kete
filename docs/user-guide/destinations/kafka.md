@@ -127,10 +127,12 @@ These properties are explicitly configured by KETE via `putIfAbsent` (can be ove
 
 When `acks` is **not** configured, KETE sets `acks=all` and `enable.idempotence=true` as a pair. If you set `acks` yourself, `enable.idempotence` is left to the Kafka client default (an explicit `enable.idempotence=true` with `acks=1` would fail producer construction).
 
+Kafka does not allow an idempotent producer together with `retries=0` or with more than 5 `max.in.flight.requests.per.connection`. With one of these KETE sets `enable.idempotence=false`, unless you set it to `true` yourself; then the route does not start.
+
 | Property | Default |
 |----------|---------|
 | `acks` | `all` (only when not configured) |
-| `enable.idempotence` | `true` (only when `acks` is not configured) |
+| `enable.idempotence` | `true` (only when `acks` is not configured), `false` with `retries=0` or more than 5 requests in flight |
 | `max.in.flight.requests.per.connection` | `5` (Kafka client default) |
 
 `sasl.jaas.config` values that reference `org.apache.kafka.*` login modules are rewritten to the shaded class names automatically, so the standard unshaded names can be used. This is done only for `sasl.jaas.config`: in `key.serializer`, `value.serializer` and every other setting that takes a class name, write the shaded name, for example `kete.org.apache.kafka.common.serialization.StringSerializer`.

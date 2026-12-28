@@ -75,7 +75,7 @@ Stream Keycloak events to Azure Web PubSub.
 |----------|-------------|---------|
 | `destination.kind` | Must be `azure-webpubsub` | `azure-webpubsub` |
 | `destination.hub` | Hub name for message routing (supports templating). Must start with a letter and contain only letters, digits and `_` — the service rejects hyphens | `keycloak_events` |
-| `destination.connection-string` | Azure Web PubSub connection string (required for `connection-string` auth) | `Endpoint=https://...;AccessKey=...;Version=1.0;` |
+| `destination.connection-string` | Azure Web PubSub connection string (required for `connection-string` auth). A `Port` in it is used as well | `Endpoint=https://...;AccessKey=...;Version=1.0;` |
 | `destination.endpoint` | Azure Web PubSub endpoint URL (required for `managed-identity` / `default-azure-credential` auth) | `https://my-webpubsub.webpubsub.azure.com` |
 
 ### Optional Properties

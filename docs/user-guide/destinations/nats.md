@@ -141,7 +141,7 @@ kete.routes.nats.destination.headers.X-Source=keycloak
 kete.routes.nats.destination.headers.X-Environment=production
 ```
 
-Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name. Headers need NATS 2.2 or later: an older server makes every send fail.
+Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name. NATS allows only ASCII characters in headers, and no spaces or colons in their names; with any other header the route does not start. Headers need NATS 2.2 or later: an older server makes every send fail.
 
 ### Authentication
 

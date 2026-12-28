@@ -161,6 +161,8 @@ kete.routes.ws.destination.headers.X-Custom-Header=value
 
 Headers are HTTP-level headers sent once, during the WebSocket handshake. Because the connection is long-lived, the per-event `eventkind`, `eventtype` and `contenttype` headers used by other destinations cannot be delivered over WebSocket — consumers must derive that information from the message body (or from a templated URL).
 
+With OAuth enabled, the OAuth token replaces a custom `Authorization` header. A user name and password inside the URL (`wss://user:secret@host`) are not used; set `destination.headers.Authorization` instead.
+
 ### OAuth 2.0 Properties
 
 The WebSocket destination supports two OAuth modes:

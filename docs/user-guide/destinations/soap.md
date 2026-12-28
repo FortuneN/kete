@@ -95,7 +95,7 @@ When using `destination.url`:
 - The **path and query string** are extracted
 - **TLS follows the scheme**: `https` enables TLS and `http` disables it, overriding `tls.enabled` in both directions
 
-If both `url` and individual properties are specified, `url` takes precedence.
+If both `url` and individual properties are specified, `url` takes precedence. A user name and password inside the URL (`https://user:secret@host`) are not used; set `authentication-type=basic` instead.
 
 ### Alternative: Individual Properties
 
@@ -134,7 +134,7 @@ kete.routes.soap.destination.headers.X-Environment=production
 ```
 
 !!! note "Reserved Headers"
-    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers. The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself; a custom header with one of these names makes every send fail.
+    The `Content-Type`, `x-eventkind`, and `x-eventtype` headers are managed automatically and cannot be overridden via custom headers. The HTTP client sets `Connection`, `Content-Length`, `Expect`, `Host` and `Upgrade` itself; with a custom header of one of these names the route does not start. The header of the configured authentication wins over a custom header with the same name, for example `Authorization`. Use only ASCII characters in the values: the HTTP client sends any other character as `?`.
 
 ### Responses
 
