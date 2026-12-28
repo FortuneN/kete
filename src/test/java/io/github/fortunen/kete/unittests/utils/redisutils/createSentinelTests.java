@@ -2,6 +2,7 @@ package io.github.fortunen.kete.unittests.utils.redisutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 import org.junit.jupiter.api.Test;
 
@@ -111,6 +112,66 @@ public class createSentinelTests {
 			// assert
 
 			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinelNodes is required for sentinel mode");
+		}
+	}
+
+	// a comma too many in an environment variable must not stop the destination
+
+	@Test
+	public void shouldLeaveOutEmptyEntries() {
+
+		// act
+
+		var material = RedisUtils.createSentinel(withDatabase(0, false), "mymaster", ", ,a.example:7000,, b.example ,c.example:,", tlsDisabled());
+
+		// assert
+
+		assertThat(material.redisUri().getSentinels()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("a.example", 7000), tuple("b.example", 26379), tuple("c.example", 26379));
+	}
+
+	@Test
+	public void shouldUnderstandIpv6AddressesInBrackets() {
+
+		// act
+
+		var material = RedisUtils.createSentinel(withDatabase(0, false), "mymaster", "[::1]:7000, [2001:db8::5] ,[a", tlsDisabled());
+
+		// assert
+
+		assertThat(material.redisUri().getSentinels()).extracting(RedisURI::getHost, RedisURI::getPort).containsExactly(tuple("::1", 7000), tuple("2001:db8::5", 26379), tuple("[a", 26379));
+	}
+
+	@Test
+	public void shouldThrowWhenOnlyEmptyEntriesAreLeft() {
+
+		for (var nodes : new String[] { ",", " , ,\t" }) {
+
+			// act
+
+			var thrown = catchThrowable(() -> RedisUtils.createSentinel(withDatabase(0, false), "mymaster", nodes, tlsDisabled()));
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("sentinel-nodes must contain at least one node");
+		}
+	}
+
+	@Test
+	public void shouldNameTheEntryWhosePortIsNoNumber() {
+
+		for (var node : new String[] { "a.example:x", "a.example:", "a.example::7000", "[::1]:x", "a.example:7000x", "a.example:99999999999" }) {
+
+			// act
+
+			var thrown = catchThrowable(() -> RedisUtils.createSentinel(withDatabase(0, false), "mymaster", "b.example," + node, tlsDisabled()));
+
+			// assert
+
+			if (node.equals("a.example:")) {
+				assertThat(thrown).isNull();
+			} else {
+				assertThat(thrown).as(node).isInstanceOf(IllegalStateException.class).hasMessage("the port of '" + node + "' in sentinel-nodes must be a number");
+			}
 		}
 	}
 }
