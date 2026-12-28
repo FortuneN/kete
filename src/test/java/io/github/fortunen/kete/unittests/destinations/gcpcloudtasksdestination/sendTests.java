@@ -8,8 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +23,7 @@ import com.google.cloud.tasks.v2.CreateTaskRequest;
 import com.google.cloud.tasks.v2.Task;
 
 import io.github.fortunen.kete.Constants;
+import io.grpc.CallOptions;
 import io.grpc.ClientInterceptor;
 import io.grpc.ManagedChannel;
 import io.grpc.Status;
@@ -125,5 +128,37 @@ public class sendTests {
 		assertThat(httpRequest.getHeadersMap()).containsEntry("tenant", "acme");
 		assertThat(call.getRequest().getParent()).isEqualTo("projects/my-project/locations/us-central1/queues/events-my-realm");
 		assertThat(call.header("x-goog-request-params")).isEqualTo("parent=projects/my-project/locations/us-central1/queues/events-my-realm");
+	}
+
+	@Test
+	public void shouldLimitTaskCreationToTheConfiguredTimeout() {
+
+		// arrange
+
+		var channel = mock(ManagedChannel.class);
+		var callOptions = ArgumentCaptor.forClass(CallOptions.class);
+		var call = new RecordingClientCall<CreateTaskRequest, Task>(Status.OK, Task.getDefaultInstance());
+		when(channel.newCall(any(), callOptions.capture())).thenAnswer(invocation -> call);
+
+		destination.setConfig(mock(GcpCloudTasksDestinationConfig.class));
+		destination.setStub(CloudTasksGrpc.newBlockingStub(channel));
+		destination.setQueue("my-queue");
+		destination.setTargetUrl("https://example.com/handler");
+		destination.setHttpMethod("POST");
+		destination.setParentPathPrefix("projects/my-project/locations/us-central1/queues/");
+		destination.setCustomHeadersEntrySet(Set.of());
+		destination.setHasTimeoutSeconds(true);
+		destination.setTimeout(Duration.ofMinutes(10));
+
+		var message = new EventMessage("test-realm", "evt-003", "test-body".getBytes(StandardCharsets.UTF_8), "LOGIN", "application/json", null, Constants.EVENT, null, null);
+
+		// act
+
+		destination.doSend(message);
+
+		// assert
+
+		assertThat(callOptions.getValue().getDeadline().timeRemaining(TimeUnit.SECONDS)).isBetween(540L, 600L);
+		assertThat(call.getRequest().getParent()).isEqualTo("projects/my-project/locations/us-central1/queues/my-queue");
 	}
 }

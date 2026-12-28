@@ -10,7 +10,7 @@ Embed raw PEM content directly in configuration.
 ## Notes
 
 - The value must contain real line breaks (for example a block scalar in Docker Compose or a multi-line value from a Kubernetes secret); a literal `\n` is not converted
-- Supports certificates and private keys. For key stores the PEM must contain the private key **and** its certificate chain together; a key without a certificate is ignored
+- Supports certificates and private keys. For key stores the PEM must contain the private key **and** its certificate chain together; a key without a certificate is ignored, and the log shows a warning
 - Private keys must be unencrypted (`BEGIN PRIVATE KEY`, `BEGIN RSA PRIVATE KEY` or `BEGIN EC PRIVATE KEY`). An encrypted PKCS#8 key (`BEGIN ENCRYPTED PRIVATE KEY`) is rejected; a key in the older encrypted form (`Proc-Type: 4,ENCRYPTED`) is ignored
 - Common extensions: `.pem`, `.crt`, `.cer`, `.key`
 

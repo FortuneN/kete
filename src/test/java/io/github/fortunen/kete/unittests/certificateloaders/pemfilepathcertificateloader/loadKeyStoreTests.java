@@ -8,13 +8,47 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.KeyStore;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import okhttp3.tls.HeldCertificate;
 import org.apache.commons.configuration2.MapConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 public class loadKeyStoreTests {
+
+	private final List<LogRecord> logRecords = new CopyOnWriteArrayList<>();
+	private final Logger logger = Logger.getLogger(PemFilePathCertificateLoader.class.getName());
+	private final Handler logHandler = new Handler() {
+
+		@Override
+		public void publish(LogRecord logRecord) {
+			logRecords.add(logRecord);
+		}
+
+		@Override
+		public void flush() {}
+
+		@Override
+		public void close() {}
+	};
+
+	@BeforeEach
+	public void setUp() {
+		logger.addHandler(logHandler);
+	}
+
+	@AfterEach
+	public void tearDown() {
+		logger.removeHandler(logHandler);
+	}
 
 	@TempDir
 	Path tempDir;
@@ -292,5 +326,63 @@ public class loadKeyStoreTests {
 		assertThat(keyStore.containsAlias("key"))
 			.as("KeyStore should contain the key entry even with whitespace password")
 			.isTrue();
+	}
+
+	@Test
+	public void shouldWarnWhenThePrivateKeyHasNoCertificate() throws Exception {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder()
+			.commonName("test-cert")
+			.build();
+		var pemFile = tempDir.resolve("client.pem");
+		Files.writeString(pemFile, heldCert.privateKeyPkcs8Pem());
+
+		var loader = new PemFilePathCertificateLoader();
+		var config = new MapConfiguration(Map.of("path", pemFile.toString()));
+		loader.setConfiguration(config);
+		loader.initialize();
+
+		var keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
+
+		// act
+
+		loader.loadKeyStore(keyStore, "password".toCharArray());
+
+		// assert
+
+		assertThat(keyStore.size()).isZero();
+		assertThat(logRecords).hasSize(1);
+		assertThat(logRecords.get(0).getLevel()).isEqualTo(Level.WARNING);
+		assertThat(logRecords.get(0).getMessage()).isEqualTo("The private key in '" + pemFile + "' is ignored, because its certificate is not in the same file");
+	}
+
+	@Test
+	public void shouldNotWarnWhenThePrivateKeyHasItsCertificate() throws Exception {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder()
+			.commonName("test-cert")
+			.build();
+		var pemFile = tempDir.resolve("client.pem");
+		Files.writeString(pemFile, heldCert.privateKeyPkcs8Pem() + "\n" + heldCert.certificatePem());
+
+		var loader = new PemFilePathCertificateLoader();
+		var config = new MapConfiguration(Map.of("path", pemFile.toString()));
+		loader.setConfiguration(config);
+		loader.initialize();
+
+		var keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
+
+		// act
+
+		loader.loadKeyStore(keyStore, "password".toCharArray());
+
+		// assert
+
+		assertThat(keyStore.isKeyEntry("key")).isTrue();
+		assertThat(logRecords).isEmpty();
 	}
 }
