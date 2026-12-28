@@ -6,12 +6,46 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import io.github.fortunen.kete.certificateloaders.PemFileBase64CertificateLoader;
 import java.security.KeyStore;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import okhttp3.tls.HeldCertificate;
 import org.apache.commons.configuration2.MapConfiguration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class loadKeyStoreTests {
+
+	private final List<LogRecord> logRecords = new CopyOnWriteArrayList<>();
+	private final Logger logger = Logger.getLogger(PemFileBase64CertificateLoader.class.getName());
+	private final Handler logHandler = new Handler() {
+
+		@Override
+		public void publish(LogRecord logRecord) {
+			logRecords.add(logRecord);
+		}
+
+		@Override
+		public void flush() {}
+
+		@Override
+		public void close() {}
+	};
+
+	@BeforeEach
+	public void setUp() {
+		logger.addHandler(logHandler);
+	}
+
+	@AfterEach
+	public void tearDown() {
+		logger.removeHandler(logHandler);
+	}
 
 	@Test
 	public void shouldLoadCertificateIntoKeyStore() throws Exception {
@@ -284,5 +318,61 @@ public class loadKeyStoreTests {
 		assertThat(thrown)
 			.as("Should throw IllegalArgumentException via Lombok @SneakyThrows for invalid base64")
 			.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	public void shouldWarnWhenThePrivateKeyHasNoCertificate() throws Exception {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder()
+			.commonName("test-cert")
+			.build();
+		var pemContent = heldCert.privateKeyPkcs8Pem();
+
+		var loader = new PemFileBase64CertificateLoader();
+		var config = new MapConfiguration(Map.of("base64", Base64.getEncoder().encodeToString(pemContent.getBytes())));
+		loader.setConfiguration(config);
+		loader.initialize();
+
+		var keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
+
+		// act
+
+		loader.loadKeyStore(keyStore, "password".toCharArray());
+
+		// assert
+
+		assertThat(keyStore.size()).isZero();
+		assertThat(logRecords).hasSize(1);
+		assertThat(logRecords.get(0).getLevel()).isEqualTo(Level.WARNING);
+		assertThat(logRecords.get(0).getMessage()).isEqualTo("The private key in 'loader.base64' is ignored, because its certificate is not in the same PEM");
+	}
+
+	@Test
+	public void shouldNotWarnWhenThePrivateKeyHasItsCertificate() throws Exception {
+
+		// arrange
+
+		var heldCert = new HeldCertificate.Builder()
+			.commonName("test-cert")
+			.build();
+		var pemContent = heldCert.privateKeyPkcs8Pem() + "\n" + heldCert.certificatePem();
+
+		var loader = new PemFileBase64CertificateLoader();
+		var config = new MapConfiguration(Map.of("base64", Base64.getEncoder().encodeToString(pemContent.getBytes())));
+		loader.setConfiguration(config);
+		loader.initialize();
+
+		var keyStore = KeyStore.getInstance(KeyStore.getDefaultType());
+
+		// act
+
+		loader.loadKeyStore(keyStore, "password".toCharArray());
+
+		// assert
+
+		assertThat(keyStore.isKeyEntry("key")).isTrue();
+		assertThat(logRecords).isEmpty();
 	}
 }
