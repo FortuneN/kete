@@ -39,7 +39,17 @@ public class sendTests {
 		when(socket.getOutputStream()).thenReturn(sentBytes);
 
 		connection = new StompConnection();
+		connection.setVersion("1.2");
 		connection.open(socket);
+	}
+
+	private String send(String version, String destination, String name, String value) {
+
+		sentBytes.reset();
+		connection.setVersion(version);
+		StompUtils.send(connection, destination, Map.of(name, value), new byte[0]);
+
+		return sentBytes.toString(StandardCharsets.UTF_8);
 	}
 
 	// reads what was sent with the code of the ActiveMQ broker, which refuses frames before CONNECT
@@ -212,5 +222,47 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("body is required");
 		assertThat(sentBytes.size()).isZero();
+	}
+
+	@Test
+	public void shouldDeliverEveryCharacterOfAHeaderToTheBroker() throws Exception {
+
+		// arrange
+
+		var headers = Map.of(
+			"X-Path", "C:\\new\\r\u00F6al\\",
+			"X-Text", "a:1\r\nX-Forged:b\n",
+			"X-Share", "\\\\server\\share");
+
+		// act
+
+		StompUtils.send(connection, "/queue/a\\b\nc", headers, new byte[] { 'a' });
+
+		// assert
+
+		var received = readAsBroker().getHeaders();
+		assertThat(received).hasSize(4).containsAllEntriesOf(headers).containsEntry("destination", "/queue/a\\b\nc");
+	}
+
+	@Test
+	public void shouldEscapeAsTheVersionOfTheBrokerWants() {
+
+		// act & assert - 1.1 has no escape for a carriage return, and 1.0 has none at all
+
+		assertThat(send("1.2", "/queue/a", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\nh\\cn:a\\\\b\\r\\nc:d\n\n\0");
+		assertThat(send("1.1", "/queue/a", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\nh\\cn:a\\\\b\r\\nc:d\n\n\0");
+		assertThat(send("1.0", "/queue/a\\b", "h", "a\\b:c")).isEqualTo("SEND\ndestination:/queue/a\\b\nh:a\\b:c\n\n\0");
+	}
+
+	// whoever has doubled the backslashes in the settings, because the broker needs it, still gets one
+
+	@Test
+	public void shouldNotEscapeTwice() {
+
+		// act & assert
+
+		assertThat(send("1.2", "/queue/a\\\\b", "h", "DOMAIN\\\\alice")).isEqualTo("SEND\ndestination:/queue/a\\\\b\nh:DOMAIN\\\\alice\n\n\0");
+		assertThat(send("1.2", "/queue/a", "h", "a\\\\b\nc")).isEqualTo("SEND\ndestination:/queue/a\nh:a\\\\b\\nc\n\n\0");
+		assertThat(send("1.2", "/queue/a", "h", "a\\\\b\\c")).isEqualTo("SEND\ndestination:/queue/a\nh:a\\\\\\\\b\\\\c\n\n\0");
 	}
 }

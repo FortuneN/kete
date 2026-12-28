@@ -75,7 +75,7 @@ public class requireReceiptTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("STOMP receipt failed: ERROR");
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("STOMP receipt failed: ERROR : queue is full");
 	}
 
 	@Test
