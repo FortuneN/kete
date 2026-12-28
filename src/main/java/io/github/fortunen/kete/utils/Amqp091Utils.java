@@ -33,11 +33,11 @@ public final class Amqp091Utils {
 		connectionFactory.setHost(settings.host());
 		connectionFactory.setPort(settings.port());
 		connectionFactory.setRequestedHeartbeat(settings.requestedHeartbeatSeconds());
-		connectionFactory.setConnectionTimeout(settings.connectionTimeoutSeconds() * 1000);
-		connectionFactory.setChannelRpcTimeout(settings.channelRpcTimeoutSeconds() * 1000);
+		connectionFactory.setConnectionTimeout(TimeUtils.toMillis(settings.connectionTimeoutSeconds()));
+		connectionFactory.setChannelRpcTimeout(TimeUtils.toMillis(settings.channelRpcTimeoutSeconds()));
 
 		if (ValidationUtils.isNotNull(settings.handshakeTimeoutSeconds())) {
-			connectionFactory.setHandshakeTimeout(settings.handshakeTimeoutSeconds() * 1000);
+			connectionFactory.setHandshakeTimeout(TimeUtils.toMillis(settings.handshakeTimeoutSeconds()));
 		}
 
 		if (ValidationUtils.isNotNull(settings.automaticRecoveryEnabled())) {
@@ -49,7 +49,7 @@ public final class Amqp091Utils {
 		}
 
 		if (ValidationUtils.isNotNull(settings.networkRecoveryIntervalSeconds())) {
-			connectionFactory.setNetworkRecoveryInterval(settings.networkRecoveryIntervalSeconds() * 1000);
+			connectionFactory.setNetworkRecoveryInterval(TimeUtils.toMillis(settings.networkRecoveryIntervalSeconds()));
 		}
 
 		if (ValidationUtils.isNotBlank(settings.username())) {

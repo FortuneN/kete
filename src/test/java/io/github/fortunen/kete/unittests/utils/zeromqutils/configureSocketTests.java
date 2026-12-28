@@ -139,4 +139,21 @@ public class configureSocketTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("socket is required");
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestSendTimeout() {
+
+		// arrange
+
+		try (var context = new ZContext(); var socket = context.createSocket(SocketType.PUSH)) {
+
+			// act
+
+			ZeroMQUtils.configureSocket(socket, 0, 1, Integer.MAX_VALUE);
+
+			// assert
+
+			assertThat(socket.getSendTimeOut()).isEqualTo(Integer.MAX_VALUE);
+		}
+	}
 }

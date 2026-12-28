@@ -134,4 +134,17 @@ public class createRequestInitializerTests {
 
 		assertThat(thrown).isSameAs(failure);
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestTimeout() throws Exception {
+
+		// act
+
+		var result = createRequest(GcpPubSubUtils.createRequestInitializer(null, Duration.ofSeconds(Integer.MAX_VALUE)));
+
+		// assert
+
+		assertThat(result.getConnectTimeout()).isEqualTo(Integer.MAX_VALUE);
+		assertThat(result.getReadTimeout()).isEqualTo(Integer.MAX_VALUE);
+	}
 }

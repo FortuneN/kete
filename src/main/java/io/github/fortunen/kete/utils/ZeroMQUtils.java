@@ -3,7 +3,6 @@ package io.github.fortunen.kete.utils;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.zeromq.SocketType;
@@ -108,7 +107,7 @@ public final class ZeroMQUtils {
 		}
 
 		if (ValidationUtils.isNotNull(sendTimeoutSeconds)) {
-			ValidationUtils.requireTrue(socket.setSendTimeOut((int) TimeUnit.SECONDS.toMillis(sendTimeoutSeconds)), "failed to set send-timeout-seconds");
+			ValidationUtils.requireTrue(socket.setSendTimeOut(TimeUtils.toMillis(sendTimeoutSeconds)), "failed to set send-timeout-seconds");
 		}
 	}
 

@@ -12,6 +12,7 @@ import io.github.fortunen.kete.Destination;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.utils.AzureServiceBusUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
+import io.github.fortunen.kete.utils.TimeUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -62,7 +63,7 @@ public class AzureServiceBusDestination extends Destination<AzureServiceBusDesti
 		isTopicTemplated = config.isTopicTemplated();
 		isSubjectTemplated = config.isSubjectTemplated();
 		isSessionIdTemplated = config.isSessionIdTemplated();
-		timeoutMillis = (int) config.getTimeout().toMillis();
+		timeoutMillis = TimeUtils.toMillis(config.getTimeout());
 		serviceEndpointHost = config.getServiceEndpointHost();
 		serviceEndpointPort = config.getServiceEndpointPort();
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
