@@ -1,8 +1,8 @@
 package io.github.fortunen.kete.destinations.gcppubsub;
 
-import org.apache.commons.lang3.StringUtils;
-
 import java.time.Duration;
+
+import org.apache.commons.lang3.StringUtils;
 
 import com.google.api.client.http.HttpTransport;
 import com.google.auth.oauth2.GoogleCredentials;
