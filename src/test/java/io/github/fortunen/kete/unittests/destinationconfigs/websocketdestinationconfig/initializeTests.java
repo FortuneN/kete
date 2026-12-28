@@ -2,9 +2,14 @@ package io.github.fortunen.kete.unittests.destinationconfigs.websocketdestinatio
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mockStatic;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+
 import javax.net.ssl.SSLSocket;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -12,6 +17,7 @@ import org.java_websocket.protocols.IProtocol;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.websocket.WebSocketDestinationConfig;
+import io.github.fortunen.kete.utils.HeaderUtils;
 
 public class initializeTests {
 
@@ -788,6 +794,30 @@ public class initializeTests {
 		try (var verifyingSocket = (SSLSocket) verifying.getSocketFactory().createSocket(); var trustingSocket = (SSLSocket) trusting.getSocketFactory().createSocket()) {
 			assertThat(verifyingSocket.getSSLParameters().getEndpointIdentificationAlgorithm()).isEqualTo("HTTPS");
 			assertThat(trustingSocket.getSSLParameters().getEndpointIdentificationAlgorithm()).isNull();
+		}
+	}
+
+	@Test
+	public void shouldWarnAboutLostCharactersInTheCustomHeaders() {
+
+		// arrange
+
+		try (var warnings = mockStatic(HeaderUtils.class)) {
+
+			var config = new WebSocketDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "websocket",
+				"host", "localhost",
+				"headers.X-City", "K\u00F6ln"
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			warnings.verify(() -> HeaderUtils.warnAboutLostCharacters(eq(Set.of(Map.entry("X-City", "K\u00F6ln"))), any()));
 		}
 	}
 }

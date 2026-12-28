@@ -75,4 +75,59 @@ public class parseSettingsTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("transport-type must be 'tcp' or 'websocket'");
 	}
+
+	// with none, every event would fail with "too many publishes in progress"
+
+	@Test
+	public void shouldRejectMaxInflightBelowOne() {
+
+		for (var maxInflight : new int[] { 0, -1 }) {
+
+			// act
+
+			var thrown = catchThrowable(() -> MqttUtils.parseSettings(configuration(Map.of("host", "broker.example", "topic", "events", "max-inflight", maxInflight)), TlsMaterial.builder().build()));
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("max-inflight must be positive");
+		}
+	}
+
+	@Test
+	public void shouldRejectNegativeTimes() {
+
+		for (var name : new String[] { "connection-timeout-seconds", "keep-alive-interval-seconds" }) {
+
+			// act
+
+			var thrown = catchThrowable(() -> MqttUtils.parseSettings(configuration(Map.of("host", "broker.example", "topic", "events", name, -1)), TlsMaterial.builder().build()));
+
+			// assert
+
+			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage(name + " must be non-negative");
+		}
+	}
+
+	// MQTT has two bytes for the keep-alive interval: 65536 would go out as 0
+
+	@Test
+	public void shouldUseTheLongestPossibleTimesForLongerOnes() {
+
+		// act
+
+		var longest = MqttUtils.parseSettings(configuration(Map.of("host", "broker.example", "topic", "events", "connection-timeout-seconds", 2_147_483, "keep-alive-interval-seconds", 65535, "max-inflight", 1)), TlsMaterial.builder().build());
+		var tooLong = MqttUtils.parseSettings(configuration(Map.of("host", "broker.example", "topic", "events", "connection-timeout-seconds", 2_147_484, "keep-alive-interval-seconds", 65536, "max-inflight", Integer.MAX_VALUE)), TlsMaterial.builder().build());
+		var zero = MqttUtils.parseSettings(configuration(Map.of("host", "broker.example", "topic", "events", "connection-timeout-seconds", 0, "keep-alive-interval-seconds", 0)), TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(longest.connectionTimeoutSeconds()).isEqualTo(2_147_483);
+		assertThat(longest.keepAliveIntervalSeconds()).isEqualTo(65535);
+		assertThat(longest.maxInflight()).isEqualTo(1);
+		assertThat(tooLong.connectionTimeoutSeconds()).isEqualTo(2_147_483);
+		assertThat(tooLong.keepAliveIntervalSeconds()).isEqualTo(65535);
+		assertThat(tooLong.maxInflight()).isEqualTo(Integer.MAX_VALUE);
+		assertThat(zero.connectionTimeoutSeconds()).isZero();
+		assertThat(zero.keepAliveIntervalSeconds()).isZero();
+	}
 }

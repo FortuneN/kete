@@ -34,7 +34,7 @@ public final class HttpEndpointUtils {
 	public static final String HOST = "host";
 	public static final String PORT = "port";
 	public static final String OAUTH = "oauth";
-	public static final String AUTHORIZATION = "Authorization";
+	public static final String AUTHORIZATION = HeaderUtils.AUTHORIZATION;
 	public static final String CONTENT_ENCODING = "Content-Encoding";
 	public static final String CONTENT_TRANSFER_ENCODING = "Content-Transfer-Encoding";
 	public static final String MESSAGE_HEADER_CONTENT_TYPE = "Content-Type";
@@ -87,6 +87,8 @@ public final class HttpEndpointUtils {
 			if (hasHost || hasPort || hasPath || hasTlsEnabled) {
 				log.warn("Both 'url' and individual properties (host/port/path-and-query/tls.enabled) are specified. The 'url' property takes precedence and overrides: " + (hasHost ? "host " : "") + (hasPort ? "port " : "") + (hasPath ? "path-and-query " : "") + (hasTlsEnabled ? "tls.enabled" : ""));
 			}
+
+			HeaderUtils.warnAboutCredentialsInUrl(parsedUri, DestinationConfig.AUTHENTICATION_TYPE + "=basic with " + BASIC_USERNAME + " and " + BASIC_PASSWORD, log);
 
 			scheme = parsedUri.getScheme();
 
@@ -174,18 +176,26 @@ public final class HttpEndpointUtils {
 		};
 	}
 
-	// the destination sets Content-Type and the x-event headers itself; user-supplied duplicates are dropped
+	// the destination sets Content-Type, the x-event headers and the header of the authentication itself; user-supplied duplicates are dropped
 
-	public static Set<Map.Entry<String, String>> filterCustomHeaders(Set<Map.Entry<String, String>> customHeaders) {
+	public static Set<Map.Entry<String, String>> filterCustomHeaders(Set<Map.Entry<String, String>> customHeaders, Authentication authentication) {
 
 		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
+		ValidationUtils.requireNonNull(authentication, "authentication is required");
 
-		return customHeaders.stream()
+		var authenticationHeader = authentication.oauthEnabled() ? AUTHORIZATION : authentication.headerName();
+
+		var filteredHeaders = customHeaders.stream()
 			.filter(entry -> {
 				var key = entry.getKey();
-				return !MESSAGE_HEADER_CONTENT_TYPE.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_KIND.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_TYPE.equalsIgnoreCase(key);
+				return !MESSAGE_HEADER_CONTENT_TYPE.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_KIND.equalsIgnoreCase(key) && !MESSAGE_HEADER_EVENT_TYPE.equalsIgnoreCase(key) && !key.equalsIgnoreCase(authenticationHeader);
 			})
 			.collect(Collectors.toSet());
+
+		filteredHeaders.forEach(HttpEndpointUtils::requireValidHeader);
+		HeaderUtils.warnAboutLostCharacters(filteredHeaders, log);
+
+		return filteredHeaders;
 	}
 
 	public static HttpClient.Builder createClientBuilder(int timeoutSeconds, TlsMaterial tls) {
@@ -224,7 +234,9 @@ public final class HttpEndpointUtils {
 			clientBuilder.sslContext(tls.getKeyStoreAndTrustStoreSSLContext());
 		}
 
-		verifyConnection(clientBuilder.build(), uri, timeout);
+		try (var httpClient = clientBuilder.build()) {
+			verifyConnection(httpClient, uri, timeout);
+		}
 	}
 
 	public static HttpRequest.Builder createRequestBuilder(String uri, Duration timeout) {
@@ -286,5 +298,15 @@ public final class HttpEndpointUtils {
 		var response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
 		ValidationUtils.requireTrue(response.statusCode() >= 200 && response.statusCode() < 300, () -> new IOException("HTTP " + response.statusCode() + " : " + response.body()));
+	}
+
+	// asks the client itself, but not only when the first event is sent; its own message can contain the value, which may be a secret
+
+	private static void requireValidHeader(Map.Entry<String, String> header) {
+		try {
+			HttpRequest.newBuilder().header(header.getKey(), header.getValue());
+		} catch (IllegalArgumentException exception) {
+			throw new IllegalStateException("the header '" + header.getKey() + "' cannot be sent: it has characters that HTTP does not allow, or a name that only the HTTP client may set");
+		}
 	}
 }

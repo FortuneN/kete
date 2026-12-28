@@ -2,6 +2,9 @@ package io.github.fortunen.kete.unittests.utils.httpendpointutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mockStatic;
 
 import java.net.URI;
 import java.util.HashMap;
@@ -20,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.github.fortunen.kete.utils.HttpEndpointUtils;
 
 public class resolveEndpointTests {
@@ -147,7 +151,7 @@ public class resolveEndpointTests {
 
 		// act
 
-		var filtered = HttpEndpointUtils.filterCustomHeaders(Set.of(Map.entry("Content-Type", "text/plain"), Map.entry("X-EventType", "x"), Map.entry("X-Custom", "keep")));
+		var filtered = HttpEndpointUtils.filterCustomHeaders(Set.of(Map.entry("Content-Type", "text/plain"), Map.entry("X-EventType", "x"), Map.entry("X-Custom", "keep")), new HttpEndpointUtils.Authentication(null, null, null, false));
 
 		// assert
 
@@ -560,5 +564,22 @@ public class resolveEndpointTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
+	}
+
+	@Test
+	public void shouldWarnAboutCredentialsInTheUrl() {
+
+		// arrange
+
+		try (var warnings = mockStatic(HeaderUtils.class)) {
+
+			// act
+
+			HttpEndpointUtils.resolveEndpoint(new MapConfiguration(new HashMap<>(Map.of("url", "http://alice:secret@api.example/events"))), TlsMaterial.builder().build());
+
+			// assert
+
+			warnings.verify(() -> HeaderUtils.warnAboutCredentialsInUrl(eq(URI.create("http://alice:secret@api.example/events")), eq("authentication-type=basic with basic-username and basic-password"), any()));
+		}
 	}
 }

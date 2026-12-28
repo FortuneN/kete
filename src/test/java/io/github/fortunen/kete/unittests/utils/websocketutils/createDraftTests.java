@@ -55,7 +55,7 @@ public class createDraftTests {
 	@Test
 	public void shouldCreateNoDraftWithoutSubprotocol() {
 
-		for (var subprotocols : new String[] { null, "", " \t" }) {
+		for (var subprotocols : new String[] { null, "", " \t", ",", " , ,\t" }) {
 
 			// act
 

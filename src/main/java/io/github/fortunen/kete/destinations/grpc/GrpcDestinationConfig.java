@@ -4,15 +4,19 @@ import java.time.Duration;
 
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.utils.GrpcUtils;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
+import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import io.grpc.okhttp.OkHttpChannelBuilder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 
 @Data
+@Slf4j
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
 public class GrpcDestinationConfig extends DestinationConfig {
@@ -34,6 +38,7 @@ public class GrpcDestinationConfig extends DestinationConfig {
 	private int timeoutSeconds;
 	private boolean usePlaintext;
 	private String fullMethodName;
+	private Metadata staticMetadata;
 	private OkHttpChannelBuilder channelBuilder;
 
 	@Override
@@ -51,6 +56,10 @@ public class GrpcDestinationConfig extends DestinationConfig {
 		usePlaintext = configuration.getBoolean(USE_PLAINTEXT, false);
 
 		fullMethodName = MethodDescriptor.generateFullMethodName(service, method);
+
+		HeaderUtils.warnAboutLostCharacters(customHeadersEntrySet, log);
+
+		staticMetadata = GrpcUtils.createStaticMetadata(customHeadersEntrySet);
 		channelBuilder = GrpcUtils.configureChannelBuilder(OkHttpChannelBuilder.forAddress(host, port), usePlaintext, tls);
 	}
 }

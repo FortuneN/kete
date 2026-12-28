@@ -9,8 +9,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Timeout.ThreadMode;
+import org.junit.jupiter.api.Timeout;
 
 import io.github.fortunen.kete.TlsMaterial;
 import okhttp3.mockwebserver.MockResponse;
@@ -144,5 +144,26 @@ public class sendTests extends TestBase {
 		assertThat(thrown).isNotNull();
 		assertThat(seconds).as("The Azure SDK alone waits 60 seconds for each of its four attempts").isBetween(4L, 119L);
 		assertThat(mockServer.getRequestCount()).as("The start-up check and four attempts").isEqualTo(5);
+	}
+
+	@Test
+	public void shouldSend_PortOfItsOwnInTheConnectionString() throws Exception {
+
+		// arrange
+
+		startMockServer();
+		mockServer.enqueue(new MockResponse().setResponseCode(200));
+		mockServer.enqueue(new MockResponse().setResponseCode(202));
+		configureDestination(Map.of("connection-string", "Endpoint=http://" + mockServer.getHostName() + ";Port=" + mockServer.getPort() + ";AccessKey=" + ACCESS_KEY + ";Version=1.0;"));
+		destination.initialize();
+
+		// act
+
+		destination.send(createMessage("test-event-id", "LOGIN", "application/json", "{}".getBytes(StandardCharsets.UTF_8)));
+
+		// assert
+
+		mockServer.takeRequest(1, TimeUnit.MINUTES);
+		assertThat(mockServer.takeRequest(1, TimeUnit.MINUTES).getPath()).contains("/api/hubs/" + HUB_NAME);
 	}
 }

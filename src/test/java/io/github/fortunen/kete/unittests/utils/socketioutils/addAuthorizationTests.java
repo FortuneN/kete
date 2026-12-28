@@ -130,4 +130,20 @@ public class addAuthorizationTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("oauth is required");
 	}
+
+	@Test
+	public void shouldReplaceAnAuthorizationHeaderHoweverItIsWritten() {
+
+		// arrange
+
+		var options = SocketIOUtils.createOptions(null, 5, Map.of("x-source", "keycloak", "authorization", "1", "AUTHORIZATION", "2"), TlsMaterial.builder().build());
+
+		// act
+
+		SocketIOUtils.addAuthorization(options, createOauth("token-1"));
+
+		// assert
+
+		assertThat(options.extraHeaders).isEqualTo(Map.of("x-source", List.of("keycloak"), "Authorization", List.of("Bearer token-1")));
+	}
 }

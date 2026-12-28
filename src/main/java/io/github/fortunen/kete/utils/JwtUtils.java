@@ -2,7 +2,6 @@ package io.github.fortunen.kete.utils;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 
@@ -35,7 +34,7 @@ public final class JwtUtils {
 		var httpRequest = tokenRequest.toHTTPRequest();
 
 		if (timeoutSeconds > 0) {
-			var timeoutMillis = (int) TimeUnit.SECONDS.toMillis(timeoutSeconds);
+			var timeoutMillis = TimeUtils.toMillis(timeoutSeconds);
 			httpRequest.setConnectTimeout(timeoutMillis);
 			httpRequest.setReadTimeout(timeoutMillis);
 		}

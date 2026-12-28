@@ -1,8 +1,6 @@
 package io.github.fortunen.kete.destinations.grpc;
 
 import java.time.Duration;
-import java.util.Map;
-import java.util.Set;
 
 import io.github.fortunen.kete.Component;
 import io.github.fortunen.kete.Destination;
@@ -10,6 +8,7 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.ManagedChannel;
+import io.grpc.Metadata;
 import io.grpc.MethodDescriptor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,8 +23,8 @@ public class GrpcDestination extends Destination<GrpcDestinationConfig> {
 
 	private Duration timeout;
 	private ManagedChannel channel;
+	private Metadata staticMetadata;
 	private MethodDescriptor<byte[], byte[]> methodDescriptor;
-	private Set<Map.Entry<String, String>> customHeadersEntrySet;
 
 	@Override
 	@SneakyThrows
@@ -34,7 +33,7 @@ public class GrpcDestination extends Destination<GrpcDestinationConfig> {
 		ValidationUtils.requireNonNull(config, "config is required");
 
 		timeout = config.getTimeout();
-		customHeadersEntrySet = config.getCustomHeadersEntrySet();
+		staticMetadata = config.getStaticMetadata();
 		methodDescriptor = GrpcUtils.createMethodDescriptor(config.getFullMethodName());
 		channel = config.getChannelBuilder().build();
 
@@ -53,7 +52,7 @@ public class GrpcDestination extends Destination<GrpcDestinationConfig> {
 		ValidationUtils.requireNonNull(message, "message is required");
 
 		var payload = encodePayload(message.eventBody());
-		var metadata = GrpcUtils.createMetadata(message, customHeadersEntrySet);
+		var metadata = GrpcUtils.createMetadata(message, staticMetadata);
 
 		GrpcUtils.call(GrpcUtils.attachMetadata(channel, metadata), methodDescriptor, timeout, payload);
 	}

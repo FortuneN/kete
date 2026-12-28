@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.destinations.nats.NatsDestination;
+import io.github.fortunen.kete.utils.NatsUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Connection;
 import io.nats.client.impl.Headers;
@@ -45,7 +46,7 @@ public class sendTests {
 		destination.setConnection(connection);
 		destination.setSubject("test-subject");
 		destination.setSubjectTemplated(false);
-		destination.setCustomHeadersEntrySet(Set.of());
+		destination.setStaticHeaders(new Headers());
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);
 		var message = new EventMessage("test-realm", "evt-001", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
@@ -68,7 +69,7 @@ public class sendTests {
 		destination.setConnection(connection);
 		destination.setSubject("events.${realmLowerCase}");
 		destination.setSubjectTemplated(true);
-		destination.setCustomHeadersEntrySet(Set.of());
+		destination.setStaticHeaders(new Headers());
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);
 		var message = new EventMessage("my-realm", "evt-002", body, "LOGOUT", "application/json", null, Constants.EVENT, null, null);
@@ -91,7 +92,7 @@ public class sendTests {
 		destination.setConnection(connection);
 		destination.setSubject("test-subject");
 		destination.setSubjectTemplated(false);
-		destination.setCustomHeadersEntrySet(Set.of(Map.entry("x-custom", "custom-value")));
+		destination.setStaticHeaders(NatsUtils.createStaticHeaders(Set.of(Map.entry("x-custom", "custom-value"))));
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);
 		var message = new EventMessage("test-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);

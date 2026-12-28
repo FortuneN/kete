@@ -68,4 +68,16 @@ public class createConnectHeadersTests {
 
 		assertThat(headers).containsEntry("login", "u" + hostile).containsEntry("passcode", "p" + hostile).containsEntry("host", "v" + hostile);
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestHeartBeats() {
+
+		// act
+
+		var headers = StompUtils.createConnectHeaders("", "", "", 2_147_484, Integer.MAX_VALUE);
+
+		// assert
+
+		assertThat(headers).containsEntry("heart-beat", "2147483647,2147483647");
+	}
 }

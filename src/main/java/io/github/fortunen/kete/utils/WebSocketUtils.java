@@ -23,7 +23,9 @@ import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.TlsMaterial;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public final class WebSocketUtils {
 
 	private WebSocketUtils() {}
@@ -83,7 +85,7 @@ public final class WebSocketUtils {
 			.map(Protocol::new)
 			.collect(Collectors.toList());
 
-		return new Draft_6455(Collections.emptyList(), protocols);
+		return protocols.isEmpty() ? null : new Draft_6455(Collections.emptyList(), protocols);
 	}
 
 	// null when TLS is off
@@ -105,11 +107,13 @@ public final class WebSocketUtils {
 
 		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
 
-		var handshakeHeaders = new HashMap<>(customHeaders);
-
-		if (ValidationUtils.isNotNull(oauth)) {
-			handshakeHeaders.put("Authorization", oauth.getAccessToken().toAuthorizationHeader());
+		if (ValidationUtils.isNull(oauth)) {
+			return new HashMap<>(customHeaders);
 		}
+
+		var handshakeHeaders = HeaderUtils.withoutHeader(customHeaders, HeaderUtils.AUTHORIZATION);
+
+		handshakeHeaders.put(HeaderUtils.AUTHORIZATION, oauth.getAccessToken().toAuthorizationHeader());
 
 		return handshakeHeaders;
 	}
@@ -121,7 +125,7 @@ public final class WebSocketUtils {
 		ValidationUtils.requireNonNull(log, "log is required");
 
 		var client = ValidationUtils.isNotNull(settings.draft())
-			? new LoggingWebSocketClient(URI.create(url), settings.draft(), handshakeHeaders, settings.connectionTimeoutSeconds() * 1000, log)
+			? new LoggingWebSocketClient(URI.create(url), settings.draft(), handshakeHeaders, TimeUtils.toMillis(settings.connectionTimeoutSeconds()), log)
 			: new LoggingWebSocketClient(URI.create(url), handshakeHeaders, log);
 
 		if (ValidationUtils.isNotNull(settings.socketFactory())) {
@@ -141,6 +145,8 @@ public final class WebSocketUtils {
 
 		var parsedUri = URI.create(TemplateUtils.maskTemplates(url));
 		var host = ValidationUtils.requireNonBlank(parsedUri.getHost(), "url must contain a valid host");
+
+		HeaderUtils.warnAboutCredentialsInUrl(parsedUri, DestinationConfig.HEADERS + "." + HeaderUtils.AUTHORIZATION, log);
 
 		if (url.startsWith("wss://")) {
 			return new Endpoint(url, "wss", host, parsedUri.getPort() > 0 ? parsedUri.getPort() : DEFAULT_WSS_PORT, null, tls.isEnabled() ? tls : enableTls(configuration));

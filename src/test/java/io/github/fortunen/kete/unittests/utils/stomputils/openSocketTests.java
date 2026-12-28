@@ -152,4 +152,24 @@ public class openSocketTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("socketFactory is required");
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestReadTimeout() throws Exception {
+
+		// arrange
+
+		var tls = TlsMaterial.builder().build();
+
+		try (var server = new SilentServer()) {
+
+			// act
+
+			try (var socket = StompUtils.openSocket(SocketFactory.getDefault(), server.getHost(), server.getPort(), Integer.MAX_VALUE, tls)) {
+
+				// assert
+
+				assertThat(socket.getSoTimeout()).isEqualTo(Integer.MAX_VALUE);
+			}
+		}
+	}
 }

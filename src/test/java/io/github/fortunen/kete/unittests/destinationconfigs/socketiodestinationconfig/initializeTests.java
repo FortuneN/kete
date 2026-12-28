@@ -8,11 +8,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
-import okhttp3.OkHttpClient;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.socketio.SocketIODestinationConfig;
+import okhttp3.OkHttpClient;
 
 public class initializeTests {
 
@@ -668,7 +668,7 @@ public class initializeTests {
 
 			var httpClient = (OkHttpClient) config.getOptions().callFactory;
 			assertThat(config.getOptions().webSocketFactory).isSameAs(httpClient);
-			assertThat(httpClient.readTimeoutMillis()).isEqualTo(TimeUnit.SECONDS.toMillis(7));
+			assertThat(httpClient.readTimeoutMillis()).isEqualTo(TimeUnit.SECONDS.toMillis(60));
 			assertThat(httpClient.x509TrustManager()).isSameAs(config.getTls().getTrustManagerFactory().getTrustManagers()[0]);
 			assertThat(httpClient.hostnameVerifier() == new OkHttpClient().hostnameVerifier()).isEqualTo(verifyHostname);
 			assertThat(verifyHostname || httpClient.hostnameVerifier().verify("any.example", null)).isTrue();

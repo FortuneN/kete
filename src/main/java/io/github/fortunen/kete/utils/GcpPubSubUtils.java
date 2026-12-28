@@ -46,8 +46,8 @@ public final class GcpPubSubUtils {
 			}
 
 			if (ValidationUtils.isNotNull(timeout)) {
-				request.setConnectTimeout((int) timeout.toMillis());
-				request.setReadTimeout((int) timeout.toMillis());
+				request.setConnectTimeout(TimeUtils.toMillis(timeout));
+				request.setReadTimeout(TimeUtils.toMillis(timeout));
 			}
 		};
 	}
@@ -103,7 +103,7 @@ public final class GcpPubSubUtils {
 
 		var response = pubsub.projects().topics().publish(topicPath, new PublishRequest().setMessages(List.of(message))).execute();
 
-		ValidationUtils.requireTrue(ValidationUtils.isNotNullOrEmpty(response.getMessageIds()), () -> new IOException("GCP Pub/Sub publish failed: no message IDs returned"));
+		ValidationUtils.requireTrue(ValidationUtils.isNotNull(response) && ValidationUtils.isNotNullOrEmpty(response.getMessageIds()), () -> new IOException("GCP Pub/Sub publish failed: no message IDs returned"));
 	}
 
 	private static void requireForbidden(HttpResponseException exception) {

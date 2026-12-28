@@ -211,4 +211,23 @@ public class publishTests {
 		assertThat(withoutMessage).isExactlyInstanceOf(IllegalStateException.class).hasMessage("message is required");
 		assertThat(withoutTopic).isExactlyInstanceOf(NullPointerException.class).hasMessageContaining("topic");
 	}
+
+	// the client then returns null instead of an answer
+
+	@Test
+	public void shouldThrowWhenThereIsNoContent() throws Exception {
+
+		// arrange
+
+		try (var server = new RecordingHttpServer(204, "application/json", "")) {
+
+			// act
+
+			var thrown = catchThrowable(() -> GcpPubSubUtils.publish(createClient(server.getUrl(), TIMEOUT), TOPIC, MESSAGE));
+
+			// assert
+
+			assertThat(thrown).isExactlyInstanceOf(IOException.class).hasMessage("GCP Pub/Sub publish failed: no message IDs returned");
+		}
+	}
 }

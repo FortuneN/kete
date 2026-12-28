@@ -134,8 +134,8 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `client-id-prefix` | `kete-<UUID>` | Client ID prefix; each pooled connection uses `<prefix>-<n>` as its client ID. When you set it, use a different prefix for every route and every Keycloak node: a broker closes the older of two connections with the same client ID | `keycloak` |
 | `clean-session` | `true` | Start with clean session. `false` brings no benefit: every new connection has a new client ID, so no session is ever continued, and the broker keeps the old ones until they expire | `false` |
 | `connection-timeout-seconds` | `10` | Timeout in seconds for each step of connecting: opening the connection, the TLS handshake and the broker's answer. A broker that never answers is given up after three times this value; `0` waits without a limit | `60` |
-| `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds | `120` |
-| `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2). No practical effect, because each connection sends one event at a time | `4096` |
+| `keep-alive-interval-seconds` | `60` | Keep-alive ping interval in seconds, at most 65535 | `120` |
+| `max-inflight` | `2048` | Maximum number of in-flight messages (QoS 1/2), at least 1. No practical effect, because each connection sends one event at a time | `4096` |
 | `username` | `""` | MQTT username | `admin` |
 | `password` | `""` | MQTT password | `secret123` |
 | `pool.min-idle` | `1` | Minimum idle connections in pool | `5` |

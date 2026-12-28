@@ -96,7 +96,7 @@ Stream Keycloak events to Socket.IO servers.
 |----------|---------|-------------|---------|
 | `destination.namespace` | _(none)_ | Socket.IO namespace to connect to | `/events` |
 | `destination.path` | `/socket.io/` | Socket.IO server path | `/custom-path/` |
-| `destination.timeout-seconds` | `20` | Connection timeout in seconds. With `tls.enabled=true` it is also the read timeout of the HTTP requests; when WebSocket is not available and long polling is used, keep it above the ping interval of the server (usually 25 seconds), or idle connections break | `30` |
+| `destination.timeout-seconds` | `20` | Connection timeout in seconds. With `tls.enabled=true` it is also the read timeout of the HTTP requests, which is never shorter than 60 seconds. When WebSocket is not available and long polling is used, the read timeout has to be longer than the ping interval of the server (usually 25 seconds), or idle connections break | `30` |
 | `destination.pool.min-idle` | `1` | Minimum idle connections in pool | `5` |
 | `destination.pool.max-idle` | `10` | Maximum idle connections in pool | `20` |
 | `destination.pool.max-total` | `20` | Maximum total connections in pool | `50` |
@@ -109,6 +109,8 @@ Headers are configured under `destination.headers.<NAME>` and sent as extra head
 kete.routes.socketio.destination.headers.Authorization=Bearer my-token
 kete.routes.socketio.destination.headers.X-Custom-Header=value
 ```
+
+With OAuth enabled, the OAuth token replaces a custom `Authorization` header. Use only ASCII characters in the values; with any other character the route does not start.
 
 Every route has connections of its own, so several routes can send to different namespaces of one server with different headers, tokens and `tls.*` settings.
 

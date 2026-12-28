@@ -102,7 +102,7 @@ kete.routes.grpc.destination.headers.x-source=keycloak
 kete.routes.grpc.destination.headers.x-environment=production
 ```
 
-These are sent as gRPC `Metadata` keys alongside the automatic `eventkind`, `eventtype`, and `contenttype` metadata entries. A name that ends in `-bin` makes every send fail, because gRPC keeps such names for binary values.
+These are sent as gRPC `Metadata` keys alongside the automatic `eventkind`, `eventtype`, and `contenttype` metadata entries. A name may contain only letters, digits, `-`, `_` and `.`, and must not end in `-bin`, because gRPC keeps such names for binary values; otherwise the route does not start.
 
 ### TLS Properties
 

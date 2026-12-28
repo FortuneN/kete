@@ -120,7 +120,7 @@ Available variables: `${realmLowerCase}`, `${realmUpperCase}`, `${realmKebabCase
 | `connection-timeout-seconds` | `10` | Connection timeout in seconds | `30` |
 | `ping-interval-seconds` | `60` | Ping interval for health checks | `120` |
 | `connection-name` | `kete` | Client connection name | `keycloak-events` |
-| `publish-timeout-seconds` | `10` | Timeout for publish acknowledgment | `30` |
+| `publish-timeout-seconds` | `10` | Timeout for publish acknowledgment; `0` means the default | `30` |
 
 
 
@@ -133,7 +133,7 @@ kete.routes.jetstream.destination.headers.X-Source=keycloak
 kete.routes.jetstream.destination.headers.X-Environment=production
 ```
 
-Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name.
+Headers are included in the NATS message headers. The standard `eventkind`, `eventtype` and `contenttype` headers are always sent as well and win over custom headers with the same name. NATS allows only ASCII characters in headers, and no spaces or colons in their names; with any other header the route does not start.
 
 ### Authentication
 

@@ -122,4 +122,16 @@ public class createUrlTests {
 			assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("host is required");
 		}
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestIdleTimeout() {
+
+		// act
+
+		var url = Amqp1Utils.createUrl("amqp", "broker.example", 5672, Integer.MAX_VALUE, null);
+
+		// assert
+
+		assertThat(url).isEqualTo("amqp://broker.example:5672?amqp.idleTimeout=2147483647");
+	}
 }

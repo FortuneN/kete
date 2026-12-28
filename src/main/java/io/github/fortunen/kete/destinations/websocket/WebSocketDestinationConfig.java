@@ -9,6 +9,7 @@ import org.java_websocket.drafts.Draft_6455;
 import io.github.fortunen.kete.DestinationConfig;
 import io.github.fortunen.kete.OAuthMaterial;
 import io.github.fortunen.kete.utils.ConfigurationUtils;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.github.fortunen.kete.utils.WebSocketUtils;
@@ -16,8 +17,10 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 
 @Data
+@Slf4j
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
 public class WebSocketDestinationConfig extends DestinationConfig {
@@ -73,6 +76,8 @@ public class WebSocketDestinationConfig extends DestinationConfig {
 		oauth = OAuthMaterial.builder().withKeycloakRealm(keycloakRealm).withKeycloakSession(keycloakSession).withConfiguration(ConfigurationUtils.getSubSet(configuration, OAUTH)).build();
 
 		oauthEnabled = ValidationUtils.isNotNull(oauth) && oauth.isEnabled();
+
+		HeaderUtils.warnAboutLostCharacters(customHeadersEntrySet, log);
 
 		isUrlTemplated = TemplateUtils.containsTemplate(url);
 		draft = WebSocketUtils.createDraft(configuration.getString(SUBPROTOCOL, "").trim());

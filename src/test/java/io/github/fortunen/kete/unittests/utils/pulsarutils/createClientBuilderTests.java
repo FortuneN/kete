@@ -229,4 +229,18 @@ public class createClientBuilderTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
 	}
+
+	// the client counts in int milliseconds: with an overflow it would never connect
+
+	@Test
+	public void shouldNotOverflowWithTheLongestConnectionTimeout() {
+
+		// act
+
+		var clientBuilder = PulsarUtils.createClientBuilder(new PulsarUtils.ClientSettings(SERVICE_URL, null, null, Integer.MAX_VALUE, null, null), tlsDisabled());
+
+		// assert
+
+		assertThat(configurationOf(clientBuilder).getConnectionTimeoutMs()).isEqualTo(Integer.MAX_VALUE);
+	}
 }

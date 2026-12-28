@@ -755,4 +755,53 @@ public class initializeTests {
 		assertThat(config.getHttpTransport()).extracting("sslSocketFactory").isNotNull();
 		assertThat(plainConfig.getHttpTransport()).extracting("sslSocketFactory").isNull();
 	}
+
+	// the paths of the requests start with a slash of their own
+
+	@Test
+	public void shouldLeaveOutSlashesAtTheEndOfTheUrl() {
+
+		for (var url : new String[] { "http://localhost:8085/", "http://localhost:8085//" }) {
+
+			// arrange
+
+			var config = new GcpPubSubDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "gcp-pubsub",
+				"project", "my-project",
+				"topic", "my-topic",
+				"url", url
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			assertThat(config.getUrl()).isEqualTo("http://localhost:8085");
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenTheUrlOfGoogleEndsWithASlashAndThereAreNoCredentials() {
+
+		// arrange
+
+		var config = new GcpPubSubDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "gcp-pubsub",
+			"project", "my-project",
+			"topic", "my-topic",
+			"url", GcpPubSubDestinationConfig.DEFAULT_URL + "/"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageContaining("credentials");
+	}
 }

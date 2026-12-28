@@ -57,7 +57,7 @@ public final class Amqp1Utils {
 		var url = scheme + "://" + host + ":" + port;
 
 		if (ValidationUtils.isNotNull(idleTimeoutSeconds)) {
-			url = addOption(url, "amqp.idleTimeout", idleTimeoutSeconds * 1000);
+			url = addOption(url, "amqp.idleTimeout", TimeUtils.toMillis(idleTimeoutSeconds));
 		}
 
 		if (ValidationUtils.isNotNull(sendTimeoutSeconds)) {

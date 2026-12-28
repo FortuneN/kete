@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
+import org.apache.activemq.transport.stomp.StompConnection;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
@@ -191,6 +192,54 @@ public class sendTests extends TestBase {
 
 			assertThat(receivedMessage.get()).isNotNull();
 			assertThat(receivedMessage.get()).isEqualTo("{\"type\":\"LOGIN\"}");
+		}
+	}
+
+	// a consumer that names no version speaks STOMP 1.0, so the lines of its frame show the headers as the broker understood them
+
+	@Test
+	public void shouldDeliverEveryCharacterOfAHeader() throws Exception {
+
+		// arrange
+
+		startArtemis();
+		var stompDestination = "test-events";
+		var map = new HashMap<String, Object>();
+		map.put("host", "127.0.0.1");
+		map.put("port", String.valueOf(getStompPort()));
+		map.put("username", USERNAME);
+		map.put("password", PASSWORD);
+		map.put("destination", stompDestination);
+		map.put("headers.X-Path", "C:\\new\\data");
+		map.put("headers.X-User", "DOMAIN\\bob");
+		map.put("headers.X-Url", "https://api.example:8443/events?a=b");
+		map.put("headers.X-Escaped-Url", "https\\c//api.example");
+		map.put("headers.X-Escaped-User", "DOMAIN\\\\charlie");
+		configureDestination(new MapConfiguration(map));
+		destination.initialize();
+
+		var consumer = new StompConnection();
+		consumer.open("127.0.0.1", getStompPort());
+
+		try {
+
+			consumer.connect(USERNAME, PASSWORD);
+			consumer.subscribe(stompDestination);
+
+			// act
+
+			destination.send(createMessage("test-event-id", "LOGIN", "application/json", "{}".getBytes(StandardCharsets.UTF_8)));
+
+			// assert
+
+			assertThat(consumer.receiveFrame(30_000).lines())
+				.contains("X-Path:C:\\new\\data")
+				.contains("X-User:DOMAIN\\bob")
+				.contains("X-Url:https://api.example:8443/events?a=b")
+				.contains("X-Escaped-Url:https://api.example")
+				.contains("X-Escaped-User:DOMAIN\\charlie");
+		} finally {
+			consumer.close();
 		}
 	}
 }

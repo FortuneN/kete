@@ -3,12 +3,14 @@ package io.github.fortunen.kete.utils;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.apache.commons.configuration2.MapConfiguration;
+import org.apache.commons.lang3.StringUtils;
 
 import io.github.fortunen.kete.Constants;
 import io.github.fortunen.kete.EventMessage;
@@ -112,12 +114,11 @@ public final class RedisUtils {
 		ValidationUtils.requireNonBlank(sentinelNodes, "sentinelNodes is required for sentinel mode");
 		ValidationUtils.requireNonNull(tls, "tls is required");
 
-		var nodes = sentinelNodes.split(",");
-		var first = parseHostAndPort(nodes[0], DEFAULT_SENTINEL_PORT);
+		var nodes = parseNodes(sentinelNodes, SENTINEL_NODES, DEFAULT_SENTINEL_PORT);
+		var first = nodes.getFirst();
 		var uriBuilder = RedisURI.Builder.sentinel(first.host(), first.port(), sentinelMasterId);
 
-		for (var i = 1; i < nodes.length; i++) {
-			var node = parseHostAndPort(nodes[i], DEFAULT_SENTINEL_PORT);
+		for (var node : nodes.subList(1, nodes.size())) {
 			uriBuilder.withSentinel(node.host(), node.port());
 		}
 
@@ -140,9 +141,7 @@ public final class RedisUtils {
 
 		var nodeUris = new ArrayList<RedisURI>();
 
-		for (var entry : clusterNodes.split(",")) {
-
-			var node = parseHostAndPort(entry, settings.port());
+		for (var node : parseNodes(clusterNodes, CLUSTER_NODES, settings.port())) {
 
 			var nodeUriBuilder = RedisURI.builder()
 				.withHost(node.host())
@@ -159,7 +158,7 @@ public final class RedisUtils {
 		var optionsBuilder = ClusterClientOptions.builder().autoReconnect(true).disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
 
 		if (settings.connectionTimeoutSeconds() > 0) {
-			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofSeconds(settings.connectionTimeoutSeconds())).build());
+			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(TimeUtils.toMillis(settings.connectionTimeoutSeconds()))).build());
 		}
 
 		var sslOptions = createSslOptions(tls);
@@ -273,7 +272,7 @@ public final class RedisUtils {
 		var optionsBuilder = ClientOptions.builder().autoReconnect(true).disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
 
 		if (settings.connectionTimeoutSeconds() > 0) {
-			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofSeconds(settings.connectionTimeoutSeconds())).build());
+			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(TimeUtils.toMillis(settings.connectionTimeoutSeconds()))).build());
 		}
 
 		var sslOptions = createSslOptions(tls);
@@ -287,10 +286,35 @@ public final class RedisUtils {
 
 	private record HostAndPort(String host, int port) {}
 
-	private static HostAndPort parseHostAndPort(String entry, int defaultPort) {
+	private static List<HostAndPort> parseNodes(String nodes, String setting, int defaultPort) {
 
-		var parts = entry.trim().split(":");
+		var hostsAndPorts = Arrays.stream(nodes.split(","))
+			.map(String::trim)
+			.filter(ValidationUtils::isNotBlank)
+			.map(node -> parseHostAndPort(node, setting, defaultPort))
+			.toList();
 
-		return new HostAndPort(parts[0], parts.length > 1 ? Integer.parseInt(parts[1]) : defaultPort);
+		ValidationUtils.requireTrue(ValidationUtils.isNotNullOrEmpty(hostsAndPorts), setting + " must contain at least one node");
+
+		return hostsAndPorts;
+	}
+
+	// an IPv6 address has colons of its own, so it comes in square brackets
+
+	private static HostAndPort parseHostAndPort(String node, String setting, int defaultPort) {
+
+		var isIpv6 = node.startsWith("[") && node.contains("]");
+		var host = isIpv6 ? StringUtils.substringBetween(node, "[", "]") : StringUtils.substringBefore(node, ":");
+		var parts = (isIpv6 ? StringUtils.substringAfter(node, "]") : node.substring(host.length())).split(":");
+
+		if (parts.length < 2) {
+			return new HostAndPort(host, defaultPort);
+		}
+
+		var port = ValidationUtils.tryParseInt(parts[1]);
+
+		ValidationUtils.requireTrue(port.isPresent(), "the port of '" + node + "' in " + setting + " must be a number");
+
+		return new HostAndPort(host, port.get());
 	}
 }

@@ -24,8 +24,12 @@ public final class SignalRUtils {
 		ValidationUtils.requireNonNull(tls, "tls is required");
 
 		var builder = HubConnectionBuilder.create(url);
+		var hasToken = ValidationUtils.isNotNull(oauth) || ValidationUtils.isNotBlank(accessToken);
+		var headers = hasToken ? HeaderUtils.withoutHeader(customHeaders, HeaderUtils.AUTHORIZATION) : customHeaders;
 
-		for (var entry : customHeaders.entrySet()) {
+		OkHttpUtils.requireValidHeaders(headers);
+
+		for (var entry : headers.entrySet()) {
 			builder.withHeader(entry.getKey(), entry.getValue());
 		}
 

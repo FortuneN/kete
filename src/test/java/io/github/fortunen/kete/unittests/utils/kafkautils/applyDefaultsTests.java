@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.common.config.ConfigException;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.utils.KafkaUtils;
@@ -170,5 +172,73 @@ public class applyDefaultsTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("producerConfiguration is required");
+	}
+
+	// Kafka refuses an idempotent producer with either of them
+
+	@Test
+	public void shouldLeaveIdempotenceOutWhenOtherSettingsDoNotAllowIt() {
+
+		for (var setting : List.of(Map.entry("retries", "0"), Map.entry("retries", " 0 "), Map.entry("max.in.flight.requests.per.connection", "6"), Map.entry("max.in.flight.requests.per.connection", "2147483647"))) {
+
+			// arrange
+
+			var producerConfiguration = new Properties();
+			producerConfiguration.put("bootstrap.servers", "127.0.0.1:9092");
+			producerConfiguration.put(setting.getKey(), setting.getValue());
+
+			// act
+
+			KafkaUtils.applyDefaults(producerConfiguration);
+
+			// assert
+
+			var accepted = new ProducerConfig(producerConfiguration);
+			assertThat(accepted.getString("acks")).as(setting.toString()).isEqualTo("-1");
+			assertThat(accepted.getBoolean("enable.idempotence")).as(setting.toString()).isFalse();
+		}
+	}
+
+	@Test
+	public void shouldKeepIdempotenceWithEveryValueThatAllowsIt() {
+
+		for (var setting : List.of(Map.entry("retries", "1"), Map.entry("retries", "2147483647"), Map.entry("max.in.flight.requests.per.connection", "1"), Map.entry("max.in.flight.requests.per.connection", "5"))) {
+
+			// arrange
+
+			var producerConfiguration = new Properties();
+			producerConfiguration.put("bootstrap.servers", "127.0.0.1:9092");
+			producerConfiguration.put(setting.getKey(), setting.getValue());
+
+			// act
+
+			KafkaUtils.applyDefaults(producerConfiguration);
+
+			// assert
+
+			assertThat(new ProducerConfig(producerConfiguration).getBoolean("enable.idempotence")).as(setting.toString()).isTrue();
+		}
+	}
+
+	// somebody who asks for idempotence has to hear from Kafka that the settings contradict each other
+
+	@Test
+	public void shouldNotOverruleAnExplicitWishForIdempotence() {
+
+		// arrange
+
+		var producerConfiguration = new Properties();
+		producerConfiguration.put("bootstrap.servers", "127.0.0.1:9092");
+		producerConfiguration.put("enable.idempotence", "true");
+		producerConfiguration.put("retries", "0");
+
+		// act
+
+		KafkaUtils.applyDefaults(producerConfiguration);
+
+		// assert
+
+		assertThat(producerConfiguration.get("enable.idempotence")).isEqualTo("true");
+		assertThat(catchThrowable(() -> new ProducerConfig(producerConfiguration))).isInstanceOf(ConfigException.class).hasMessageContaining("retries");
 	}
 }

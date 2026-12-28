@@ -39,7 +39,17 @@ public class sendTests {
 		when(socket.getOutputStream()).thenReturn(sentBytes);
 
 		connection = new StompConnection();
+		connection.setVersion("1.2");
 		connection.open(socket);
+	}
+
+	private String send(String version, String destination, String name, String value) {
+
+		sentBytes.reset();
+		connection.setVersion(version);
+		StompUtils.send(connection, destination, Map.of(name, value), new byte[0]);
+
+		return sentBytes.toString(StandardCharsets.UTF_8);
 	}
 
 	// reads what was sent with the code of the ActiveMQ broker, which refuses frames before CONNECT
@@ -212,5 +222,81 @@ public class sendTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("body is required");
 		assertThat(sentBytes.size()).isZero();
+	}
+
+	@Test
+	public void shouldDeliverEveryCharacterOfAHeaderToTheBroker() throws Exception {
+
+		// arrange
+
+		var headers = Map.of(
+			"X-Path", "C:\\new\\r\u00F6al\\",
+			"X-Text", "a:1\r\nX-Forged:b\n",
+			"X-Share", "\\\\server\\share");
+
+		// act
+
+		StompUtils.send(connection, "/queue/a\\b\nc", headers, new byte[] { 'a' });
+
+		// assert
+
+		var received = readAsBroker().getHeaders();
+		assertThat(received).hasSize(4).containsAllEntriesOf(headers).containsEntry("destination", "/queue/a\\b\nc");
+	}
+
+	@Test
+	public void shouldEscapeAsTheVersionOfTheBrokerWants() {
+
+		// act & assert - 1.1 has no escape for a carriage return, and 1.0 has none at all
+
+		assertThat(send("1.2", "/queue/a:1", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\\c1\nh\\cn:a\\\\b\\r\\nc\\cd\n\n\0");
+		assertThat(send("1.1", "/queue/a:1", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\\c1\nh\\cn:a\\\\b\r\\nc\\cd\n\n\0");
+		assertThat(send("1.0", "/queue/a\\b:1", "h", "a\\b:c")).isEqualTo("SEND\ndestination:/queue/a\\b:1\nh:a\\b:c\n\n\0");
+	}
+
+	// Artemis drops a colon that is not escaped, and refuses a backslash that is not: whoever has escaped the settings by hand still gets the same
+
+	@Test
+	public void shouldNotEscapeTwice() {
+
+		for (var escapedByHand : new String[] { "DOMAIN\\\\alice", "https\\c//api.example\\c8443/", "a\\\\\\cb", "line 1\\nline 2\\r", "\\\\\\\\", "\\c" }) {
+
+			// act
+
+			var sent = send("1.2", "/queue/" + escapedByHand, "h", escapedByHand);
+
+			// assert
+
+			assertThat(sent).isEqualTo("SEND\ndestination:/queue/" + escapedByHand + "\nh:" + escapedByHand + "\n\n\0");
+		}
+	}
+
+	// with doubled backslashes only, the rest still needs escaping
+
+	@Test
+	public void shouldEscapeTheRestWhenOnlyTheBackslashesAreEscapedByHand() {
+
+		// act
+
+		var sent = send("1.2", "/queue/a", "h", "C:\\\\new\nD:\\\\");
+
+		// assert
+
+		assertThat(sent).isEqualTo("SEND\ndestination:/queue/a\nh:C\\c\\\\new\\nD\\c\\\\\n\n\0");
+	}
+
+	@Test
+	public void shouldEscapeABackslashThatStartsNoEscapeSequence() {
+
+		for (var value : Map.of("DOMAIN\\bob", "DOMAIN\\\\bob", "C:\\new", "C\\c\\\\new", "a\\", "a\\\\", "a\\\\b\\c:", "a\\\\\\\\b\\\\c\\c", "\\c\\x", "\\\\c\\\\x").entrySet()) {
+
+			// act
+
+			var sent = send("1.2", "/queue/a", "h", value.getKey());
+
+			// assert
+
+			assertThat(sent).isEqualTo("SEND\ndestination:/queue/a\nh:" + value.getValue() + "\n\n\0");
+		}
 	}
 }

@@ -45,7 +45,7 @@ public class StompDestination extends Destination<StompDestinationConfig> {
 		customHeadersEntrySet = config.getCustomHeadersEntrySet();
 
 		connection.open(StompUtils.openSocket(config.getSocketFactory(), config.getHost(), config.getPort(), config.getReadTimeoutSeconds(), config.getTls()));
-		connection.connect(config.getConnectHeaders());
+		StompUtils.connect(connection, config.getConnectHeaders());
 		lastFrameNanoTime = System.nanoTime();
 	}
 

@@ -3,7 +3,14 @@ package io.github.fortunen.kete.unittests.utils.httpendpointutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.net.http.HttpClient;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 
@@ -138,5 +145,30 @@ public class verifyConnection_TlsMaterialTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(NullPointerException.class);
+	}
+
+	// each client has a thread of its own, and every destination of a pool asks for the page
+
+	@Test
+	public void shouldNotLeaveTheClientBehind() throws Exception {
+
+		// arrange
+
+		try (var server = new RecordingHttpServer(200, "text/plain", ""); var clients = mockStatic(HttpClient.class, CALLS_REAL_METHODS)) {
+
+			var client = spy(HttpClient.newHttpClient());
+			var builder = mock(HttpClient.Builder.class);
+			when(builder.build()).thenReturn(client);
+			clients.when(HttpClient::newBuilder).thenReturn(builder);
+
+			// act
+
+			HttpEndpointUtils.verifyConnection(server.getUrl(), TIMEOUT, TlsMaterial.builder().build());
+
+			// assert
+
+			assertThat(server.getRequests()).hasSize(1);
+			verify(client).close();
+		}
 	}
 }

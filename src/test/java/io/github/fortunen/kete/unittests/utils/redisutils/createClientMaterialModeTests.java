@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
 import io.github.fortunen.kete.utils.RedisUtils;
-import io.lettuce.core.ClientOptions;
 import io.lettuce.core.ClientOptions.DisconnectedBehavior;
+import io.lettuce.core.ClientOptions;
 import io.lettuce.core.RedisURI;
 import io.lettuce.core.cluster.ClusterClientOptions;
 
@@ -290,5 +290,23 @@ public class createClientMaterialModeTests {
 
 			assertThat(thrown).as(mode).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
 		}
+	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestConnectTimeout() {
+
+		// arrange
+
+		var settings = new RedisUtils.Settings("redis.example", 6379, 0, false, null, null, "kete", 7, Integer.MAX_VALUE);
+
+		// act
+
+		var standalone = RedisUtils.createStandalone(settings, TlsMaterial.builder().build());
+		var cluster = RedisUtils.createCluster(settings, "node-1:7000", TlsMaterial.builder().build());
+
+		// assert
+
+		assertThat(standalone.clientOptions().getSocketOptions().getConnectTimeout()).isEqualTo(Duration.ofMillis(Integer.MAX_VALUE));
+		assertThat(cluster.clusterClientOptions().getSocketOptions().getConnectTimeout()).isEqualTo(Duration.ofMillis(Integer.MAX_VALUE));
 	}
 }

@@ -332,4 +332,23 @@ public class createConnectionFactoryTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestTimeouts() {
+
+		// arrange
+
+		var settings = new Amqp091Utils.Settings("broker.example", 5672, null, null, null, 30, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE, null, null, Integer.MAX_VALUE);
+
+		// act
+
+		var connectionFactory = Amqp091Utils.createConnectionFactory(settings, tlsDisabled());
+
+		// assert
+
+		assertThat(connectionFactory.getConnectionTimeout()).isEqualTo(Integer.MAX_VALUE);
+		assertThat(connectionFactory.getChannelRpcTimeout()).isEqualTo(Integer.MAX_VALUE);
+		assertThat(connectionFactory.getHandshakeTimeout()).isEqualTo(Integer.MAX_VALUE);
+		assertThat(connectionFactory.getNetworkRecoveryInterval()).isEqualTo(Integer.MAX_VALUE);
+	}
 }

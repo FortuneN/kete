@@ -66,7 +66,7 @@ public class Mqtt5DestinationConfig extends DestinationConfig {
 		cleanSession = settings.cleanSession();
 		connectionTimeoutSeconds = settings.connectionTimeoutSeconds();
 		keepAliveIntervalSeconds = settings.keepAliveIntervalSeconds();
-		maxInflight = settings.maxInflight();
+		maxInflight = ValidationUtils.requireInRange(settings.maxInflight(), 1, Mqtt5Utils.MAX_RECEIVE_MAXIMUM, MqttUtils.MAX_INFLIGHT + " must be between 1 and " + Mqtt5Utils.MAX_RECEIVE_MAXIMUM);
 		username = settings.username();
 		password = settings.password();
 

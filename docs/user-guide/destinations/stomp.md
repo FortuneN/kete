@@ -140,6 +140,8 @@ kete.routes.stomp.destination.headers.X-Environment=production
 
 Headers are included in the STOMP message headers. The headers in the table under [Message Headers](#message-headers) and `destination` are set by KETE and cannot be replaced.
 
+Write names and values as they are, for example `https://host:8443`: KETE escapes them for the STOMP version that the broker speaks. Only a backslash needs care. Write it as `\\`, because STOMP itself uses `\c`, `\n` and `\r` for a colon and line breaks, and a value that is already escaped like that is sent unchanged.
+
 ### Optional Properties
 
 | Property | Default | Description | Example |

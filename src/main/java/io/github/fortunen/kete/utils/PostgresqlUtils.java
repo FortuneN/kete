@@ -28,6 +28,10 @@ public final class PostgresqlUtils {
 	public static final int CANCEL_GRACE_SECONDS = 5;
 	public static final int HEALTH_PROBE_MILLISECONDS = 1;
 
+	// the driver counts in int milliseconds: a longer time means this one
+
+	public static final int MAX_COMMAND_TIMEOUT_SECONDS = Integer.MAX_VALUE / 1000 - CANCEL_GRACE_SECONDS;
+
 	private static final char NUL = '\0';
 	private static final Driver DRIVER = createDriver();
 	private static final char REPLACEMENT_CHARACTER = '\uFFFD';
@@ -88,7 +92,7 @@ public final class PostgresqlUtils {
 
 		// the server gets the chance to cancel a statement first: it would still run after a dropped connection, and the retry would store the event twice
 
-		PGProperty.SOCKET_TIMEOUT.set(properties, settings.commandTimeoutSeconds() > 0 ? settings.commandTimeoutSeconds() + CANCEL_GRACE_SECONDS : 0);
+		PGProperty.SOCKET_TIMEOUT.set(properties, settings.commandTimeoutSeconds() > 0 ? Math.min(settings.commandTimeoutSeconds(), MAX_COMMAND_TIMEOUT_SECONDS) + CANCEL_GRACE_SECONDS : 0);
 
 		PGProperty.SSL_MODE.set(properties, tls.isEnabled() ? "require" : "disable");
 

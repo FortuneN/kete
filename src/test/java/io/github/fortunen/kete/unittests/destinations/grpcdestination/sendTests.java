@@ -13,7 +13,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
-import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +23,7 @@ import io.github.fortunen.kete.EventMessage;
 import io.github.fortunen.kete.destinations.grpc.GrpcDestination;
 import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
 import io.github.fortunen.kete.testutils.RecordingClientCall;
+import io.github.fortunen.kete.utils.GrpcUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.grpc.CallOptions;
 import io.grpc.ClientCall;
@@ -76,7 +76,7 @@ public class sendTests {
 		destination.setConfig(mock(GrpcDestinationConfig.class));
 		destination.setChannel(channel);
 		destination.setTimeout(Duration.ofSeconds(5));
-		destination.setCustomHeadersEntrySet(Set.of());
+		destination.setStaticMetadata(new Metadata());
 
 		var methodDescriptor = MethodDescriptor.<byte[], byte[]>newBuilder()
 			.setType(MethodDescriptor.MethodType.UNARY)
@@ -141,7 +141,7 @@ public class sendTests {
 		destination.setChannel(channel);
 		destination.setTimeout(Duration.ofSeconds(5));
 		destination.setConfig(mock(GrpcDestinationConfig.class));
-		destination.setCustomHeadersEntrySet(Map.of("tenant", "acme").entrySet());
+		destination.setStaticMetadata(GrpcUtils.createStaticMetadata(Map.of("tenant", "acme").entrySet()));
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);
 		var message = new EventMessage("test-realm", "evt-002", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);
@@ -172,7 +172,7 @@ public class sendTests {
 		destination.setChannel(channel);
 		destination.setTimeout(Duration.ofSeconds(5));
 		destination.setConfig(mock(GrpcDestinationConfig.class));
-		destination.setCustomHeadersEntrySet(Set.of());
+		destination.setStaticMetadata(new Metadata());
 
 		var body = "test-body".getBytes(StandardCharsets.UTF_8);
 		var message = new EventMessage("test-realm", "evt-003", body, "LOGIN", "application/json", null, Constants.EVENT, null, null);

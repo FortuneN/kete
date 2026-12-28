@@ -93,4 +93,21 @@ public class createHandshakeHeadersTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("customHeaders is required");
 	}
+
+	@Test
+	public void shouldReplaceAnAuthorizationHeaderHoweverItIsWritten() {
+
+		// arrange
+
+		var oauth = mock(OAuthMaterial.class);
+		when(oauth.getAccessToken()).thenReturn(new BearerAccessToken("token-1"));
+
+		// act
+
+		var handshakeHeaders = WebSocketUtils.createHandshakeHeaders(Map.of("x-source", "keycloak", "authorization", "1", "AUTHORIZATION", "2"), oauth);
+
+		// assert
+
+		assertThat(handshakeHeaders).isEqualTo(Map.of("x-source", "keycloak", "Authorization", "Bearer token-1"));
+	}
 }

@@ -297,4 +297,50 @@ public class createConnectionBuilderTests {
 			assertThat(thrown).isInstanceOf(IllegalArgumentException.class);
 		}
 	}
+
+	// the hub would otherwise see two values and choose one
+
+	@Test
+	public void shouldSendOnlyTheTokenWhenAnAuthorizationHeaderIsConfiguredToo() throws Exception {
+
+		// arrange
+
+		var oauth = mock(OAuthMaterial.class);
+		when(oauth.getAccessToken()).thenReturn(new BearerAccessToken("oauth-1"));
+
+		for (var name : new String[] { "Authorization", "authorization", "AUTHORIZATION" }) {
+			try (var hub = createHub(null)) {
+
+				var url = "http://127.0.0.1:" + hub.getPort();
+				var customHeaders = Map.of(name, "mine", "X-Source", "keycloak");
+
+				for (var expected : new String[] { "Bearer oauth-1", "Bearer token-1", "mine" }) {
+
+					// act
+
+					var hubConnection = build(SignalRUtils.createConnectionBuilder(url, customHeaders, expected.endsWith("oauth-1") ? oauth : null, expected.endsWith("token-1") ? "token-1" : " ", 5, NO_TLS));
+
+					// assert
+
+					start(hubConnection);
+					var headers = hub.takeHandshake().headers();
+					assertThat(headers).containsEntry("X-Source", "keycloak");
+					assertThat(headers.entrySet()).filteredOn(header -> header.getKey().equalsIgnoreCase("Authorization")).as(name).extracting(Map.Entry::getValue).containsExactly(expected);
+					stop(hubConnection);
+				}
+			}
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenHttpDoesNotAllowAHeader() {
+
+		// act
+
+		var thrown = catchThrowable(() -> SignalRUtils.createConnectionBuilder("http://localhost/hub", Map.of("X-API-Key", "s\u00fcess"), null, null, 5, NO_TLS));
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("the header 'X-API-Key' cannot be sent: it has characters that HTTP does not allow");
+	}
 }

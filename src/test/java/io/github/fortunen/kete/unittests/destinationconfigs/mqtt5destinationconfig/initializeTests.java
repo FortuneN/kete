@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+
 import javax.net.ssl.SSLSocketFactory;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -1320,5 +1321,54 @@ public class initializeTests {
 			assertThat(property.getKey()).isEqualTo("x-source");
 			assertThat(property.getValue()).isEqualTo("keycloak");
 		});
+	}
+
+	// MQTT 5 sends the number to the broker in two bytes
+
+	@Test
+	public void shouldAcceptMaxInflightUpToTheLimitOfMqtt5() {
+
+		for (var maxInflight : new int[] { 1, 65535 }) {
+
+			// arrange
+
+			var config = new Mqtt5DestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "mqtt-5",
+				"host", "localhost",
+				"topic", "test-topic",
+				"max-inflight", maxInflight
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			assertThat(config.getConnectOptions().getReceiveMaximum()).isEqualTo(maxInflight);
+		}
+	}
+
+	@Test
+	public void shouldThrowWhenMaxInflightIsAboveTheLimitOfMqtt5() {
+
+		// arrange
+
+		var config = new Mqtt5DestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "mqtt-5",
+			"host", "localhost",
+			"topic", "test-topic",
+			"max-inflight", 65536
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("max-inflight must be between 1 and 65535");
 	}
 }

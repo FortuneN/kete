@@ -2,6 +2,8 @@ package io.github.fortunen.kete.destinations.gcppubsub;
 
 import java.time.Duration;
 
+import org.apache.commons.lang3.StringUtils;
+
 import com.google.api.client.http.HttpTransport;
 import com.google.auth.oauth2.GoogleCredentials;
 
@@ -54,7 +56,7 @@ public class GcpPubSubDestinationConfig extends DestinationConfig {
 
 		project = ValidationUtils.requireNonBlank(configuration.getString(PROJECT, "").trim(), PROJECT + " is required");
 		topic = ValidationUtils.requireNonBlank(configuration.getString(TOPIC, "").trim(), TOPIC + " is required");
-		url = ValidationUtils.requireValidUrl(configuration.getString(URL, DEFAULT_URL).trim(), URL + " must be a valid absolute URL");
+		url = StringUtils.stripEnd(ValidationUtils.requireValidUrl(configuration.getString(URL, DEFAULT_URL).trim(), URL + " must be a valid absolute URL"), "/");
 		credentials = GcpUtils.configureAuthentication(authenticationType, configuration, PUBSUB_SCOPE);
 		authenticated = ValidationUtils.isNotNull(credentials);
 

@@ -7,6 +7,7 @@ import io.github.fortunen.kete.NatsAuthMaterial;
 import io.github.fortunen.kete.utils.TemplateUtils;
 import io.github.fortunen.kete.utils.ValidationUtils;
 import io.nats.client.Options;
+import io.nats.client.impl.Headers;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -34,6 +35,7 @@ public class NatsJetStreamDestinationConfig extends DestinationConfig {
 	private String subject;
 	private String[] servers;
 	private Options natsOptions;
+	private Headers staticHeaders;
 	private String connectionName;
 	private int pingIntervalSeconds;
 	private Duration publishTimeout;
@@ -55,11 +57,15 @@ public class NatsJetStreamDestinationConfig extends DestinationConfig {
 		connectionName = configuration.getString(CONNECTION_NAME, Constants.ID).trim();
 		stream = ValidationUtils.requireNonBlank(configuration.getString(STREAM, "").trim(), STREAM + " is required for JetStream destination");
 		publishTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(PUBLISH_TIMEOUT_SECONDS, DEFAULT_PUBLISH_TIMEOUT_SECONDS), PUBLISH_TIMEOUT_SECONDS + " must be non-negative");
-		publishTimeout = Duration.ofSeconds(publishTimeoutSeconds);
+
+		// 0 means the default: without any time for the answer, every event would count as failed and go out again
+
+		publishTimeout = Duration.ofSeconds(publishTimeoutSeconds > 0 ? publishTimeoutSeconds : DEFAULT_PUBLISH_TIMEOUT_SECONDS);
 		authMaterial = new NatsAuthMaterial();
 		authMaterial.initialize(configuration);
 
 		isSubjectTemplated = TemplateUtils.containsTemplate(subject);
+		staticHeaders = NatsUtils.createStaticHeaders(customHeadersEntrySet);
 		natsOptions = NatsUtils.createOptions(servers, connectionTimeoutSeconds, pingIntervalSeconds, connectionName, authMaterial, tls);
 	}
 }

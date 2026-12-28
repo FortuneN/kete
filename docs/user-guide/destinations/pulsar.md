@@ -111,7 +111,7 @@ kete.routes.main-pulsar.destination.topic=persistent://public/default/keycloak-e
 | `topic` | Topic name (required). Supports templating, also in the tenant and namespace; with a template, the start-up check only verifies the connection, not that the topics exist | - | `persistent://public/default/events` |
 | `compression-type` | Compression algorithm | `LZ4` | `LZ4`, `ZSTD`, `ZLIB`, `SNAPPY`, `NONE` |
 | `send-timeout-seconds` | Send timeout | `30` | `60` |
-| `operation-timeout-seconds` | Operation timeout | `30` | `60` |
+| `operation-timeout-seconds` | Operation timeout in seconds, at least 1 | `30` | `60` |
 | `connection-timeout-seconds` | Connection timeout | `10` | `30` |
 | `keep-alive-interval-seconds` | Keep-alive interval | `30` | `60` |
 | `pool.min-idle` | Minimum idle connections in pool | `1` | `5` |

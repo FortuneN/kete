@@ -11,6 +11,7 @@ import io.github.fortunen.kete.NatsAuthMaterial;
 import io.github.fortunen.kete.TlsMaterial;
 import io.nats.client.Connection;
 import io.nats.client.JetStream;
+import io.nats.client.JetStreamApiException;
 import io.nats.client.JetStreamOptions;
 import io.nats.client.Options;
 import io.nats.client.impl.Headers;
@@ -21,11 +22,19 @@ public final class NatsUtils {
 
 	private NatsUtils() {}
 
+	private static final int STREAM_NOT_FOUND = 10059;
+
 	public static String[] parseServers(String servers) {
 
 		ValidationUtils.requireNonBlank(servers, "servers is required");
 
-		return Arrays.stream(servers.split(",")).map(String::trim).filter(ValidationUtils::isNotBlank).toArray(String[]::new);
+		var serverUrls = Arrays.stream(servers.split(",")).map(String::trim).filter(ValidationUtils::isNotBlank).toArray(String[]::new);
+
+		// without any, the client would connect to localhost
+
+		ValidationUtils.requireTrue(ValidationUtils.isNotNullOrEmpty(serverUrls), "servers is required");
+
+		return serverUrls;
 	}
 
 	// reconnectBufferSize(0): publishes during a reconnect fail fast instead of silently
@@ -41,7 +50,7 @@ public final class NatsUtils {
 
 		var builder = new Options.Builder()
 			.servers(servers)
-			.connectionTimeout(Duration.ofSeconds(connectionTimeoutSeconds))
+			.connectionTimeout(Duration.ofMillis(TimeUtils.toMillis(connectionTimeoutSeconds)))
 			.pingInterval(Duration.ofSeconds(pingIntervalSeconds))
 			.connectionName(connectionName)
 			.maxReconnects(-1)
@@ -77,7 +86,15 @@ public final class NatsUtils {
 	public static void requireStream(Connection connection, String stream) {
 
 		ValidationUtils.requireNonNull(connection, "connection is required");
-		ValidationUtils.requireNonNull(connection.jetStreamManagement().getStreamInfo(stream), "stream '" + stream + "' does not exist on the NATS server");
+
+		var missing = "stream '" + stream + "' does not exist on the NATS server";
+
+		try {
+			ValidationUtils.requireNonNull(connection.jetStreamManagement().getStreamInfo(stream), missing);
+		} catch (JetStreamApiException exception) {
+			ValidationUtils.requireFalse(exception.getApiErrorCode() == STREAM_NOT_FOUND, () -> new IllegalStateException(missing, exception));
+			throw exception;
+		}
 	}
 
 	@SneakyThrows
@@ -88,18 +105,33 @@ public final class NatsUtils {
 		return connection.jetStream(JetStreamOptions.builder().publishNoAck(false).requestTimeout(publishTimeout).build());
 	}
 
-	// message headers take priority over custom headers
+	// NATS allows only ASCII, and no spaces in a name
 
-	public static Headers createHeaders(EventMessage message, Set<Map.Entry<String, String>> customHeaders) {
+	public static Headers createStaticHeaders(Set<Map.Entry<String, String>> customHeaders) {
 
-		ValidationUtils.requireNonNull(message, "message is required");
 		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
 
 		var headers = new Headers();
 
 		for (var entry : customHeaders) {
-			headers.add(entry.getKey(), entry.getValue());
+			try {
+				headers.add(entry.getKey(), entry.getValue());
+			} catch (IllegalArgumentException exception) {
+				throw new IllegalStateException("the header '" + entry.getKey() + "' cannot be sent: " + exception.getMessage(), exception);
+			}
 		}
+
+		return headers;
+	}
+
+	// message headers take priority over custom headers
+
+	public static Headers createHeaders(EventMessage message, Headers staticHeaders) {
+
+		ValidationUtils.requireNonNull(message, "message is required");
+		ValidationUtils.requireNonNull(staticHeaders, "staticHeaders is required");
+
+		var headers = new Headers(staticHeaders);
 
 		headers.put(Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
 		headers.put(Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.apache.commons.configuration2.MapConfiguration;
@@ -690,5 +691,79 @@ public class initializeTests {
 		// assert
 
 		assertThat(config.getNatsOptions().getTokenChars()).containsExactly("s3cret".toCharArray());
+	}
+
+	// without any time for the answer, every event would count as failed
+
+	@Test
+	public void shouldUseTheDefaultWhenPublishTimeoutSecondsIsZero() {
+
+		// arrange
+
+		var config = new NatsJetStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats-jetstream",
+			"servers", "nats://localhost:4222",
+			"authentication-method", "none",
+			"subject", "test-subject",
+			"stream", "test-stream",
+			"publish-timeout-seconds", 0
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getPublishTimeout()).isEqualTo(Duration.ofSeconds(10));
+	}
+
+	@Test
+	public void shouldPrepareTheCustomHeaders() {
+
+		// arrange
+
+		var config = new NatsJetStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats-jetstream",
+			"servers", "nats://localhost:4222",
+			"authentication-method", "none",
+			"subject", "events",
+			"stream", "events",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticHeaders().toMap()).isEqualTo(Map.of("X-Source", List.of("keycloak")));
+	}
+
+	@Test
+	public void shouldThrowWhenAHeaderCannotBeSent() {
+
+		// arrange
+
+		var config = new NatsJetStreamDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "nats-jetstream",
+			"servers", "nats://localhost:4222",
+			"authentication-method", "none",
+			"subject", "events",
+			"stream", "events",
+			"headers.X Source", "secret"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
 	}
 }

@@ -174,4 +174,21 @@ public class createConnectionMaterialTests {
 		assertThat(commandTimeout).isInstanceOf(IllegalStateException.class).hasMessage("commandTimeoutSeconds must be non-negative");
 		assertThat(connectionTimeout).isInstanceOf(IllegalStateException.class).hasMessage("connectionTimeoutSeconds must be non-negative");
 	}
+
+	// the driver counts in int milliseconds
+
+	@Test
+	public void shouldNotOverflowWithTheLongestCommandTime() {
+
+		for (var commandTimeoutSeconds : new int[] { 2_147_478, 2_147_479, Integer.MAX_VALUE }) {
+
+			// act
+
+			var material = PostgresqlUtils.createConnectionMaterial(settings("events", "secret", commandTimeoutSeconds, 3), tlsDisabled());
+
+			// assert
+
+			assertThat(material.properties()).as(String.valueOf(commandTimeoutSeconds)).containsEntry("socketTimeout", "2147483");
+		}
+	}
 }

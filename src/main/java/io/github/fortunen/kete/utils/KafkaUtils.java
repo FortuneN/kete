@@ -28,6 +28,8 @@ public final class KafkaUtils {
 
 	public static final int DEFAULT_LINGER_MS = 5;
 	public static final int DEFAULT_BATCH_SIZE = 32768;
+	public static final int DEFAULT_RETRIES = Integer.MAX_VALUE;
+	public static final int MAX_IDEMPOTENT_REQUESTS_IN_FLIGHT = 5;
 	public static final int ADMIN_CLOSE_TIMEOUT_SECONDS = 1;
 	public static final String DEFAULT_COMPRESSION_TYPE = "lz4";
 	public static final String SASL_JAAS_CONFIG = "sasl.jaas.config";
@@ -76,11 +78,18 @@ public final class KafkaUtils {
 
 		// pin the reliable delivery pair explicitly so a future kafka-clients default change
 		// cannot silently weaken it; only when acks is not user-set, because an explicit
-		// enable.idempotence=true combined with a user-chosen acks=1 would fail construction
+		// enable.idempotence=true combined with a user-chosen acks=1 would fail construction,
+		// and so would one with settings that an idempotent producer cannot have
 
 		if (!producerConfiguration.containsKey(ProducerConfig.ACKS_CONFIG)) {
+
 			producerConfiguration.put(ProducerConfig.ACKS_CONFIG, "all");
-			producerConfiguration.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true");
+
+			if (allowsIdempotence(producerConfiguration)) {
+				producerConfiguration.put(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "true");
+			} else {
+				producerConfiguration.putIfAbsent(ProducerConfig.ENABLE_IDEMPOTENCE_CONFIG, "false");
+			}
 		}
 
 		producerConfiguration.putIfAbsent(ProducerConfig.LINGER_MS_CONFIG, DEFAULT_LINGER_MS);
@@ -207,6 +216,14 @@ public final class KafkaUtils {
 		} finally {
 			Thread.currentThread().setContextClassLoader(originalClassLoader);
 		}
+	}
+
+	private static boolean allowsIdempotence(Properties producerConfiguration) {
+
+		var retries = ValidationUtils.tryParseInt(producerConfiguration.getProperty(ProducerConfig.RETRIES_CONFIG));
+		var requestsInFlight = ValidationUtils.tryParseInt(producerConfiguration.getProperty(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION));
+
+		return retries.orElse(DEFAULT_RETRIES) != 0 && requestsInFlight.orElse(MAX_IDEMPOTENT_REQUESTS_IN_FLIGHT) <= MAX_IDEMPOTENT_REQUESTS_IN_FLIGHT;
 	}
 
 	private static void putIfNotBlank(Properties properties, String key, String value) {

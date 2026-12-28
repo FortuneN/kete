@@ -43,7 +43,7 @@ public class closeTests {
 
 		// assert
 
-		verify(client).disconnectForcibly(0, 1000, true);
+		verify(client).disconnectForcibly(0, 200, true);
 		verify(client).close(true);
 	}
 
@@ -62,7 +62,7 @@ public class closeTests {
 
 		// assert
 
-		verify(client).disconnectForcibly(0, 1000, false);
+		verify(client).disconnectForcibly(0, 200, false);
 		verify(client).close(true);
 	}
 
@@ -84,7 +84,7 @@ public class closeTests {
 		// arrange
 
 		var client = mock(MqttClient.class);
-		doThrow(new IllegalStateException("not connected")).when(client).disconnectForcibly(0, 1000, false);
+		doThrow(new IllegalStateException("not connected")).when(client).disconnectForcibly(0, 200, false);
 		destination.setClient(client);
 
 		// act

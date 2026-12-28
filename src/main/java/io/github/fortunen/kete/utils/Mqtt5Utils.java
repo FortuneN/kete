@@ -23,6 +23,8 @@ public final class Mqtt5Utils {
 
 	private Mqtt5Utils() {}
 
+	public static final int MAX_RECEIVE_MAXIMUM = 65535;
+
 	public static MqttConnectionOptions createConnectOptions(MqttUtils.Settings settings, TlsMaterial tls) {
 
 		ValidationUtils.requireNonNull(settings, "settings is required");

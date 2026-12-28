@@ -2,7 +2,6 @@ package io.github.fortunen.kete.utils;
 
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.net.URI;
 import java.util.Map;
 import java.util.Set;
 
@@ -32,7 +31,10 @@ public final class AzureServiceBusUtils {
 		}
 
 		if (ValidationUtils.isNotBlank(connectionString)) {
-			return parseServiceEndpoint(AzureUtils.getConnectionStringValue(connectionString, "Endpoint").orElseThrow(() -> new IllegalStateException("connection-string must contain an Endpoint")), DEFAULT_TLS_PORT);
+
+			var endpoint = AzureUtils.getConnectionStringValue(connectionString, "Endpoint").orElseThrow(() -> new IllegalStateException("connection-string must contain an Endpoint"));
+
+			return parseServiceEndpoint(endpoint, isEmulator(connectionString) ? DEFAULT_CUSTOM_ENDPOINT_PORT : DEFAULT_TLS_PORT);
 		}
 
 		return new ServiceEndpoint(fullyQualifiedNamespace, DEFAULT_TLS_PORT);
@@ -87,9 +89,17 @@ public final class AzureServiceBusUtils {
 		return serviceBusMessage;
 	}
 
+	// the emulator speaks AMQP without TLS
+
+	private static boolean isEmulator(String connectionString) {
+		return Boolean.parseBoolean(AzureUtils.getConnectionStringValue(connectionString, "UseDevelopmentEmulator").orElse("").trim());
+	}
+
 	private static ServiceEndpoint parseServiceEndpoint(String endpoint, int defaultPort) {
 
-		var uri = URI.create(endpoint);
+		var uri = AzureUtils.parseEndpoint(endpoint.trim());
+
+		ValidationUtils.requireNonBlank(uri.getHost(), "'" + endpoint + "' must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)");
 
 		return new ServiceEndpoint(uri.getHost(), uri.getPort() != -1 ? uri.getPort() : defaultPort);
 	}
