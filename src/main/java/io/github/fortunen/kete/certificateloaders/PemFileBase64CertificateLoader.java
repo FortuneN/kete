@@ -13,8 +13,10 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
 
 @Data
+@Slf4j
 @NoArgsConstructor(force = true)
 @EqualsAndHashCode(callSuper = true)
 @Component(name = "pem-file-base64")
@@ -54,6 +56,10 @@ public class PemFileBase64CertificateLoader extends CertificateLoader {
 			for (var i = 0; i < certificates.size(); i++) {
 				keyStore.setCertificateEntry(ALIAS + "-" + i, certificates.get(i));
 			}
+
+		} else if (ValidationUtils.isNotNull(privateKey)) {
+
+			log.warn("The private key in 'loader.base64' is ignored, because its certificate is not in the same PEM");
 
 		}
 	}
