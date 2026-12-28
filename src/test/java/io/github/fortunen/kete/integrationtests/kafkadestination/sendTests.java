@@ -181,6 +181,7 @@ public class sendTests extends TestBase {
 		for (var setting : List.of(Map.entry(ProducerConfig.RETRIES_CONFIG, "0"), Map.entry(ProducerConfig.MAX_IN_FLIGHT_REQUESTS_PER_CONNECTION, "10"))) {
 
 			setUp();
+			createTopic(setting.getKey()); // without retries, the event would get lost on a topic that is not ready yet
 			var map = new HashMap<String, Object>();
 			map.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, getBootstrapServers());
 			map.put("topic", setting.getKey());
