@@ -133,7 +133,7 @@ public class PulsarDestinationConfig extends DestinationConfig {
 			hasSendTimeout = true;
 		}
 
-		operationTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(OPERATION_TIMEOUT_SECONDS, DEFAULT_OPERATION_TIMEOUT_SECONDS), OPERATION_TIMEOUT_SECONDS + " must be non-negative");
+		operationTimeoutSeconds = ValidationUtils.requireGreaterThan(configuration.getInt(OPERATION_TIMEOUT_SECONDS, DEFAULT_OPERATION_TIMEOUT_SECONDS), 0, OPERATION_TIMEOUT_SECONDS + " must be greater than 0");
 		connectionTimeoutSeconds = ValidationUtils.requireNonNegative(configuration.getInt(CONNECTION_TIMEOUT_SECONDS, DEFAULT_CONNECTION_TIMEOUT_SECONDS), CONNECTION_TIMEOUT_SECONDS + " must be non-negative");
 		keepAliveIntervalSeconds = ValidationUtils.requireNonNegative(configuration.getInt(KEEP_ALIVE_INTERVAL_SECONDS, DEFAULT_KEEP_ALIVE_INTERVAL_SECONDS), KEEP_ALIVE_INTERVAL_SECONDS + " must be non-negative");
 		producerName = configuration.getString(PRODUCER_NAME, "").trim();
