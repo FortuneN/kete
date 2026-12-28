@@ -1,6 +1,7 @@
 package io.github.fortunen.kete.integrationtests.natsjetstreamdestination;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
 
 import java.nio.charset.StandardCharsets;
@@ -166,5 +167,31 @@ public class sendTests extends TestBase {
 			assertThat(collector.getMessages()).hasSize(1);
 			assertThat(collector.getMessages().get(0)).isEqualTo("{\"type\":\"LOGIN\"}");
 		}
+	}
+
+	@Test
+	public void shouldSend_PublishTimeoutOfZero() throws Exception {
+
+		// arrange
+
+		startNatsJetStream();
+		var map = new HashMap<String, Object>();
+		map.put("servers", getNatsUrl());
+		map.put("subject", "test.subject");
+		map.put("stream", STREAM_NAME);
+		map.put("authentication-method", "none");
+		map.put("publish-timeout-seconds", 0);
+		configureDestination(new MapConfiguration(map));
+		destination.initialize();
+
+		var message = createMessage("test-event-id", "test-realm", false, "LOGIN", "application/json", "{}".getBytes(StandardCharsets.UTF_8), null, null);
+
+		// act
+
+		var thrown = catchThrowable(() -> destination.send(message));
+
+		// assert
+
+		assertThat(thrown).isNull();
 	}
 }

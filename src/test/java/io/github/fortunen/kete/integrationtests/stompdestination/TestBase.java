@@ -29,6 +29,8 @@ import io.github.fortunen.kete.destinations.stomp.StompDestinationConfig;
 public class TestBase {
 
 	protected static final byte[] EMPTY_BYTES = new byte[0];
+	protected static final String USERNAME = "admin";
+	protected static final String PASSWORD = "admin";
 	protected static final int STOMP_PORT = 61613;
 	protected static final int STOMPS_PORT = 61614;
 
@@ -72,6 +74,25 @@ public class TestBase {
 		container.start();
 
 		waitForStompReady();
+
+		return container;
+	}
+
+	// decodes the headers as STOMP wants it, without mercy: it drops a plain colon and refuses an unknown escape sequence
+
+	@SuppressWarnings("resource")
+	protected GenericContainer<?> startArtemis() throws Exception {
+
+		cleanUpContainer();
+
+		container = new GenericContainer<>(DockerImageName.parse("apache/activemq-artemis:2.40.0-alpine"))
+			.withExposedPorts(STOMP_PORT)
+			.withEnv("ARTEMIS_USER", USERNAME)
+			.withEnv("ARTEMIS_PASSWORD", PASSWORD);
+
+		container.start();
+
+		waitForStompReady(USERNAME, PASSWORD);
 
 		return container;
 	}
@@ -188,12 +209,16 @@ public class TestBase {
 	}
 
 	protected void waitForStompReady() {
+		waitForStompReady("", "");
+	}
+
+	protected void waitForStompReady(String username, String password) {
 		var port = getStompPort();
 		await().atMost(Duration.ofMinutes(5)).pollInterval(Duration.ofSeconds(2)).until(() -> {
 				try {
 					var conn = new StompConnection();
 					conn.open("127.0.0.1", port);
-					conn.connect("", "");
+					conn.connect(username, password);
 					conn.disconnect();
 					conn.close();
 					return true;
@@ -244,7 +269,7 @@ public class TestBase {
 				connection.open(host, port);
 			}
 
-			connection.connect("admin", "admin");
+			connection.connect(USERNAME, PASSWORD);
 
 			var headers = new HashMap<String, String>();
 			headers.put("id", "sub-0");
