@@ -167,4 +167,30 @@ public class createConnectionMaterialTests {
 		assertThat(commandTimeout).isInstanceOf(IllegalStateException.class).hasMessage("commandTimeoutSeconds must be non-negative");
 		assertThat(connectionTimeout).isInstanceOf(IllegalStateException.class).hasMessage("connectionTimeoutSeconds must be non-negative");
 	}
+
+	@Test
+	public void shouldUseTheLongestTimesOfTheDriverForLongerOnes() {
+
+		for (var seconds : new int[] { 65535, 65536, Integer.MAX_VALUE }) {
+
+			// act
+
+			var material = SqlserverUtils.createConnectionMaterial(settings("events", "secret", 7, seconds), tlsDisabled());
+
+			// assert
+
+			assertThat(material.properties()).as(String.valueOf(seconds)).containsEntry("loginTimeout", "65535");
+		}
+
+		for (var seconds : new int[] { 2_147_479, Integer.MAX_VALUE }) {
+
+			// act
+
+			var material = SqlserverUtils.createConnectionMaterial(settings("events", "secret", seconds, 3), tlsDisabled());
+
+			// assert
+
+			assertThat(material.properties()).as(String.valueOf(seconds)).containsEntry("socketTimeout", "2147483647");
+		}
+	}
 }

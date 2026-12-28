@@ -74,7 +74,7 @@ public final class PulsarUtils {
 		}
 
 		if (ValidationUtils.isNotNull(settings.connectionTimeoutSeconds())) {
-			clientBuilder.connectionTimeout(settings.connectionTimeoutSeconds(), TimeUnit.SECONDS);
+			clientBuilder.connectionTimeout(TimeUtils.toMillis(settings.connectionTimeoutSeconds()), TimeUnit.MILLISECONDS);
 		}
 
 		if (ValidationUtils.isNotNull(settings.keepAliveIntervalSeconds())) {

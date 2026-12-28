@@ -50,7 +50,7 @@ public final class NatsUtils {
 
 		var builder = new Options.Builder()
 			.servers(servers)
-			.connectionTimeout(Duration.ofSeconds(connectionTimeoutSeconds))
+			.connectionTimeout(Duration.ofMillis(TimeUtils.toMillis(connectionTimeoutSeconds)))
 			.pingInterval(Duration.ofSeconds(pingIntervalSeconds))
 			.connectionName(connectionName)
 			.maxReconnects(-1)

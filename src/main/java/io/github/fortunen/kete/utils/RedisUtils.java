@@ -158,7 +158,7 @@ public final class RedisUtils {
 		var optionsBuilder = ClusterClientOptions.builder().autoReconnect(true).disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
 
 		if (settings.connectionTimeoutSeconds() > 0) {
-			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofSeconds(settings.connectionTimeoutSeconds())).build());
+			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(TimeUtils.toMillis(settings.connectionTimeoutSeconds()))).build());
 		}
 
 		var sslOptions = createSslOptions(tls);
@@ -272,7 +272,7 @@ public final class RedisUtils {
 		var optionsBuilder = ClientOptions.builder().autoReconnect(true).disconnectedBehavior(ClientOptions.DisconnectedBehavior.REJECT_COMMANDS);
 
 		if (settings.connectionTimeoutSeconds() > 0) {
-			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofSeconds(settings.connectionTimeoutSeconds())).build());
+			optionsBuilder.socketOptions(SocketOptions.builder().connectTimeout(Duration.ofMillis(TimeUtils.toMillis(settings.connectionTimeoutSeconds()))).build());
 		}
 
 		var sslOptions = createSslOptions(tls);
