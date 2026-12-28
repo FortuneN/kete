@@ -92,7 +92,10 @@ public class AzureEventHubsDestinationConfig extends DestinationConfig {
 		}
 
 		AzureUtils.authenticate(authenticationType, configuration, CONNECTION_STRING, connectionString,
-			value -> AzureEventHubsUtils.useConnectionString(eventHubClientBuilder, value, eventHub),
+			value -> {
+				AzureUtils.requireEndpointHost(value);
+				AzureEventHubsUtils.useConnectionString(eventHubClientBuilder, value, eventHub);
+			},
 			credential -> {
 				ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
 				ValidationUtils.requireTrue(hasEventHub, "'" + EVENT_HUB + "' is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");

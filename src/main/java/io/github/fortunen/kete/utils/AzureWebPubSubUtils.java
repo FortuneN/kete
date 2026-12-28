@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 
 import com.azure.core.http.rest.RequestOptions;
 import com.azure.core.util.BinaryData;
+import com.azure.core.util.UrlBuilder;
 import com.azure.messaging.webpubsub.WebPubSubServiceClient;
 import com.azure.messaging.webpubsub.WebPubSubServiceClientBuilder;
 import com.azure.messaging.webpubsub.models.WebPubSubContentType;
@@ -13,7 +14,11 @@ public final class AzureWebPubSubUtils {
 	private AzureWebPubSubUtils() {}
 
 	public static String getServiceEndpoint(String connectionString) {
-		return AzureUtils.getConnectionStringValue(connectionString, "Endpoint").orElseThrow(() -> new IllegalStateException("connection-string does not contain an Endpoint"));
+
+		var endpoint = AzureUtils.getConnectionStringValue(connectionString, "Endpoint").orElseThrow(() -> new IllegalStateException("connection-string does not contain an Endpoint"));
+		var port = AzureUtils.getConnectionStringValue(connectionString, "Port").orElse("");
+
+		return ValidationUtils.isBlank(port) ? endpoint : UrlBuilder.parse(endpoint).setPort(port.trim()).toString();
 	}
 
 	// all pooled destinations of a route share the builder: without the lock, one could build its client for the hub another has just set

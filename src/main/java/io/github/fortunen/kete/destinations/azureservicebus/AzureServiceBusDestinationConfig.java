@@ -104,7 +104,10 @@ public class AzureServiceBusDestinationConfig extends DestinationConfig {
 		}
 
 		AzureUtils.authenticate(authenticationType, configuration, CONNECTION_STRING, connectionString,
-			value -> serviceBusClientBuilder.connectionString(value),
+			value -> {
+				AzureUtils.requireEndpointHost(value);
+				serviceBusClientBuilder.connectionString(value);
+			},
 			credential -> {
 				ValidationUtils.requireNonBlank(fullyQualifiedNamespace, FULLY_QUALIFIED_NAMESPACE + " is required when " + AUTHENTICATION_TYPE + " is '" + authenticationType + "'");
 				serviceBusClientBuilder.credential(fullyQualifiedNamespace, credential);

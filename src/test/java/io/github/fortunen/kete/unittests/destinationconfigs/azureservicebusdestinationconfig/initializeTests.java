@@ -1210,4 +1210,27 @@ public class initializeTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("unsupported authentication-type: 'sas' — valid options: connection-string, managed-identity, default-azure-credential");
 	}
+
+	// Docker Compose allows an underscore in the name of a service, Java not in the name of a host
+
+	@Test
+	public void shouldThrowWhenTheEndpointHasNoValidHost() {
+
+		// arrange
+
+		var config = new AzureServiceBusDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "azure-servicebus",
+			"queue", "events",
+			"connection-string", "Endpoint=sb://my_emulator;SharedAccessKeyName=send;SharedAccessKey=c2VjcmV0;UseDevelopmentEmulator=true"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("the Endpoint in connection-string must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)");
+	}
 }

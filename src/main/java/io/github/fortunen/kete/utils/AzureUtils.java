@@ -1,5 +1,6 @@
 package io.github.fortunen.kete.utils;
 
+import java.net.URI;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Optional;
@@ -56,6 +57,22 @@ public final class AzureUtils {
 		ValidationUtils.requireNonNull(connectionString, "connectionString is required");
 
 		return Arrays.stream(connectionString.split(";")).filter(part -> part.startsWith(name + "=")).map(part -> part.substring(name.length() + 1)).findFirst();
+	}
+
+	// the Azure clients for messaging accept an endpoint without a scheme
+
+	public static URI parseEndpoint(String endpoint) {
+
+		ValidationUtils.requireNonNull(endpoint, "endpoint is required");
+
+		return URI.create(endpoint.contains("://") ? endpoint : "sb://" + endpoint);
+	}
+
+	// Java finds no host in a name with an underscore, which Docker Compose allows for services
+
+	public static void requireEndpointHost(String connectionString) {
+		getConnectionStringValue(connectionString, "Endpoint").ifPresent(endpoint ->
+			ValidationUtils.requireNonBlank(parseEndpoint(endpoint.trim()).getHost(), "the Endpoint in " + CONNECTION_STRING + " must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)"));
 	}
 
 	// with an identity instead of a connection string, the endpoint has to be configured

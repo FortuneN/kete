@@ -44,4 +44,16 @@ public class getServiceEndpointTests {
 
 		assertThat(thrown).isExactlyInstanceOf(IllegalStateException.class).hasMessage("connectionString is required");
 	}
+
+	// the client reads the port from a setting of its own as well
+
+	@Test
+	public void shouldUseThePortOfTheConnectionString() {
+
+		// act & assert
+
+		assertThat(AzureWebPubSubUtils.getServiceEndpoint("Endpoint=http://localhost;Port= 8080 ;AccessKey=c2VjcmV0;")).isEqualTo("http://localhost:8080");
+		assertThat(AzureWebPubSubUtils.getServiceEndpoint("Port=8080;Endpoint=http://localhost:9090;AccessKey=c2VjcmV0;")).isEqualTo("http://localhost:8080");
+		assertThat(AzureWebPubSubUtils.getServiceEndpoint("Endpoint=http://localhost:9090;Port=;AccessKey=c2VjcmV0;")).isEqualTo("http://localhost:9090");
+	}
 }

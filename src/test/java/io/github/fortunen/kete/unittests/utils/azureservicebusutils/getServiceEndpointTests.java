@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import org.junit.jupiter.api.Test;
 
-import io.github.fortunen.kete.utils.AzureServiceBusUtils;
 import io.github.fortunen.kete.utils.AzureServiceBusUtils.ServiceEndpoint;
+import io.github.fortunen.kete.utils.AzureServiceBusUtils;
 
 public class getServiceEndpointTests {
 
@@ -112,5 +112,44 @@ public class getServiceEndpointTests {
 
 		assertThat(ofCustomEndpoint).isExactlyInstanceOf(IllegalArgumentException.class).hasMessageContaining("http://my emulator");
 		assertThat(ofConnectionString).isExactlyInstanceOf(IllegalArgumentException.class).hasMessageContaining("sb://my namespace/");
+	}
+
+	// the emulator speaks AMQP without TLS
+
+	@Test
+	public void shouldUseThePortOfPlainAmqpForTheEmulator() {
+
+		// act & assert
+
+		assertThat(AzureServiceBusUtils.getServiceEndpoint("", "Endpoint=sb://localhost;UseDevelopmentEmulator=true;", "")).isEqualTo(new ServiceEndpoint("localhost", 5672));
+		assertThat(AzureServiceBusUtils.getServiceEndpoint("", "Endpoint=sb://localhost;UseDevelopmentEmulator= TRUE ;", "")).isEqualTo(new ServiceEndpoint("localhost", 5672));
+		assertThat(AzureServiceBusUtils.getServiceEndpoint("", "Endpoint=sb://localhost:15672;UseDevelopmentEmulator=true;", "")).isEqualTo(new ServiceEndpoint("localhost", 15672));
+		assertThat(AzureServiceBusUtils.getServiceEndpoint("", "Endpoint=sb://localhost;UseDevelopmentEmulator=false;", "")).isEqualTo(new ServiceEndpoint("localhost", 5671));
+	}
+
+	@Test
+	public void shouldUnderstandAnEndpointWithoutAScheme() {
+
+		// act
+
+		var result = AzureServiceBusUtils.getServiceEndpoint("", "Endpoint= namespace.servicebus.windows.net ;SharedAccessKey=c2VjcmV0", "");
+
+		// assert
+
+		assertThat(result).isEqualTo(new ServiceEndpoint("namespace.servicebus.windows.net", 5671));
+	}
+
+	@Test
+	public void shouldThrowWhenJavaFindsNoHost() {
+
+		// act
+
+		var ofCustomEndpoint = catchThrowable(() -> AzureServiceBusUtils.getServiceEndpoint("http://service_bus:5672", "", ""));
+		var ofConnectionString = catchThrowable(() -> AzureServiceBusUtils.getServiceEndpoint("", "Endpoint=sb://service_bus;SharedAccessKey=c2VjcmV0", ""));
+
+		// assert
+
+		assertThat(ofCustomEndpoint).isInstanceOf(IllegalStateException.class).hasMessage("'http://service_bus:5672' must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)");
+		assertThat(ofConnectionString).isInstanceOf(IllegalStateException.class).hasMessage("'sb://service_bus' must have a host name of letters, digits, '-' and '.' (an underscore is not allowed)");
 	}
 }
