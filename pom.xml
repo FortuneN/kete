@@ -33,7 +33,7 @@
 		<revision>0.0.0</revision>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<!-- artifact families that must move together: one property each, so a Dependabot update moves the whole family -->
-		<aws.sdk.version>2.61.6</aws.sdk.version>
+		<aws.sdk.version>2.61.7</aws.sdk.version>
 		<bouncycastle.version>1.87</bouncycastle.version>
 		<grpc.version>1.86.0</grpc.version>
 		<protobuf.version>4.37.1</protobuf.version>
@@ -169,11 +169,11 @@
 				<artifactId>proton-j</artifactId>
 				<version>0.35.0</version>
 			</dependency>
-			<!-- kafka-clients 4.3.2 declares lz4-java 1.11.4 (advisory fixed in 1.11.1) -->
+			<!-- kafka-clients 4.3.2 declares lz4-java 1.11.4 (advisory fixed in 1.17.1) -->
 			<dependency>
 				<groupId>at.yawk.lz4</groupId>
 				<artifactId>lz4-java</artifactId>
-				<version>1.16.0</version>
+				<version>1.17.1</version>
 			</dependency>
 			<!-- keycloak-parent (through quarkus-bom 3.8.5) manages the next six below what the libraries that use them declare:
 			     grpc-google-cloud-tasks-v2, jackson-dataformat-yaml, avro, kafka-clients, google-http-client-gson and guava -->
@@ -792,7 +792,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-enforcer-plugin</artifactId>
-				<version>3.7.0</version>
+				<version>3.8.0</version>
 				<executions>
 					<execution>
 						<goals>
