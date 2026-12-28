@@ -155,7 +155,7 @@ public class createOptionsTests {
 			SocketIOUtils.connect(socket, 5);
 			assertThat(socket.connected()).isTrue();
 			assertThat(options.webSocketFactory).isSameAs(client);
-			assertThat(client.readTimeoutMillis()).isEqualTo(7000);
+			assertThat(client.readTimeoutMillis()).isEqualTo(60_000);
 			assertThat(client.connectTimeoutMillis()).isEqualTo(libraryClient.connectTimeoutMillis());
 			assertThat(client.writeTimeoutMillis()).isEqualTo(libraryClient.writeTimeoutMillis());
 			socket.close();
@@ -227,5 +227,41 @@ public class createOptionsTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
+	}
+
+	// without WebSocket, the server lets a request wait until its next ping: 25 seconds by default
+
+	@Test
+	public void shouldWaitForTheServerAtLeastAsLongAsTheLibraryDoesWithoutTls() {
+
+		// arrange
+
+		var tls = TlsMaterial.builder().withEnabled(true).build();
+
+		for (var timeout : Map.of(1, 60_000, 60, 60_000, 61, 61_000, Integer.MAX_VALUE, Integer.MAX_VALUE).entrySet()) {
+
+			// act
+
+			var options = SocketIOUtils.createOptions(null, timeout.getKey(), Map.of(), tls);
+
+			// assert
+
+			assertThat(((OkHttpClient) options.callFactory).readTimeoutMillis()).as(String.valueOf(timeout.getKey())).isEqualTo(timeout.getValue());
+		}
+	}
+
+	@Test
+	public void shouldRejectAHeaderThatCannotBeSent() {
+
+		for (var header : List.of(Map.of("X Y", "1"), Map.of("X-\u00DF", "1"), Map.of("", "1"), Map.of("X-City", "K\u00F6ln"), Map.of("X-Y", "1\r\nX-Forged: 2"))) {
+
+			// act
+
+			var thrown = catchThrowable(() -> SocketIOUtils.createOptions(null, 5, header, TlsMaterial.builder().build()));
+
+			// assert
+
+			assertThat(thrown).as(header.toString()).isInstanceOf(IllegalArgumentException.class);
+		}
 	}
 }

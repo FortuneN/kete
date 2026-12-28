@@ -147,7 +147,7 @@ public class resolveEndpointTests {
 
 		// act
 
-		var filtered = HttpEndpointUtils.filterCustomHeaders(Set.of(Map.entry("Content-Type", "text/plain"), Map.entry("X-EventType", "x"), Map.entry("X-Custom", "keep")));
+		var filtered = HttpEndpointUtils.filterCustomHeaders(Set.of(Map.entry("Content-Type", "text/plain"), Map.entry("X-EventType", "x"), Map.entry("X-Custom", "keep")), new HttpEndpointUtils.Authentication(null, null, null, false));
 
 		// assert
 

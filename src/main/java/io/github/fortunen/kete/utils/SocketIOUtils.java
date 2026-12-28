@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import org.apache.commons.lang3.StringUtils;
 import org.json.JSONObject;
 
 import io.github.fortunen.kete.OAuthMaterial;
@@ -14,11 +15,18 @@ import io.github.fortunen.kete.TlsMaterial;
 import io.socket.client.IO;
 import io.socket.client.Socket;
 import lombok.SneakyThrows;
+import okhttp3.Headers;
 import okhttp3.OkHttpClient;
 
 public final class SocketIOUtils {
 
 	private SocketIOUtils() {}
+
+	// without WebSocket the server answers a request only when it has something to say, at the latest with its ping after 25 seconds; this is also what the client uses without TLS
+
+	public static final int MIN_READ_TIMEOUT_SECONDS = 60;
+
+	// Socket.IO takes the namespace from the path, which ends where the query starts
 
 	public static String createSocketUrl(String url, String namespace) {
 
@@ -26,7 +34,11 @@ public final class SocketIOUtils {
 			return url;
 		}
 
-		return url + (namespace.startsWith("/") ? namespace : "/" + namespace);
+		ValidationUtils.requireNonNull(url, "url is required");
+
+		var queryStart = url.contains("?") ? url.indexOf('?') : url.length();
+
+		return StringUtils.stripEnd(url.substring(0, queryStart), "/") + (namespace.startsWith("/") ? namespace : "/" + namespace) + url.substring(queryStart);
 	}
 
 	// the path is optional (null): Socket.IO then uses its own
@@ -50,6 +62,10 @@ public final class SocketIOUtils {
 
 			var extraHeaders = new HashMap<String, List<String>>();
 
+			// the client refuses a wrong header only while it connects, where the reason gets lost
+
+			Headers.of(customHeaders);
+
 			for (var entry : customHeaders.entrySet()) {
 				extraHeaders.put(entry.getKey(), Collections.singletonList(entry.getValue()));
 			}
@@ -59,7 +75,7 @@ public final class SocketIOUtils {
 
 		if (tls.isEnabled()) {
 
-			var clientBuilder = new OkHttpClient.Builder().readTimeout(timeoutSeconds, TimeUnit.SECONDS);
+			var clientBuilder = new OkHttpClient.Builder().readTimeout(TimeUtils.toMillis(Math.max(timeoutSeconds, MIN_READ_TIMEOUT_SECONDS)), TimeUnit.MILLISECONDS);
 
 			OkHttpUtils.applyTls(clientBuilder, tls.getKeyStoreAndTrustStoreSSLContext(), tls);
 
@@ -83,7 +99,8 @@ public final class SocketIOUtils {
 			options.extraHeaders = new HashMap<>();
 		}
 
-		options.extraHeaders.put("Authorization", Collections.singletonList(oauth.getAccessToken().toAuthorizationHeader()));
+		options.extraHeaders.keySet().removeIf(HeaderUtils.AUTHORIZATION::equalsIgnoreCase);
+		options.extraHeaders.put(HeaderUtils.AUTHORIZATION, Collections.singletonList(oauth.getAccessToken().toAuthorizationHeader()));
 	}
 
 	@SneakyThrows

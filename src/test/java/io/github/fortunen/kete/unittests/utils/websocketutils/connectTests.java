@@ -293,4 +293,21 @@ public class connectTests {
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("log is required");
 	}
+
+	@Test
+	public void shouldNotOverflowWithTheLongestConnectionTimeout() throws Exception {
+
+		// arrange
+
+		var socket = mock(Socket.class);
+		var settings = new WebSocketUtils.Settings(WebSocketUtils.createDraft("kete.v1"), createFailingSocketFactory(socket), Integer.MAX_VALUE, TimeUnit.SECONDS, null);
+
+		// act
+
+		catchThrowable(() -> WebSocketUtils.connect("ws://127.0.0.1:1/events", Map.of(), settings, mock(Logger.class)));
+
+		// assert
+
+		verify(socket).connect(new InetSocketAddress("127.0.0.1", 1), Integer.MAX_VALUE);
+	}
 }

@@ -1071,4 +1071,71 @@ public class initializeTests {
 			.isInstanceOf(IllegalStateException.class)
 			.hasMessage("unknown content-encoding: unknown");
 	}
+
+	@Test
+	public void shouldPreferTheConfiguredAuthenticationToAnAuthorizationHeader() {
+
+		// arrange
+
+		var config = new SoapDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "soap",
+			"url", "https://api.example/events",
+			"authentication-type", "basic",
+			"basic-username", "alice",
+			"basic-password", "secret",
+			"headers.authorization", "mine",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getFilteredCustomHeaders()).containsExactly(Map.entry("X-Source", "keycloak"));
+	}
+
+	@Test
+	public void shouldPrepareTheCustomHeaders() {
+
+		// arrange
+
+		var config = new SoapDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "soap",
+			"url", "https://api.example/events",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getFilteredCustomHeaders()).containsExactly(Map.entry("X-Source", "keycloak"));
+	}
+
+	@Test
+	public void shouldThrowWhenAHeaderCannotBeSent() {
+
+		// arrange
+
+		var config = new SoapDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "soap",
+			"url", "https://api.example/events",
+			"headers.X Source", "secret"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
+	}
 }

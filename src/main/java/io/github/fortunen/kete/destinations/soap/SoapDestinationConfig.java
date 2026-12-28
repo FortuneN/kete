@@ -110,7 +110,7 @@ public class SoapDestinationConfig extends DestinationConfig {
 		timeout = Duration.ofSeconds(timeoutSeconds);
 		soapNamespace = SoapUtils.getNamespace(soapVersion);
 		soapContentType = SoapUtils.getContentType(soapVersion);
-		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet);
+		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet, authentication);
 		clientBuilder = HttpEndpointUtils.createClientBuilder(timeoutSeconds, tls);
 	}
 }

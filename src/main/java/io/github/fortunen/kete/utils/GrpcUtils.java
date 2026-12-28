@@ -87,17 +87,33 @@ public final class GrpcUtils {
 		}
 	}
 
-	public static Metadata createMetadata(EventMessage message, Set<Map.Entry<String, String>> customHeaders) {
+	// gRPC refuses names with other characters than letters, digits, '-', '_' and '.'
 
-		ValidationUtils.requireNonNull(message, "message is required");
+	public static Metadata createStaticMetadata(Set<Map.Entry<String, String>> customHeaders) {
+
 		ValidationUtils.requireNonNull(customHeaders, "customHeaders is required");
 
 		var metadata = new Metadata();
 
 		for (var entry : customHeaders) {
-			put(metadata, entry.getKey(), entry.getValue());
+			try {
+				put(metadata, entry.getKey(), entry.getValue());
+			} catch (IllegalArgumentException exception) {
+				throw new IllegalStateException("the header '" + entry.getKey() + "' cannot be sent: " + exception.getMessage(), exception);
+			}
 		}
 
+		return metadata;
+	}
+
+	public static Metadata createMetadata(EventMessage message, Metadata staticMetadata) {
+
+		ValidationUtils.requireNonNull(message, "message is required");
+		ValidationUtils.requireNonNull(staticMetadata, "staticMetadata is required");
+
+		var metadata = new Metadata();
+
+		metadata.merge(staticMetadata);
 		put(metadata, Constants.MESSAGE_HEADER_EVENT_KIND, message.kind());
 		put(metadata, Constants.MESSAGE_HEADER_EVENT_TYPE, message.eventType());
 		put(metadata, Constants.MESSAGE_HEADER_CONTENT_TYPE, message.contentType());

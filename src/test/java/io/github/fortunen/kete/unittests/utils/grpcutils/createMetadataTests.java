@@ -3,8 +3,6 @@ package io.github.fortunen.kete.unittests.utils.grpcutils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,7 +28,7 @@ public class createMetadataTests {
 
 		// act
 
-		var metadata = GrpcUtils.createMetadata(createMessage("application/json"), Set.of());
+		var metadata = GrpcUtils.createMetadata(createMessage("application/json"), new Metadata());
 
 		// assert
 
@@ -45,11 +43,11 @@ public class createMetadataTests {
 
 		// arrange
 
-		var customHeaders = Set.of(Map.entry("X-Source", "keycloak \"25\"; a=b"), Map.entry("x-empty", ""));
+		var staticMetadata = GrpcUtils.createStaticMetadata(Set.of(Map.entry("X-Source", "keycloak \"25\"; a=b"), Map.entry("x-empty", "")));
 
 		// act
 
-		var metadata = GrpcUtils.createMetadata(createMessage("application/json"), customHeaders);
+		var metadata = GrpcUtils.createMetadata(createMessage("application/json"), staticMetadata);
 
 		// assert
 
@@ -58,35 +56,26 @@ public class createMetadataTests {
 		assertThat(getValues(metadata, "x-empty")).containsExactly("");
 	}
 
+	// all events of a destination share the custom headers
+
 	@Test
-	public void shouldSendEveryValueOfAHeaderThatIsWrittenInTwoWays() {
+	public void shouldNotChangeTheStaticMetadata() {
 
 		// arrange
 
-		var customHeaders = new LinkedHashSet<>(List.of(Map.entry("X-Source", "1"), Map.entry("x-source", "2")));
+		var staticMetadata = GrpcUtils.createStaticMetadata(Set.of(Map.entry("x-source", "keycloak")));
 
 		// act
 
-		var metadata = GrpcUtils.createMetadata(createMessage("application/json"), customHeaders);
+		GrpcUtils.createMetadata(createMessage("application/json"), staticMetadata);
+
+		var metadata = GrpcUtils.createMetadata(createMessage("text/csv"), staticMetadata);
 
 		// assert
 
-		assertThat(getValues(metadata, "x-source")).containsExactly("1", "2");
-	}
-
-	@Test
-	public void shouldRejectANameThatGrpcDoesNotAllow() {
-
-		for (var name : new String[] { "", "x source", "x-s\u00F6urce", "x-source-bin" }) {
-
-			// act
-
-			var thrown = catchThrowable(() -> GrpcUtils.createMetadata(createMessage("application/json"), Set.of(Map.entry(name, "1"))));
-
-			// assert
-
-			assertThat(thrown).as(name).isInstanceOf(IllegalArgumentException.class);
-		}
+		assertThat(staticMetadata.keys()).containsExactly("x-source");
+		assertThat(getValues(metadata, "x-source")).containsExactly("keycloak");
+		assertThat(getValues(metadata, "contenttype")).containsExactly("text/csv");
 	}
 
 	@Test
@@ -94,7 +83,7 @@ public class createMetadataTests {
 
 		// act
 
-		var thrown = catchThrowable(() -> GrpcUtils.createMetadata(null, Set.of()));
+		var thrown = catchThrowable(() -> GrpcUtils.createMetadata(null, new Metadata()));
 
 		// assert
 
@@ -102,7 +91,7 @@ public class createMetadataTests {
 	}
 
 	@Test
-	public void shouldThrowWhenCustomHeadersNull() {
+	public void shouldThrowWhenStaticMetadataNull() {
 
 		// act
 
@@ -110,7 +99,7 @@ public class createMetadataTests {
 
 		// assert
 
-		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("customHeaders is required");
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("staticMetadata is required");
 	}
 
 	@Test
@@ -118,7 +107,7 @@ public class createMetadataTests {
 
 		// act
 
-		var thrown = catchThrowable(() -> GrpcUtils.createMetadata(createMessage(null), Set.of()));
+		var thrown = catchThrowable(() -> GrpcUtils.createMetadata(createMessage(null), new Metadata()));
 
 		// assert
 

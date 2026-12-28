@@ -14,10 +14,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
+import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
+import io.grpc.Metadata;
 import io.grpc.NameResolver;
 import io.grpc.okhttp.OkHttpChannelBuilder;
-
-import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
 
 public class initializeTests {
 
@@ -930,5 +930,51 @@ public class initializeTests {
 
 			assertThat(assumedPort(config.getChannelBuilder())).isEqualTo(TLS_PORT);
 		}
+	}
+
+	@Test
+	public void shouldPrepareTheCustomHeaders() {
+
+		// arrange
+
+		var config = new GrpcDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "grpc",
+			"host", "localhost",
+			"service", "EventService",
+			"method", "SendEvent",
+			"headers.X-Source", "keycloak"
+		)));
+
+		// act
+
+		config.initialize();
+
+		// assert
+
+		assertThat(config.getStaticMetadata().get(Metadata.Key.of("x-source", Metadata.ASCII_STRING_MARSHALLER))).isEqualTo("keycloak");
+	}
+
+	@Test
+	public void shouldThrowWhenAHeaderCannotBeSent() {
+
+		// arrange
+
+		var config = new GrpcDestinationConfig();
+		config.setConfiguration(new MapConfiguration(Map.of(
+			"kind", "grpc",
+			"host", "localhost",
+			"service", "EventService",
+			"method", "SendEvent",
+			"headers.X Source", "secret"
+		)));
+
+		// act
+
+		var thrown = catchThrowable(() -> config.initialize());
+
+		// assert
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
 	}
 }

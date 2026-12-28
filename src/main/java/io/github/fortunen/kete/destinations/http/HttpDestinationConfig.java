@@ -100,7 +100,7 @@ public class HttpDestinationConfig extends DestinationConfig {
 
 		isUrlTemplated = TemplateUtils.containsTemplate(url);
 		timeout = Duration.ofSeconds(timeoutSeconds);
-		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet);
+		filteredCustomHeaders = HttpEndpointUtils.filterCustomHeaders(customHeadersEntrySet, authentication);
 		clientBuilder = HttpEndpointUtils.createClientBuilder(timeoutSeconds, tls);
 	}
 }
