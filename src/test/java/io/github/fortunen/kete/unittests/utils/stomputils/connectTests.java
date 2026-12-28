@@ -85,6 +85,7 @@ public class connectTests {
 			"ERROR\nmessage:Bad CONNECT\n\n\0", "ERROR : Bad CONNECT",
 			"ERROR\nversion:1.2\n\nVirtual host 'events' access denied\0", "ERROR : Virtual host 'events' access denied",
 			"ERROR\nmessage:User name [alice] or password is invalid.\n\n\r\njava.lang.SecurityException: invalid\r\n\tat org.apache.activemq\n\0", "ERROR : User name [alice] or password is invalid. : java.lang.SecurityException: invalid",
+			"ERROR\nmessage:access denied\n\naccess denied\0", "ERROR : access denied",
 			"ERROR\n\n\0", "ERROR",
 			"RECEIPT\nmessage:a\n\nb\0", "RECEIPT"
 		).entrySet()) {

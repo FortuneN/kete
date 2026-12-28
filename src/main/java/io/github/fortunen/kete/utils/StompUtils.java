@@ -29,6 +29,8 @@ public final class StompUtils {
 	public static final String ACCEPTED_VERSIONS = "1.1,1.2";
 	public static final String CONNECTED_ACTION = "CONNECTED";
 
+	private static final String ESCAPE_SEQUENCE = "\\\\[\\\\cnr]";
+
 	public static HashMap<String, String> createConnectHeaders(String username, String password, String virtualHost, int heartBeatOutgoingSeconds, int heartBeatIncomingSeconds) {
 
 		var headers = new HashMap<String, String>();
@@ -133,7 +135,7 @@ public final class StompUtils {
 		var frame = new StringBuilder("SEND\n").append("destination:").append(escape(destination, version)).append('\n');
 
 		for (var header : headers.entrySet()) {
-			frame.append(escape(header.getKey(), version).replace(":", "\\c")).append(':').append(escape(header.getValue(), version)).append('\n');
+			frame.append(escape(header.getKey(), version)).append(':').append(escape(header.getValue(), version)).append('\n');
 		}
 
 		frame.append('\n');
@@ -151,7 +153,7 @@ public final class StompUtils {
 		ValidationUtils.requireTrue(RECEIPT_ACTION.equals(receipt.getAction()), () -> new IllegalStateException("STOMP receipt failed: " + describe(receipt)));
 	}
 
-	// STOMP 1.0 knows no escaping, and 1.1 none for a carriage return; the colon of a value needs none, because the first one ends the name
+	// STOMP 1.0 knows no escaping, and 1.1 none for a carriage return
 
 	private static String escape(String text, String version) {
 
@@ -159,15 +161,15 @@ public final class StompUtils {
 			return text;
 		}
 
-		var escaped = (isEscaped(text) ? text : text.replace("\\", "\\\\")).replace("\n", "\\n");
+		var escaped = (isEscaped(text) ? text : text.replace("\\", "\\\\")).replace(":", "\\c").replace("\n", "\\n");
 
 		return Stomp.V1_2.equals(version) ? escaped.replace("\r", "\\r") : escaped;
 	}
 
-	// settings in which every backslash was doubled by hand, because the broker needs it, have to keep working
+	// settings that were escaped by hand, because the broker needs it, have to keep working: either only the backslashes are doubled, or the colons are escaped as well
 
 	private static boolean isEscaped(String text) {
-		return !text.replace("\\\\", "").contains("\\");
+		return !text.replace("\\\\", "").contains("\\") || !text.contains(":") && !text.replaceAll(ESCAPE_SEQUENCE, "").contains("\\");
 	}
 
 	// brokers give the reason in the message header, in the body or in both; ActiveMQ adds a whole stack trace to the body
@@ -180,6 +182,7 @@ public final class StompUtils {
 
 		return Stream.of(frame.getAction(), frame.getHeaders().get(Stomp.Headers.Error.MESSAGE), frame.getBody().strip().lines().findFirst().orElse(""))
 			.filter(ValidationUtils::isNotBlank)
+			.distinct()
 			.collect(Collectors.joining(" : "));
 	}
 }

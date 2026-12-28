@@ -2,7 +2,11 @@ package io.github.fortunen.kete.unittests.utils.websocketutils;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mockStatic;
 
+import java.net.URI;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -10,6 +14,7 @@ import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.TlsMaterial;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.github.fortunen.kete.utils.WebSocketUtils;
 
 public class resolveEndpointTests {
@@ -275,5 +280,22 @@ public class resolveEndpointTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("tls is required");
+	}
+
+	@Test
+	public void shouldWarnAboutCredentialsInTheUrl() {
+
+		// arrange
+
+		try (var warnings = mockStatic(HeaderUtils.class)) {
+
+			// act
+
+			WebSocketUtils.resolveEndpoint(new MapConfiguration(new HashMap<>(Map.of("url", "ws://alice:secret@hub.example/events"))), TlsMaterial.builder().build());
+
+			// assert
+
+			warnings.verify(() -> HeaderUtils.warnAboutCredentialsInUrl(eq(URI.create("ws://alice:secret@hub.example/events")), eq("headers.Authorization"), any()));
+		}
 	}
 }

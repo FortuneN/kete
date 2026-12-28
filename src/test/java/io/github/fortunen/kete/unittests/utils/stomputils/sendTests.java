@@ -249,20 +249,54 @@ public class sendTests {
 
 		// act & assert - 1.1 has no escape for a carriage return, and 1.0 has none at all
 
-		assertThat(send("1.2", "/queue/a", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\nh\\cn:a\\\\b\\r\\nc:d\n\n\0");
-		assertThat(send("1.1", "/queue/a", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\nh\\cn:a\\\\b\r\\nc:d\n\n\0");
-		assertThat(send("1.0", "/queue/a\\b", "h", "a\\b:c")).isEqualTo("SEND\ndestination:/queue/a\\b\nh:a\\b:c\n\n\0");
+		assertThat(send("1.2", "/queue/a:1", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\\c1\nh\\cn:a\\\\b\\r\\nc\\cd\n\n\0");
+		assertThat(send("1.1", "/queue/a:1", "h:n", "a\\b\r\nc:d")).isEqualTo("SEND\ndestination:/queue/a\\c1\nh\\cn:a\\\\b\r\\nc\\cd\n\n\0");
+		assertThat(send("1.0", "/queue/a\\b:1", "h", "a\\b:c")).isEqualTo("SEND\ndestination:/queue/a\\b:1\nh:a\\b:c\n\n\0");
 	}
 
-	// whoever has doubled the backslashes in the settings, because the broker needs it, still gets one
+	// Artemis drops a colon that is not escaped, and refuses a backslash that is not: whoever has escaped the settings by hand still gets the same
 
 	@Test
 	public void shouldNotEscapeTwice() {
 
-		// act & assert
+		for (var escapedByHand : new String[] { "DOMAIN\\\\alice", "https\\c//api.example\\c8443/", "a\\\\\\cb", "line 1\\nline 2\\r", "\\\\\\\\", "\\c" }) {
 
-		assertThat(send("1.2", "/queue/a\\\\b", "h", "DOMAIN\\\\alice")).isEqualTo("SEND\ndestination:/queue/a\\\\b\nh:DOMAIN\\\\alice\n\n\0");
-		assertThat(send("1.2", "/queue/a", "h", "a\\\\b\nc")).isEqualTo("SEND\ndestination:/queue/a\nh:a\\\\b\\nc\n\n\0");
-		assertThat(send("1.2", "/queue/a", "h", "a\\\\b\\c")).isEqualTo("SEND\ndestination:/queue/a\nh:a\\\\\\\\b\\\\c\n\n\0");
+			// act
+
+			var sent = send("1.2", "/queue/" + escapedByHand, "h", escapedByHand);
+
+			// assert
+
+			assertThat(sent).isEqualTo("SEND\ndestination:/queue/" + escapedByHand + "\nh:" + escapedByHand + "\n\n\0");
+		}
+	}
+
+	// with doubled backslashes only, the rest still needs escaping
+
+	@Test
+	public void shouldEscapeTheRestWhenOnlyTheBackslashesAreEscapedByHand() {
+
+		// act
+
+		var sent = send("1.2", "/queue/a", "h", "C:\\\\new\nD:\\\\");
+
+		// assert
+
+		assertThat(sent).isEqualTo("SEND\ndestination:/queue/a\nh:C\\c\\\\new\\nD\\c\\\\\n\n\0");
+	}
+
+	@Test
+	public void shouldEscapeABackslashThatStartsNoEscapeSequence() {
+
+		for (var value : Map.of("DOMAIN\\bob", "DOMAIN\\\\bob", "C:\\new", "C\\c\\\\new", "a\\", "a\\\\", "a\\\\b\\c:", "a\\\\\\\\b\\\\c\\c", "\\c\\x", "\\\\c\\\\x").entrySet()) {
+
+			// act
+
+			var sent = send("1.2", "/queue/a", "h", value.getKey());
+
+			// assert
+
+			assertThat(sent).isEqualTo("SEND\ndestination:/queue/a\nh:" + value.getValue() + "\n\n\0");
+		}
 	}
 }

@@ -2,19 +2,24 @@ package io.github.fortunen.kete.unittests.destinationconfigs.grpcdestinationconf
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.net.URI;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.apache.commons.configuration2.MapConfiguration;
 import org.junit.jupiter.api.Test;
 
 import io.github.fortunen.kete.destinations.grpc.GrpcDestinationConfig;
+import io.github.fortunen.kete.utils.HeaderUtils;
 import io.grpc.Metadata;
 import io.grpc.NameResolver;
 import io.grpc.okhttp.OkHttpChannelBuilder;
@@ -976,5 +981,31 @@ public class initializeTests {
 		// assert
 
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("the header 'X Source' cannot be sent: ").hasMessageNotContaining("secret");
+	}
+
+	@Test
+	public void shouldWarnAboutLostCharactersInTheCustomHeaders() {
+
+		// arrange
+
+		try (var warnings = mockStatic(HeaderUtils.class)) {
+
+			var config = new GrpcDestinationConfig();
+			config.setConfiguration(new MapConfiguration(Map.of(
+				"kind", "grpc",
+				"host", "localhost",
+				"service", "EventService",
+				"method", "SendEvent",
+				"headers.X-City", "K\u00F6ln"
+			)));
+
+			// act
+
+			config.initialize();
+
+			// assert
+
+			warnings.verify(() -> HeaderUtils.warnAboutLostCharacters(eq(Set.of(Map.entry("X-City", "K\u00F6ln"))), any()));
+		}
 	}
 }
